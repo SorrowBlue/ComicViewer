@@ -49,7 +49,7 @@ workflows:
         - 'actions/upload-artifact@v7.0.2'
         - 'gradle/actions@v6.4.1'
         - 'hydraulic-software/conveyor@v22.4'
-        - 'softprops/action-gh-release@v3.0.4'
+        - 'softprops/action-gh-release@v3.0.5'
     '.github/workflows/labeler.yml':
         - 'release-drafter/release-drafter@v7.11.0'
     '.github/workflows/lint-test-build.yml':
@@ -214,9 +214,9 @@ dependencies:
         commit: 'sha1-74e2ad0c4e57ca8b9ba6aee75d5a7841497bbb87'
         owner_id: 33576079
         repo_id: 223527028
-    'softprops/action-gh-release@v3.0.4':
-        ref: 'v3.0.4'
-        commit: 'sha1-8a0cd651e5b2365bd640854a3fa5dfc70e4875f3'
+    'softprops/action-gh-release@v3.0.5':
+        ref: 'v3.0.5'
+        commit: 'sha1-88b783939ccdbabad21b9a37510aed7fad5f2e60'
         owner_id: 2242
         repo_id: 204253808
     'timheuer/base64-to-file@v2.0.0':
