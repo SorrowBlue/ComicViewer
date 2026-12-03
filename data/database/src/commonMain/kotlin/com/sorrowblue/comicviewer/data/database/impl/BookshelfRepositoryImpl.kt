@@ -54,10 +54,8 @@ internal class BookshelfRepositoryImpl(
         val entity = BookshelfEntity.fromModel(bookshelf)
         dao.database.useWriterConnection { transactor ->
             transactor.immediateTransaction {
-                val currentRoot = if (bookshelf.id.value != 0) {
+                val currentRoot = ifOrNull(bookshelf.id.value != 0) {
                     fileDao.findRootFile(bookshelf.id.value)
-                } else {
-                    null
                 }
                 val isRootPathChanged = currentRoot != null && currentRoot.path != rootFolder.path
                 val removedCacheKeys = if (isRootPathChanged) {

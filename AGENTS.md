@@ -41,7 +41,7 @@ ComicViewer is a multi-platform comic viewer application supporting Android, iOS
 
 - **Kotlin Multiplatform**: Main programming language
 - **Jetpack Compose**: UI framework (Android, JVM, iOS)
-- **Kotlin**: 2.4.10
+- **Kotlin**: 2.5.0
 - **Gradle**: 9.6.1
 - **Java**: 21 (Required)
 - **Android SDK**: compileSdk 37, minSdk 31

@@ -77,10 +77,8 @@ internal abstract class BaseIosFileClient<T : Bookshelf>(
                     else -> it
                 }
             }
-        val file = if (exists) {
+        val file = ifOrNull(exists) {
             FileUtils.fromString(input = path, isDirectory = !NSURL(fileURLWithPath = path).fileURL)
-        } else {
-            null
         } ?: throw FileClientException.InvalidPath()
         return file.toFileModel(resolveImageFolder)
     }

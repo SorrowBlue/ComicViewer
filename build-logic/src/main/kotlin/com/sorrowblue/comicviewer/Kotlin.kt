@@ -8,9 +8,11 @@ import org.gradle.api.Project
 import org.gradle.jvm.toolchain.JavaLanguageVersion
 import org.gradle.jvm.toolchain.JvmVendorSpec
 import org.gradle.kotlin.dsl.configure
+import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinBaseExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
+import org.jetbrains.kotlin.gradle.dsl.ReturnValueCheckerMode
 
 /** Configure base Kotlin options */
 inline fun <reified T : KotlinBaseExtension> Project.configureKotlin() = configure<T> {
@@ -21,13 +23,14 @@ inline fun <reified T : KotlinBaseExtension> Project.configureKotlin() = configu
     require(this is KotlinAndroidProjectExtension || this is KotlinMultiplatformExtension) {
         "Unsupported project extension $this ${T::class}"
     }
+    @OptIn(ExperimentalKotlinGradlePluginApi::class)
+    returnValueCheckerMode.set(ReturnValueCheckerMode.Full)
     compilerOptions {
+        optIn.add("kotlin.ExperimentalStdlibApi")
         freeCompilerArgs.add("-Xexpect-actual-classes")
         freeCompilerArgs.add("-Xexplicit-context-arguments")
         freeCompilerArgs.add("-Xcollection-literals")
         freeCompilerArgs.add("-Xconsistent-data-class-copy-visibility")
-        freeCompilerArgs.add("-Xreturn-value-checker=full")
-        freeCompilerArgs.add("-Xname-based-destructuring=complete")
 
         allWarningsAsErrors.set(
             providers.gradleProperty("warningsAsErrors")

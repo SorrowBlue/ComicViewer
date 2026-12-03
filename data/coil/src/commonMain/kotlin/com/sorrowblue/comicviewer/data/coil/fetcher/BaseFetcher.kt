@@ -58,10 +58,8 @@ internal abstract class BaseFetcher<V : CoilMetadata>(
     protected abstract suspend fun doFetch(): FetchResult
 
     protected fun readFromDiskCache(): DiskCache.Snapshot? =
-        if (options.diskCachePolicy.readEnabled) {
+        ifOrNull(options.diskCachePolicy.readEnabled) {
             diskCache.value?.openSnapshot(diskCacheKey)
-        } else {
-            null
         }
 
     protected suspend fun writeToDiskCache(

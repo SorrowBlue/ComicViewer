@@ -37,14 +37,13 @@ internal class MainActivity(private val viewModelFactory: ViewModelProvider.Fact
     private val viewModel by viewModels<ComicViewerAppViewModel>()
 
     private val receivedBookData
-        get() = if (intent.action == Intent.ACTION_VIEW &&
-            intent.isAllowedCategory() &&
-            intent.scheme in listOf("file", "content") &&
-            intent.type in listOf("application/pdf", "application/zip")
+        get() = ifOrNull(
+            intent.action == Intent.ACTION_VIEW &&
+                intent.isAllowedCategory() &&
+                intent.scheme in listOf("file", "content") &&
+                intent.type in listOf("application/pdf", "application/zip"),
         ) {
             intent.dataString
-        } else {
-            null
         }
 
     override val defaultViewModelProviderFactory: ViewModelProvider.Factory by lazy {

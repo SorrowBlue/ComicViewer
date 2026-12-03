@@ -37,7 +37,7 @@ internal class ComicViewerAppViewModel(
 ) : ViewModel() {
 
     fun onAppStop() {
-        val _ = viewModelScope.launch {
+        viewModelScope.launch {
             closeIdleStorageConnectionsUseCase()
         }
     }
@@ -101,7 +101,7 @@ internal class ComicViewerAppViewModel(
             return
         }
 
-        val (folderList, book) = history
+        (val folderList, val book) = history
         val bookshelfId = folderList.first().bookshelfId
 
         if (folderList.size == 1) {

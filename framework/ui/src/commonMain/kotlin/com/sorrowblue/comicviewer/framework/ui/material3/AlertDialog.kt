@@ -107,7 +107,7 @@ fun AlertDialogContent(
 ) {
     AlertDialogContent(
         modifier = modifier,
-        buttons = if (confirmButton != null || dismissButton != null) {
+        buttons = ifOrNull(confirmButton != null || dismissButton != null) {
             {
                 val buttonPaddingFromMICS =
                     LocalMinimumInteractiveComponentSize.current.takeOrElse { 0.dp } -
@@ -124,8 +124,6 @@ fun AlertDialogContent(
                     dismissButton?.invoke()
                 }
             }
-        } else {
-            null
         },
         icon = icon,
         title = title,

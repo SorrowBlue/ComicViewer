@@ -21,12 +21,9 @@ interface Initializer<T> {
             while (initializing.isNotEmpty()) {
                 val size = initializing.size
                 initializing = initializing.filterNot { initializer ->
-                    if (initialized.containsAll(initializer.dependencies())) {
+                    initialized.containsAll(initializer.dependencies()).onTrue {
                         initializer.create()
                         initialized.add(initializer::class)
-                        true
-                    } else {
-                        false
                     }
                 }
                 if (size == initializing.size) {

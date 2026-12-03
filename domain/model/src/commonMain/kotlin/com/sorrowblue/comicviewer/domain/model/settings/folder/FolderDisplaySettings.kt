@@ -70,15 +70,11 @@ data class FolderDisplaySettings(
         }
         return targetList
             .mapNotNull { entry ->
-                if (!entry.useGlobal && entry.includeSubfolders) {
+                ifOrNull(!entry.useGlobal && entry.includeSubfolders) {
                     val normEntryPath = normalizeFolderPath(entry.path)
-                    if (isNormalizedSubfolderPath(parent = normEntryPath, child = normPath)) {
+                    ifOrNull(isNormalizedSubfolderPath(parent = normEntryPath, child = normPath)) {
                         normEntryPath.length to entry.sortType
-                    } else {
-                        null
                     }
-                } else {
-                    null
                 }
             }
             .maxByOrNull { it.first }

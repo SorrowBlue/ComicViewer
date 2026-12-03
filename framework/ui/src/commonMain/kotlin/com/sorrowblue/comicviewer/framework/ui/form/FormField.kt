@@ -147,10 +147,8 @@ val FormField<*>.hasError: Boolean
  * Returns a composable supporting text lambda displaying the first error message if [hasError] is true,
  * or null when there is no error.
  */
-fun FormField<*>.supportingText(): (@Composable () -> Unit)? = if (hasError) {
+fun FormField<*>.supportingText(): (@Composable () -> Unit)? = ifOrNull(hasError) {
     { Text(text = error.messages.first()) }
-} else {
-    null
 }
 
 /**

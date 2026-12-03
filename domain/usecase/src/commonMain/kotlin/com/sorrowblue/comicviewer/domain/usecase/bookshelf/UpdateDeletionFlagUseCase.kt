@@ -41,10 +41,8 @@ internal class UpdateDeletionFlagUseCaseImpl(
 ) : UpdateDeletionFlagUseCase() {
 
     override suspend fun run(request: Request): Resource<Unit, Unit> = runCatchingCancellable {
-        val bookshelf = if (request.deleted) {
+        val bookshelf = ifOrNull(request.deleted) {
             bookshelfRepository.flow(request.bookshelfId).firstOrNull()
-        } else {
-            null
         }
         bookshelfRepository.updateDeleted(request.bookshelfId, request.deleted)
         if (bookshelf != null) {

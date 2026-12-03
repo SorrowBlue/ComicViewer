@@ -93,10 +93,8 @@ internal class RegisterBookshelfUseCaseImpl(
         targetBookshelf: Bookshelf,
         file: IFolder,
     ): Resource<Bookshelf, Error> {
-        val previousBookshelf = if (targetBookshelf.id.value != 0) {
+        val previousBookshelf = ifOrNull(targetBookshelf.id.value != 0) {
             bookshelfRepository.flow(targetBookshelf.id).firstOrNull()
-        } else {
-            null
         }
         val result = bookshelfRepository.upsertBookshelf(targetBookshelf, file)
             ?: return Resource.Error(Error.System)

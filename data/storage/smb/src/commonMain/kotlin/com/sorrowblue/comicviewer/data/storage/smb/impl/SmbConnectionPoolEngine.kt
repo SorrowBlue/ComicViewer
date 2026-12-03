@@ -441,15 +441,14 @@ internal class SmbConnectionPoolEngine<C : Any, S : Any>(
     private fun scheduleIdleEviction(key: SmbConnectionKey, entry: PoolEntry<C, S>) {
         val _ = scope.launch {
             val token: Long? = mutex.withLock {
-                if (entries[key] === entry && !entry.evicted.load() &&
-                    entry.activeCount.load() == 0
+                ifOrNull(
+                    entries[key] === entry && !entry.evicted.load() &&
+                        entry.activeCount.load() == 0,
                 ) {
                     entry.idleJob?.cancel()
                     entry.idleJob = coroutineContext[Job]
                     entry.idleToken += 1L
                     entry.idleToken
-                } else {
-                    null
                 }
             }
             if (token != null) {
