@@ -80,7 +80,7 @@ class NavigationState(
      */
     @Composable
     fun toDecoratedEntries(
-        entryDecorators: List<NavEntryDecorator<NavKey>> = listOf(),
+        entryDecorators: List<NavEntryDecorator<NavKey>> = emptyList(),
         entryProvider: (NavKey) -> NavEntry<NavKey>,
     ): List<NavEntry<NavKey>> {
         // For each back stack, create a `SaveableStateHolder` decorator and use it to decorate
