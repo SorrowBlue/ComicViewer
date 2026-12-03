@@ -8,6 +8,7 @@ import android.content.Context
 import androidx.core.net.toUri
 import androidx.documentfile.provider.DocumentFile
 import com.sorrowblue.comicviewer.data.storage.client.FileClient
+import com.sorrowblue.comicviewer.data.storage.client.FileClientException
 import com.sorrowblue.comicviewer.data.storage.client.FileClientKey
 import com.sorrowblue.comicviewer.data.storage.client.FileReaderFactoryMap
 import com.sorrowblue.comicviewer.domain.model.bookshelf.ShareContents
@@ -35,8 +36,16 @@ internal class ShareFileClient(
         override fun create(bookshelf: ShareContents): ShareFileClient
     }
 
-    override suspend fun current(path: String, resolveImageFolder: Boolean): File = runCommand {
-        documentFile(path).toFileModel()
+    override suspend fun current(path: String, resolveImageFolder: Boolean): File {
+        val exists = runCommand {
+            documentFile(path).exists()
+        }
+        if (!exists) {
+            throw FileClientException.InvalidPath()
+        }
+        return runCommand {
+            documentFile(path).toFileModel()
+        }
     }
 
     override suspend fun listFiles(file: File, resolveImageFolder: Boolean): List<File> =

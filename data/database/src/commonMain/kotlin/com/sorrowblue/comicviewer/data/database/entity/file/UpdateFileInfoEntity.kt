@@ -20,4 +20,6 @@ internal class UpdateFileTypeInfoEntity(
     @ColumnInfo(name = FileEntity.BookshelfId) val bookshelfId: BookshelfId,
     @ColumnInfo(name = "file_type") val fileType: Type,
     @ColumnInfo(name = "file_type_order") val fileTypeOrder: Int = fileType.order,
+    @ColumnInfo(name = "cache_key") val cacheKey: String = "",
+    @ColumnInfo(name = "total_page_count") val totalPageCount: Int = 0,
 )

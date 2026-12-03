@@ -14,5 +14,11 @@ kotlin {
                 api(libs.kotlinx.io)
             }
         }
+        noAndroidTest {
+            dependencies {
+                implementation(libs.kotlin.test)
+                implementation(libs.kotlinx.coroutinesTest)
+            }
+        }
     }
 }

@@ -24,5 +24,11 @@ kotlin {
                 implementation(projects.framework.common)
             }
         }
+        noAndroidTest {
+            dependencies {
+                implementation(libs.kotlin.test)
+                implementation(libs.kotlinx.coroutinesTest)
+            }
+        }
     }
 }

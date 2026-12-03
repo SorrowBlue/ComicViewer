@@ -14,17 +14,21 @@ import coil3.size.Precision
 import dev.zacsweers.metro.HasMemberInjections
 import dev.zacsweers.metro.Inject
 import kotlin.reflect.KClass
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import logcat.LogPriority
 import logcat.logcat
 
 @HasMemberInjections
 open class BaseCoilInitializer {
 
+    @Suppress("InjectDispatcher")
     fun initialize() {
         SingletonImageLoader.setSafe { context ->
             ImageLoader(context)
                 .newBuilder()
                 .components(componentRegistry)
+                .fetcherCoroutineContext(Dispatchers.IO.limitedParallelism(8))
                 .crossfade(true)
                 .precision(Precision.INEXACT)
                 .apply { setup() }

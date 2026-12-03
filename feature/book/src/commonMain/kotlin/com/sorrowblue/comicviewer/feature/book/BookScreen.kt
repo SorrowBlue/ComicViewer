@@ -21,16 +21,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import coil3.Bitmap
 import com.github.skydoves.navgraph.annotations.NavDestination
 import com.github.skydoves.navgraph.annotations.NavEdge
 import com.github.skydoves.navgraph.annotations.NavPreview
+import com.sorrowblue.comicviewer.domain.model.book.PageAspectRatio
 import com.sorrowblue.comicviewer.domain.model.book.PageItem
-import com.sorrowblue.comicviewer.domain.model.book.UnratedPage
 import com.sorrowblue.comicviewer.domain.model.collection.CollectionId
 import com.sorrowblue.comicviewer.domain.model.file.Book as BookFile
 import com.sorrowblue.comicviewer.feature.book.nav.BookNavKey
@@ -49,14 +47,14 @@ import com.sorrowblue.comicviewer.framework.ui.preview.fake.fakeBookFile
 internal fun BookScreen(
     uiState: BookScreenUiState.Loaded,
     pagerState: PagerState,
-    currentList: SnapshotStateList<PageItem>,
+    pages: List<PageItem>,
     onBackClick: () -> Unit,
     onNextBookClick: (BookFile) -> Unit,
     onContainerClick: () -> Unit,
     onContainerLongClick: () -> Unit,
     onPageChange: (Int) -> Unit,
+    onPageMeasure: (Int, PageAspectRatio, Boolean) -> Unit,
     onSettingsClick: () -> Unit,
-    onPageLoad: (UnratedPage, Bitmap) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -93,7 +91,7 @@ internal fun BookScreen(
                 enter = slideInVertically { it },
                 exit = slideOutVertically { it },
             ) {
-                val currentPage = currentList.getOrNull(pagerState.currentPage)
+                val currentPage = pages.getOrNull(pagerState.currentPage)
                     ?.toDisplayPage(uiState.book.totalPageCount)
                     ?: if (uiState.alwaysOpenFromFirstPage) {
                         1
@@ -116,11 +114,11 @@ internal fun BookScreen(
         BookSheet(
             uiState = uiState.bookSheetUiState,
             pagerState = pagerState,
-            pages = currentList,
+            pages = pages,
             onClick = onContainerClick,
             onLongClick = onContainerLongClick,
             onNextBookClick = onNextBookClick,
-            onPageLoad = onPageLoad,
+            onPageMeasure = onPageMeasure,
         )
     }
 }
@@ -139,13 +137,13 @@ private fun BookScreenPreview() = PreviewTheme {
             alwaysOpenFromFirstPage = false,
         ),
         pagerState = rememberPagerState { 0 },
-        currentList = SnapshotStateList(),
+        pages = emptyList(),
         onBackClick = {},
         onNextBookClick = {},
         onContainerClick = {},
         onContainerLongClick = {},
         onPageChange = {},
+        onPageMeasure = { _, _, _ -> },
         onSettingsClick = {},
-        onPageLoad = { _, _ -> },
     )
 }

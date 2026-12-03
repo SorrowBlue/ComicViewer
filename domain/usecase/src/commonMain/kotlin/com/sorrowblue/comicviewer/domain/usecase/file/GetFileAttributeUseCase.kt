@@ -7,12 +7,12 @@ package com.sorrowblue.comicviewer.domain.usecase.file
 import com.sorrowblue.comicviewer.domain.model.bookshelf.Bookshelf
 import com.sorrowblue.comicviewer.domain.model.bookshelf.BookshelfId
 import com.sorrowblue.comicviewer.domain.model.common.Resource
+import com.sorrowblue.comicviewer.domain.model.common.fold
 import com.sorrowblue.comicviewer.domain.model.file.FileAttribute
-import com.sorrowblue.comicviewer.domain.model.storage.RemoteException
 import com.sorrowblue.comicviewer.domain.repository.BookshelfRepository
-import com.sorrowblue.comicviewer.domain.repository.storage.RemoteStorageClient
+import com.sorrowblue.comicviewer.domain.repository.FileRepository
+import com.sorrowblue.comicviewer.domain.repository.FileRepositoryQueryError
 import com.sorrowblue.comicviewer.domain.usecase.UseCase
-import com.sorrowblue.comicviewer.domain.usecase.runCatchingCancellable
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -57,7 +57,7 @@ abstract class GetFileAttributeUseCase :
 @ContributesBinding(AppScope::class)
 internal class GetFileAttributeUseCaseImpl(
     private val bookshelfRepository: BookshelfRepository,
-    private val remoteStorageClientFactory: RemoteStorageClient.Factory,
+    private val fileRepository: FileRepository,
 ) : GetFileAttributeUseCase() {
 
     override fun run(request: Request): Flow<Resource<FileAttribute, Error>> =
@@ -65,20 +65,18 @@ internal class GetFileAttributeUseCaseImpl(
             .distinctUntilChanged()
             .map<Bookshelf?, Resource<FileAttribute, Error>> { bookshelf ->
                 if (bookshelf != null) {
-                    runCatchingCancellable {
-                        remoteStorageClientFactory.create(bookshelf).getAttribute(request.path)
-                    }.fold(
-                        onSuccess = { attribute ->
-                            if (attribute != null) {
-                                Resource.Success(attribute)
-                            } else {
-                                Resource.Error(Error.NotFound)
-                            }
-                        },
-                        onFailure = {
-                            when (it) {
-                                is RemoteException.NotFound -> Resource.Error(Error.NotFound)
-                                else -> Resource.Error(Error.System)
+                    fileRepository.getAttribute(bookshelf, request.path).fold(
+                        onSuccess = { attribute -> Resource.Success(attribute) },
+                        onError = { error ->
+                            when (error) {
+                                FileRepositoryQueryError.NotFound -> Resource.Error(Error.NotFound)
+
+                                is FileRepositoryQueryError.SystemError -> {
+                                    if (error.throwable is CancellationException) {
+                                        throw error.throwable
+                                    }
+                                    Resource.Error(Error.System)
+                                }
                             }
                         },
                     )

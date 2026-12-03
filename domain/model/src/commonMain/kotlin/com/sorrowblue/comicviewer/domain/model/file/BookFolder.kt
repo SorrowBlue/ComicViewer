@@ -58,6 +58,22 @@ data class BookFolder private constructor(
         sortIndex = sortIndex,
     )
 
+    /**
+     * Converts this [BookFolder] back into a standard [Folder].
+     */
+    @OptIn(InternalDataApi::class)
+    fun toFolder(): Folder = Folder(
+        bookshelfId = bookshelfId,
+        name = name,
+        parent = parent,
+        path = path,
+        size = size,
+        lastModifier = lastModifier,
+        isHidden = isHidden,
+        sortIndex = sortIndex,
+        count = count,
+    )
+
     companion object {
         /**
          * Creates or reconstructs a [BookFolder] instance.

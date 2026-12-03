@@ -11,6 +11,7 @@ import com.sorrowblue.comicviewer.domain.model.settings.FolderSettings
 import com.sorrowblue.comicviewer.domain.model.settings.SecuritySettings
 import com.sorrowblue.comicviewer.domain.model.settings.Settings
 import com.sorrowblue.comicviewer.domain.model.settings.ViewerSettings
+import com.sorrowblue.comicviewer.domain.usecase.StubFileRepository
 import com.sorrowblue.comicviewer.domain.usecase.StubSettingsRepository
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -102,6 +103,7 @@ class SettingsUseCasesTest {
     @Test
     fun manageFolderSettingsUseCase_observesAndUpdatesFolderSettings() = runTest {
         val state = MutableStateFlow(FolderSettings(resolveImageFolder = false))
+        var resetImageFoldersCount = 0
         val repository = object : StubSettingsRepository() {
             override val folderSettings: Flow<FolderSettings> = state
             override suspend fun updateFolderSettings(
@@ -110,13 +112,24 @@ class SettingsUseCasesTest {
                 state.value = transform(state.value)
             }
         }
-        val useCase = ManageFolderSettingsUseCaseImpl(repository)
+        val fileRepository = object : StubFileRepository() {
+            override suspend fun resetImageFolders() {
+                resetImageFoldersCount++
+            }
+        }
+        val useCase = ManageFolderSettingsUseCaseImpl(repository, fileRepository)
 
         assertEquals(false, useCase.settings.first().resolveImageFolder)
 
         useCase.edit { it.copy(resolveImageFolder = true) }
 
         assertEquals(true, useCase.settings.first().resolveImageFolder)
+        assertEquals(0, resetImageFoldersCount)
+
+        useCase.edit { it.copy(resolveImageFolder = false) }
+
+        assertEquals(false, useCase.settings.first().resolveImageFolder)
+        assertEquals(1, resetImageFoldersCount)
     }
 
     @Test

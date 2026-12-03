@@ -25,7 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import com.sorrowblue.comicviewer.domain.model.book.NextBook
 import com.sorrowblue.comicviewer.domain.model.book.NextPage
 import com.sorrowblue.comicviewer.domain.model.file.Book
@@ -33,6 +32,7 @@ import com.sorrowblue.comicviewer.domain.model.file.FileThumbnail
 import com.sorrowblue.comicviewer.framework.designsystem.icon.ComicIcons
 import com.sorrowblue.comicviewer.framework.designsystem.icon.undraw.UndrawTaken
 import com.sorrowblue.comicviewer.framework.designsystem.theme.ComicTheme
+import com.sorrowblue.comicviewer.framework.ui.component.file.FileThumbnailAsyncImage
 import comicviewer.feature.book.generated.resources.Res
 import comicviewer.feature.book.generated.resources.book_action_read
 import comicviewer.feature.book.generated.resources.book_label_no_next_book
@@ -95,9 +95,8 @@ private fun OtherBook(nextBook: NextBook, onClick: () -> Unit) {
                 .padding(horizontal = 16.dp)
                 .padding(top = 16.dp),
         )
-        AsyncImage(
-            model = FileThumbnail.from(nextBook.book),
-            contentDescription = null,
+        FileThumbnailAsyncImage(
+            fileThumbnail = FileThumbnail.from(nextBook.book),
             modifier = Modifier
                 .align(Alignment.CenterHorizontally)
                 .padding(horizontal = 16.dp)

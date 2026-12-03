@@ -11,9 +11,9 @@ import com.sorrowblue.comicviewer.domain.model.common.InternalDataApi
 import com.sorrowblue.comicviewer.domain.model.common.Resource
 import com.sorrowblue.comicviewer.domain.model.file.FileAttribute
 import com.sorrowblue.comicviewer.domain.model.storage.RemoteException
-import com.sorrowblue.comicviewer.domain.repository.storage.RemoteStorageClient
+import com.sorrowblue.comicviewer.domain.repository.FileRepositoryQueryError
 import com.sorrowblue.comicviewer.domain.usecase.StubBookshelfRepository
-import com.sorrowblue.comicviewer.domain.usecase.StubRemoteStorageClient
+import com.sorrowblue.comicviewer.domain.usecase.StubFileRepository
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -38,11 +38,11 @@ class GetFileAttributeAndSizeUseCaseTest {
             bookshelfRepository = object : StubBookshelfRepository() {
                 override fun flow(bookshelfId: BookshelfId): Flow<Bookshelf?> = flowOf(bookshelf)
             },
-            remoteStorageClientFactory = object : RemoteStorageClient.Factory {
-                override fun create(bookshelf: Bookshelf): RemoteStorageClient =
-                    object : StubRemoteStorageClient() {
-                        override suspend fun getAttribute(path: String): FileAttribute = attribute
-                    }
+            fileRepository = object : StubFileRepository() {
+                override suspend fun getAttribute(
+                    bookshelf: Bookshelf,
+                    path: String,
+                ): Resource<FileAttribute, FileRepositoryQueryError> = Resource.Success(attribute)
             },
         )
 
@@ -51,22 +51,54 @@ class GetFileAttributeAndSizeUseCaseTest {
     }
 
     @Test
-    fun getFileAttribute_whenRemoteThrowsNotFound_returnsNotFoundError() = runTest {
+    fun getFileAttribute_whenBookshelfMissingOrNotFound_returnsNotFoundError() = runTest {
+        val missingBookshelfUseCase = GetFileAttributeUseCaseImpl(
+            bookshelfRepository = object : StubBookshelfRepository() {
+                override fun flow(bookshelfId: BookshelfId): Flow<Bookshelf?> = flowOf(null)
+            },
+            fileRepository = StubFileRepository(),
+        )
+        assertEquals(
+            Resource.Error(GetFileAttributeUseCase.Error.NotFound),
+            missingBookshelfUseCase(GetFileAttributeUseCase.Request(bookshelfId, path)).first(),
+        )
+
+        val notFoundFileUseCase = GetFileAttributeUseCaseImpl(
+            bookshelfRepository = object : StubBookshelfRepository() {
+                override fun flow(bookshelfId: BookshelfId): Flow<Bookshelf?> = flowOf(bookshelf)
+            },
+            fileRepository = object : StubFileRepository() {
+                override suspend fun getAttribute(
+                    bookshelf: Bookshelf,
+                    path: String,
+                ): Resource<FileAttribute, FileRepositoryQueryError> =
+                    Resource.Error(FileRepositoryQueryError.NotFound)
+            },
+        )
+        assertEquals(
+            Resource.Error(GetFileAttributeUseCase.Error.NotFound),
+            notFoundFileUseCase(GetFileAttributeUseCase.Request(bookshelfId, path)).first(),
+        )
+    }
+
+    @Test
+    fun getFileAttribute_whenSystemError_returnsSystemError() = runTest {
         val useCase = GetFileAttributeUseCaseImpl(
             bookshelfRepository = object : StubBookshelfRepository() {
                 override fun flow(bookshelfId: BookshelfId): Flow<Bookshelf?> = flowOf(bookshelf)
             },
-            remoteStorageClientFactory = object : RemoteStorageClient.Factory {
-                override fun create(bookshelf: Bookshelf): RemoteStorageClient =
-                    object : StubRemoteStorageClient() {
-                        override suspend fun getAttribute(path: String): FileAttribute =
-                            throw RemoteException.NotFound()
-                    }
+            fileRepository = object : StubFileRepository() {
+                override suspend fun getAttribute(
+                    bookshelf: Bookshelf,
+                    path: String,
+                ): Resource<FileAttribute, FileRepositoryQueryError> = Resource.Error(
+                    FileRepositoryQueryError.SystemError(RemoteException.NoNetwork()),
+                )
             },
         )
 
         val result = useCase(GetFileAttributeUseCase.Request(bookshelfId, path)).first()
-        assertEquals(Resource.Error(GetFileAttributeUseCase.Error.NotFound), result)
+        assertEquals(Resource.Error(GetFileAttributeUseCase.Error.System), result)
     }
 
     @Test
@@ -77,10 +109,7 @@ class GetFileAttributeAndSizeUseCaseTest {
                     throw IllegalStateException("Upstream failure")
                 }
             },
-            remoteStorageClientFactory = object : RemoteStorageClient.Factory {
-                override fun create(bookshelf: Bookshelf): RemoteStorageClient =
-                    StubRemoteStorageClient()
-            },
+            fileRepository = StubFileRepository(),
         )
 
         val result = useCase(GetFileAttributeUseCase.Request(bookshelfId, path)).first()
@@ -93,12 +122,13 @@ class GetFileAttributeAndSizeUseCaseTest {
             bookshelfRepository = object : StubBookshelfRepository() {
                 override fun flow(bookshelfId: BookshelfId): Flow<Bookshelf?> = flowOf(bookshelf)
             },
-            remoteStorageClientFactory = object : RemoteStorageClient.Factory {
-                override fun create(bookshelf: Bookshelf): RemoteStorageClient =
-                    object : StubRemoteStorageClient() {
-                        override suspend fun getAttribute(path: String): FileAttribute =
-                            throw CancellationException("Cancelled")
-                    }
+            fileRepository = object : StubFileRepository() {
+                override suspend fun getAttribute(
+                    bookshelf: Bookshelf,
+                    path: String,
+                ): Resource<FileAttribute, FileRepositoryQueryError> = Resource.Error(
+                    FileRepositoryQueryError.SystemError(CancellationException("Cancelled")),
+                )
             },
         )
 
@@ -113,11 +143,11 @@ class GetFileAttributeAndSizeUseCaseTest {
             bookshelfRepository = object : StubBookshelfRepository() {
                 override fun flow(bookshelfId: BookshelfId): Flow<Bookshelf?> = flowOf(bookshelf)
             },
-            remoteStorageClientFactory = object : RemoteStorageClient.Factory {
-                override fun create(bookshelf: Bookshelf): RemoteStorageClient =
-                    object : StubRemoteStorageClient() {
-                        override suspend fun getFileSize(path: String): Long = 4096L
-                    }
+            fileRepository = object : StubFileRepository() {
+                override suspend fun getFileSize(
+                    bookshelf: Bookshelf,
+                    path: String,
+                ): Resource<Long, FileRepositoryQueryError> = Resource.Success(4096L)
             },
         )
 
@@ -126,22 +156,42 @@ class GetFileAttributeAndSizeUseCaseTest {
     }
 
     @Test
-    fun getFileSize_whenRemoteThrowsNotFound_returnsNotFoundError() = runTest {
+    fun getFileSize_whenNotFound_returnsNotFoundError() = runTest {
         val useCase = GetFileSizeUseCaseImpl(
             bookshelfRepository = object : StubBookshelfRepository() {
                 override fun flow(bookshelfId: BookshelfId): Flow<Bookshelf?> = flowOf(bookshelf)
             },
-            remoteStorageClientFactory = object : RemoteStorageClient.Factory {
-                override fun create(bookshelf: Bookshelf): RemoteStorageClient =
-                    object : StubRemoteStorageClient() {
-                        override suspend fun getFileSize(path: String): Long =
-                            throw RemoteException.NotFound()
-                    }
+            fileRepository = object : StubFileRepository() {
+                override suspend fun getFileSize(
+                    bookshelf: Bookshelf,
+                    path: String,
+                ): Resource<Long, FileRepositoryQueryError> =
+                    Resource.Error(FileRepositoryQueryError.NotFound)
             },
         )
 
         val result = useCase(GetFileSizeUseCase.Request(bookshelfId, path)).first()
         assertEquals(Resource.Error(GetFileSizeUseCase.Error.NotFound), result)
+    }
+
+    @Test
+    fun getFileSize_whenSystemError_returnsSystemError() = runTest {
+        val useCase = GetFileSizeUseCaseImpl(
+            bookshelfRepository = object : StubBookshelfRepository() {
+                override fun flow(bookshelfId: BookshelfId): Flow<Bookshelf?> = flowOf(bookshelf)
+            },
+            fileRepository = object : StubFileRepository() {
+                override suspend fun getFileSize(
+                    bookshelf: Bookshelf,
+                    path: String,
+                ): Resource<Long, FileRepositoryQueryError> = Resource.Error(
+                    FileRepositoryQueryError.SystemError(RemoteException.InvalidServer()),
+                )
+            },
+        )
+
+        val result = useCase(GetFileSizeUseCase.Request(bookshelfId, path)).first()
+        assertEquals(Resource.Error(GetFileSizeUseCase.Error.System), result)
     }
 
     @Test
@@ -152,10 +202,7 @@ class GetFileAttributeAndSizeUseCaseTest {
                     throw IllegalStateException("Upstream failure")
                 }
             },
-            remoteStorageClientFactory = object : RemoteStorageClient.Factory {
-                override fun create(bookshelf: Bookshelf): RemoteStorageClient =
-                    StubRemoteStorageClient()
-            },
+            fileRepository = StubFileRepository(),
         )
 
         val result = useCase(GetFileSizeUseCase.Request(bookshelfId, path)).first()
@@ -168,12 +215,13 @@ class GetFileAttributeAndSizeUseCaseTest {
             bookshelfRepository = object : StubBookshelfRepository() {
                 override fun flow(bookshelfId: BookshelfId): Flow<Bookshelf?> = flowOf(bookshelf)
             },
-            remoteStorageClientFactory = object : RemoteStorageClient.Factory {
-                override fun create(bookshelf: Bookshelf): RemoteStorageClient =
-                    object : StubRemoteStorageClient() {
-                        override suspend fun getFileSize(path: String): Long =
-                            throw CancellationException("Cancelled")
-                    }
+            fileRepository = object : StubFileRepository() {
+                override suspend fun getFileSize(
+                    bookshelf: Bookshelf,
+                    path: String,
+                ): Resource<Long, FileRepositoryQueryError> = Resource.Error(
+                    FileRepositoryQueryError.SystemError(CancellationException("Cancelled")),
+                )
             },
         )
 

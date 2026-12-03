@@ -8,21 +8,25 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.flowWithLifecycle
-import coil3.Bitmap
+import com.sorrowblue.comicviewer.domain.model.book.PageAspectRatio
 import com.sorrowblue.comicviewer.domain.model.book.PageItem
-import com.sorrowblue.comicviewer.domain.model.book.UnratedPage
 import com.sorrowblue.comicviewer.domain.model.settings.BookSettings
 import com.sorrowblue.comicviewer.domain.model.settings.ViewerSettings
 import com.sorrowblue.comicviewer.feature.book.section.PageScale
@@ -31,7 +35,6 @@ import com.sorrowblue.comicviewer.framework.ui.core.isCompactWindowClass
 import com.sorrowblue.comicviewer.framework.ui.rememberSystemUiController
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -53,25 +56,70 @@ internal fun rememberBookScreenState(
 ): BookScreenState {
     val coroutineScope = rememberCoroutineScope()
     val systemUiController = rememberSystemUiController()
-    val currentList: SnapshotStateList<PageItem> = viewModel.currentList
-    val targetPage = if (initialUiState.alwaysOpenFromFirstPage) {
-        1
-    } else {
-        (initialUiState.book.lastPageRead + 1).coerceIn(
-            1,
-            maxOf(1, initialUiState.book.totalPageCount),
+    val sessionUiState by viewModel.sessionUiState.collectAsStateWithLifecycle()
+    val pages = sessionUiState.pages
+    val pagesState = rememberUpdatedState(pages)
+    val pagerState = key(sessionUiState.isInitialized) {
+        rememberPagerState(
+            initialPage = sessionUiState.savedPagerIndex.coerceIn(
+                0,
+                maxOf(0, pages.lastIndex),
+            ),
+            pageCount = { pagesState.value.size },
         )
     }
-    val pagerState = rememberPagerState(
-        initialPage = if (viewModel.isInitialized) {
-            viewModel.currentPagerIndex.coerceIn(0, maxOf(0, currentList.lastIndex))
-        } else if (currentList.isNotEmpty()) {
-            currentList.findPagerIndex(targetPage, initialUiState.book.totalPageCount)
-        } else {
-            0
-        },
-        pageCount = { currentList.size },
-    )
+    val pagerStateHolder = rememberUpdatedState(pagerState)
+
+    if (sessionUiState.isInitialized) {
+        var appliedConfigVersion by remember {
+            mutableIntStateOf(sessionUiState.configVersion)
+        }
+        var appliedPages by remember {
+            mutableStateOf(pages)
+        }
+
+        LaunchedEffect(pagerState, pages, sessionUiState.configVersion) {
+            if (pages.isEmpty()) return@LaunchedEffect
+            val targetIndex = sessionUiState.savedPagerIndex.coerceIn(0, pages.lastIndex)
+            val configChanged = appliedConfigVersion != sessionUiState.configVersion
+            val pagesChanged = appliedPages !== pages
+            appliedConfigVersion = sessionUiState.configVersion
+            appliedPages = pages
+
+            if (configChanged) {
+                if (pagerState.currentPage != targetIndex) {
+                    pagerState.scrollToPage(targetIndex)
+                }
+            } else if (pagesChanged && !pagerState.isScrollInProgress) {
+                if (pagerState.currentPage != targetIndex) {
+                    pagerState.scrollToPage(targetIndex)
+                }
+            }
+        }
+
+        LaunchedEffect(pagerState) {
+            snapshotFlow { pagerState.currentPage }
+                .distinctUntilChanged()
+                .collect { page ->
+                    if (pagesState.value.isNotEmpty()) {
+                        viewModel.onPagerIndexChanged(page, persistHistory = false)
+                    }
+                }
+        }
+
+        LaunchedEffect(pagerState) {
+            var isInitialEmission = true
+            snapshotFlow { pagerState.settledPage }
+                .distinctUntilChanged()
+                .collect { page ->
+                    if (isInitialEmission) {
+                        isInitialEmission = false
+                    } else if (pagesState.value.isNotEmpty()) {
+                        viewModel.onPagerIndexChanged(page, persistHistory = true)
+                    }
+                }
+        }
+    }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -85,26 +133,21 @@ internal fun rememberBookScreenState(
     }
 
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val state = remember(lifecycle) {
+    val state = remember(lifecycle, viewModel) {
         BookScreenStateImpl(
             initialUiState = initialUiState,
-            currentList = currentList,
-            pagerState = pagerState,
+            pagesState = pagesState,
+            pagerStateHolder = pagerStateHolder,
             coroutineScope = coroutineScope,
             systemUiController = systemUiController,
             lifecycle = lifecycle,
             bookSettingsFlow = viewModel.bookSettingsFlow,
             viewerSettingsFlow = viewModel.viewerSettingsFlow,
-            pageItemListFlow = viewModel.pageItemListFlow,
-            isInitialized = { viewModel.isInitialized },
-            onInitialized = { viewModel.isInitialized = true },
-            savedPagerIndex = { viewModel.currentPagerIndex },
-            onPagerIndexChange = { viewModel.currentPagerIndex = it },
-            updateLastReadPage = viewModel::updateLastReadPage,
-            onPageLoaded = viewModel::onPageLoaded,
+            saveCurrentLastReadPage = viewModel::saveCurrentLastReadPage,
+            reportPageMeasured = viewModel::onPageMeasured,
         )
     }
-    DisposableEffect(Unit) {
+    DisposableEffect(state) {
         onDispose {
             state.onScreenDispose()
         }
@@ -115,7 +158,7 @@ internal fun rememberBookScreenState(
 }
 
 internal interface BookScreenState {
-    val currentList: SnapshotStateList<PageItem>
+    val pages: List<PageItem>
     val pagerState: PagerState
     val uiState: BookScreenUiState.Loaded
 
@@ -125,94 +168,33 @@ internal interface BookScreenState {
 
     fun onPageChange(page: Int)
 
-    fun onStop()
+    fun onPageMeasure(pageIndex: Int, aspectRatio: PageAspectRatio, cutWhitespace: Boolean)
 
-    fun onPageLoad(unratedPage: UnratedPage, bitmap: Bitmap)
+    fun onStop()
 }
 
 private class BookScreenStateImpl(
     initialUiState: BookScreenUiState.Loaded,
-    override val currentList: SnapshotStateList<PageItem>,
-    override val pagerState: PagerState,
+    private val pagesState: State<List<PageItem>>,
+    private val pagerStateHolder: State<PagerState>,
     private val coroutineScope: CoroutineScope,
     private val systemUiController: SystemUiController,
     lifecycle: Lifecycle,
     bookSettingsFlow: SharedFlow<BookSettings>,
     private val viewerSettingsFlow: SharedFlow<ViewerSettings>,
-    pageItemListFlow: Flow<List<PageItem>>,
-    private val isInitialized: () -> Boolean,
-    private val onInitialized: () -> Unit,
-    private val savedPagerIndex: () -> Int,
-    private val onPagerIndexChange: (Int) -> Unit,
-    private val updateLastReadPage: (Int) -> Unit,
-    private val onPageLoaded: (UnratedPage, Boolean) -> Unit,
+    private val saveCurrentLastReadPage: () -> Unit,
+    private val reportPageMeasured: (Int, PageAspectRatio, Boolean) -> Unit,
 ) : BookScreenState {
+    override val pages: List<PageItem>
+        get() = pagesState.value
+
+    override val pagerState: PagerState
+        get() = pagerStateHolder.value
+
     override var uiState by mutableStateOf(initialUiState)
         private set
 
-    private var isSynced = false
-
     init {
-        pageItemListFlow
-            .flowWithLifecycle(lifecycle)
-            .onEach {
-                val isFirstLoad = !isInitialized() && it.isNotEmpty()
-                val currentPagerIndex = if (isSynced) {
-                    pagerState.currentPage
-                } else {
-                    savedPagerIndex()
-                }
-                val currentItem = currentList.getOrNull(currentPagerIndex)
-                val currentDisplayPage = if (isFirstLoad) {
-                    if (initialUiState.alwaysOpenFromFirstPage) {
-                        1
-                    } else {
-                        (initialUiState.book.lastPageRead + 1).coerceIn(
-                            1,
-                            maxOf(1, initialUiState.book.totalPageCount),
-                        )
-                    }
-                } else {
-                    currentItem?.toDisplayPage(initialUiState.book.totalPageCount) ?: 1
-                }
-                if (currentList != it) {
-                    currentList.clear()
-                    currentList.addAll(it)
-                }
-                val newPagerIndex = it.findPagerIndexFor(
-                    currentItem = currentItem,
-                    targetDisplayPage = currentDisplayPage,
-                    totalPageCount = initialUiState.book.totalPageCount,
-                )
-                if (isFirstLoad || pagerState.currentPage != newPagerIndex) {
-                    pagerState.scrollToPage(newPagerIndex)
-                }
-                if (it.isNotEmpty()) {
-                    onInitialized()
-                    onPagerIndexChange(pagerState.currentPage)
-                    isSynced = true
-                    if (isFirstLoad) {
-                        updateLastReadPage()
-                    }
-                }
-            }
-            .launchIn(coroutineScope)
-        snapshotFlow { pagerState.currentPage }
-            .distinctUntilChanged()
-            .onEach { page ->
-                if (isSynced && currentList.isNotEmpty()) {
-                    onPagerIndexChange(page)
-                }
-            }
-            .launchIn(coroutineScope)
-        snapshotFlow { pagerState.settledPage }
-            .distinctUntilChanged()
-            .onEach {
-                if (isSynced && currentList.isNotEmpty()) {
-                    updateLastReadPage()
-                }
-            }
-            .launchIn(coroutineScope)
         bookSettingsFlow
             .flowWithLifecycle(lifecycle)
             .onEach { settings ->
@@ -223,6 +205,7 @@ private class BookScreenStateImpl(
                 )
             }
             .launchIn(coroutineScope)
+
         viewerSettingsFlow
             .flowWithLifecycle(lifecycle)
             .onEach { settings ->
@@ -238,7 +221,8 @@ private class BookScreenStateImpl(
                 )
             }
             .launchIn(coroutineScope)
-        coroutineScope.launch {
+
+        val _ = coroutineScope.launch {
             if (!uiState.isVisibleTooltip) {
                 val settings = viewerSettingsFlow.first()
                 if (!settings.showStatusBar) {
@@ -260,19 +244,11 @@ private class BookScreenStateImpl(
         BookSettings.PageScale.FillBounds -> PageScale.FillBounds
     }
 
-    private fun updateLastReadPage() {
-        if (!isSynced || currentList.isEmpty()) return
-        val currentPage = pagerState.currentPage.coerceIn(0, currentList.lastIndex)
-        onPagerIndexChange(currentPage)
-        val lastReadPage = currentList[currentPage].toLastReadPage(uiState.book.totalPageCount)
-        updateLastReadPage(lastReadPage)
-    }
-
     override fun toggleTooltip() {
         val currentVisibleTooltip = uiState.isVisibleTooltip
         uiState = uiState.copy(isVisibleTooltip = !currentVisibleTooltip)
         if (currentVisibleTooltip) {
-            coroutineScope.launch {
+            val _ = coroutineScope.launch {
                 val settings = viewerSettingsFlow.first()
                 if (!settings.showStatusBar) {
                     systemUiController.isStatusBarVisible = false
@@ -288,21 +264,25 @@ private class BookScreenStateImpl(
 
     override fun onScreenDispose() {
         systemUiController.isSystemBarsVisible = true
-        updateLastReadPage()
+        saveCurrentLastReadPage()
     }
 
     override fun onStop() {
-        updateLastReadPage()
+        saveCurrentLastReadPage()
     }
 
     override fun onPageChange(page: Int) {
-        coroutineScope.launch {
-            val pagerIndex = currentList.findPagerIndex(page, uiState.book.totalPageCount)
+        val _ = coroutineScope.launch {
+            val pagerIndex = pages.findPagerIndex(page, uiState.book.totalPageCount)
             pagerState.animateScrollToPage(pagerIndex)
         }
     }
 
-    override fun onPageLoad(unratedPage: UnratedPage, bitmap: Bitmap) {
-        onPageLoaded(unratedPage, bitmap.imageWidth <= bitmap.imageHeight)
+    override fun onPageMeasure(
+        pageIndex: Int,
+        aspectRatio: PageAspectRatio,
+        cutWhitespace: Boolean,
+    ) {
+        reportPageMeasured(pageIndex, aspectRatio, cutWhitespace)
     }
 }

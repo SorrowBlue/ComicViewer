@@ -12,6 +12,7 @@ kotlin {
         commonMain {
             dependencies {
                 implementation(projects.data.storage)
+                implementation(libs.kmcifs)
             }
         }
         commonTest {
@@ -20,27 +21,6 @@ kotlin {
                 implementation(libs.kotlin.test)
                 implementation(libs.kotlinx.coroutinesTest)
             }
-        }
-        val androidJvm = create("androidJvm") {
-            dependsOn(commonMain.get())
-            dependencies {
-                implementation(libs.jcifs)
-            }
-        }
-        val androidJvmTest = create("androidJvmTest") {
-            dependsOn(commonTest.get())
-        }
-        androidMain {
-            dependsOn(androidJvm)
-        }
-        named("androidHostTest") {
-            dependsOn(androidJvmTest)
-        }
-        jvmMain {
-            dependsOn(androidJvm)
-        }
-        jvmTest {
-            dependsOn(androidJvmTest)
         }
     }
 }

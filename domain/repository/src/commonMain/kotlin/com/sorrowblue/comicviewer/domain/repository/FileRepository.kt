@@ -10,8 +10,10 @@ import com.sorrowblue.comicviewer.domain.model.bookshelf.Bookshelf
 import com.sorrowblue.comicviewer.domain.model.bookshelf.BookshelfId
 import com.sorrowblue.comicviewer.domain.model.common.Resource
 import com.sorrowblue.comicviewer.domain.model.file.Book
+import com.sorrowblue.comicviewer.domain.model.file.BookFile
 import com.sorrowblue.comicviewer.domain.model.file.BookThumbnail
 import com.sorrowblue.comicviewer.domain.model.file.File
+import com.sorrowblue.comicviewer.domain.model.file.FileAttribute
 import com.sorrowblue.comicviewer.domain.model.file.Folder
 import com.sorrowblue.comicviewer.domain.model.search.SearchCondition
 import com.sorrowblue.comicviewer.domain.model.settings.folder.FolderThumbnailOrder
@@ -215,4 +217,38 @@ interface FileRepository {
      * Updates the persisted file type of [file].
      */
     suspend fun updateFileType(file: File)
+
+    /**
+     * Reverts all persisted image folders back to regular folders.
+     */
+    suspend fun resetImageFolders()
+
+    /**
+     * Synchronizes remote metadata for the book at [path] in [bookshelf] with local persistence.
+     */
+    suspend fun syncBook(
+        bookshelf: Bookshelf,
+        path: String,
+    ): Resource<Book, FileRepositoryQueryError>
+
+    /**
+     * Resolves a share-intent [uri] into a readable [BookFile].
+     */
+    suspend fun resolveShareBook(uri: String): Resource<BookFile, FileRepositoryQueryError>
+
+    /**
+     * Fetches remote file attributes for [path] in [bookshelf].
+     */
+    suspend fun getAttribute(
+        bookshelf: Bookshelf,
+        path: String,
+    ): Resource<FileAttribute, FileRepositoryQueryError>
+
+    /**
+     * Fetches the remote byte size for [path] in [bookshelf].
+     */
+    suspend fun getFileSize(
+        bookshelf: Bookshelf,
+        path: String,
+    ): Resource<Long, FileRepositoryQueryError>
 }

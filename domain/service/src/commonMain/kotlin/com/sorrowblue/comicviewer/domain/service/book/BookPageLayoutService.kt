@@ -5,226 +5,111 @@
 package com.sorrowblue.comicviewer.domain.service.book
 
 import com.sorrowblue.comicviewer.domain.model.book.BookPage
-import com.sorrowblue.comicviewer.domain.model.book.NextPage
-import com.sorrowblue.comicviewer.domain.model.book.PageItem
-import com.sorrowblue.comicviewer.domain.model.book.UnratedPage
+import com.sorrowblue.comicviewer.domain.model.book.PageAspectRatio
+import com.sorrowblue.comicviewer.domain.model.book.SplitPart
 import com.sorrowblue.comicviewer.domain.model.settings.BookSettings
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 
 /**
- * Domain service that calculates initial book page items, spread combinations, and split layouts.
+ * Stateless domain service that builds comic page layouts for single, spread, and split display modes.
  */
 interface BookPageLayoutService {
 
     /**
-     * Creates the initial list of book pages based on the display format and total page count.
+     * Builds the list of [BookPage] items from total page count, format setting, and known aspect ratios.
      *
      * @param totalPageCount Total number of pages in the book.
      * @param pageFormat Page display format setting.
-     * @param isCompactWindow Whether the current window is compact (used to resolve [BookSettings.PageFormat.Auto]).
-     * @return Initial list of [BookPage] items.
+     * @param isCompactWindow Whether the current window is compact (resolves [BookSettings.PageFormat.Auto]).
+     * @param aspectRatios Measured aspect ratios keyed by zero-based page index.
+     * @return Ordered list of [BookPage] items.
      */
-    fun createInitialPages(
+    fun buildPages(
         totalPageCount: Int,
         pageFormat: BookSettings.PageFormat,
         isCompactWindow: Boolean,
+        aspectRatios: Map<Int, PageAspectRatio> = emptyMap(),
     ): List<BookPage>
-
-    /**
-     * Resolves an unrated page once its aspect ratio is determined and returns the updated page list.
-     *
-     * @param currentList Current list of page items.
-     * @param unratedPage The unrated page whose aspect ratio has been resolved.
-     * @param isPortrait True if the page image is portrait or square, false if landscape.
-     * @return Updated list of [PageItem]s.
-     */
-    fun resolvePage(
-        currentList: List<PageItem>,
-        unratedPage: UnratedPage,
-        isPortrait: Boolean,
-    ): List<PageItem>
 }
 
 @Inject
 @ContributesBinding(AppScope::class)
 internal class BookPageLayoutServiceImpl : BookPageLayoutService {
 
-    override fun createInitialPages(
+    override fun buildPages(
         totalPageCount: Int,
         pageFormat: BookSettings.PageFormat,
         isCompactWindow: Boolean,
+        aspectRatios: Map<Int, PageAspectRatio>,
     ): List<BookPage> {
         if (totalPageCount <= 0) return emptyList()
 
-        val pageFactory: (Int) -> BookPage = when (pageFormat) {
-            BookSettings.PageFormat.Default -> BookPage::Default
-
-            BookSettings.PageFormat.Spread -> BookPage.Spread::Unrated
-
-            BookSettings.PageFormat.Split -> BookPage.Split::Unrated
-
+        val effectiveFormat = when (pageFormat) {
             BookSettings.PageFormat.Auto -> if (isCompactWindow) {
-                BookPage.Split::Unrated
+                BookSettings.PageFormat.Split
             } else {
-                BookPage.Spread::Unrated
+                BookSettings.PageFormat.Spread
+            }
+
+            else -> pageFormat
+        }
+
+        return when (effectiveFormat) {
+            BookSettings.PageFormat.Default -> List(totalPageCount) { BookPage.Single(index = it) }
+
+            BookSettings.PageFormat.Split -> buildSplitPages(totalPageCount, aspectRatios)
+
+            BookSettings.PageFormat.Spread,
+            BookSettings.PageFormat.Auto,
+            -> buildSpreadPages(totalPageCount, aspectRatios)
+        }
+    }
+
+    private fun buildSplitPages(
+        totalPageCount: Int,
+        aspectRatios: Map<Int, PageAspectRatio>,
+    ): List<BookPage> = buildList(totalPageCount) {
+        for (index in 0 until totalPageCount) {
+            when (aspectRatios[index]) {
+                null -> add(BookPage.Single(index = index, isPendingSplitCheck = true))
+
+                PageAspectRatio.Portrait -> add(BookPage.Single(index = index))
+
+                PageAspectRatio.Landscape -> {
+                    add(BookPage.Split(index = index, part = SplitPart.Right))
+                    add(BookPage.Split(index = index, part = SplitPart.Left))
+                }
             }
         }
-
-        return List(totalPageCount, pageFactory)
     }
 
-    override fun resolvePage(
-        currentList: List<PageItem>,
-        unratedPage: UnratedPage,
-        isPortrait: Boolean,
-    ): List<PageItem> = when (unratedPage) {
-        is BookPage.Spread.Unrated -> resolveSpreadPage(currentList, unratedPage, isPortrait)
-        is BookPage.Split.Unrated -> resolveSplitPage(currentList, unratedPage, isPortrait)
-    }
-
-    private fun resolveSplitPage(
-        currentList: List<PageItem>,
-        split: BookPage.Split.Unrated,
-        isPortrait: Boolean,
-    ): List<PageItem> {
-        val index = currentList.indexOf(split)
-        if (index < 0) return currentList
-
-        val mutableList = currentList.toMutableList()
-        if (isPortrait) {
-            mutableList[index] = BookPage.Split.Single(split.index)
-        } else {
-            // 右開きに合わせて右ページを先、左ページを後に配置
-            mutableList[index] = BookPage.Split.Right(split.index)
-            mutableList.add(index + 1, BookPage.Split.Left(split.index))
-        }
-        return mutableList
-    }
-
-    private fun resolveSpreadPage(
-        currentList: List<PageItem>,
-        spread: BookPage.Spread.Unrated,
-        isPortrait: Boolean,
-    ): List<PageItem> {
-        val orientations = mutableMapOf<Int, PageOrientation>()
-        currentList.forEach { item ->
-            when (item) {
-                is BookPage.Spread.Unrated -> orientations[item.index] = PageOrientation.Unrated
-
-                is BookPage.Spread.Single -> orientations[item.index] = PageOrientation.Portrait
-
-                is BookPage.Spread.Spread2 -> orientations[item.index] = PageOrientation.Landscape
-
-                is BookPage.Spread.Combine -> {
-                    orientations[item.index] = PageOrientation.Portrait
-                    orientations[item.nextIndex] = PageOrientation.Portrait
+    private fun buildSpreadPages(
+        totalPageCount: Int,
+        aspectRatios: Map<Int, PageAspectRatio>,
+    ): List<BookPage> = buildList(totalPageCount) {
+        var page = 0
+        while (page < totalPageCount) {
+            val r1 = aspectRatios[page]
+            when {
+                page == 0 || r1 == PageAspectRatio.Landscape || page + 1 >= totalPageCount -> {
+                    add(BookPage.Single(index = page))
+                    page += 1
                 }
 
-                else -> Unit
-            }
-        }
-        if (spread.index !in orientations) return currentList
-        orientations[spread.index] =
-            if (isPortrait) PageOrientation.Portrait else PageOrientation.Landscape
-        if (orientations.isEmpty()) return currentList
-
-        val minIndex = orientations.keys.min()
-        val maxIndex = orientations.keys.max()
-
-        val prefix = currentList.takeWhile { it is NextPage }
-        val suffix = currentList.takeLastWhile { it is NextPage }
-
-        val spreadPages = mutableListOf<PageItem>()
-        var page = minIndex
-        while (page <= maxIndex) {
-            page += processSpreadSlot(page, maxIndex, orientations, spreadPages)
-        }
-
-        return prefix + spreadPages + suffix
-    }
-
-    private fun processSpreadSlot(
-        page: Int,
-        maxIndex: Int,
-        orientations: Map<Int, PageOrientation>,
-        destination: MutableList<PageItem>,
-    ): Int {
-        val orientation1 = orientations[page] ?: PageOrientation.Unrated
-        return when {
-            page == 0 -> {
-                val coverPage = when (orientation1) {
-                    PageOrientation.Unrated -> BookPage.Spread.Unrated(0)
-                    PageOrientation.Portrait -> BookPage.Spread.Single(0)
-                    PageOrientation.Landscape -> BookPage.Spread.Spread2(0)
+                r1 == PageAspectRatio.Portrait &&
+                    aspectRatios[page + 1] == PageAspectRatio.Portrait -> {
+                    add(BookPage.Spread(index = page, nextIndex = page + 1))
+                    page += 2
                 }
-                destination.add(coverPage)
-                1
-            }
 
-            orientation1 == PageOrientation.Landscape -> {
-                destination.add(BookPage.Spread.Spread2(page))
-                1
-            }
-
-            page + 1 > maxIndex -> {
-                val lastPage = if (orientation1 == PageOrientation.Portrait) {
-                    BookPage.Spread.Single(page)
-                } else {
-                    BookPage.Spread.Unrated(page)
+                else -> {
+                    add(BookPage.Single(index = page))
+                    add(BookPage.Single(index = page + 1))
+                    page += 2
                 }
-                destination.add(lastPage)
-                1
             }
-
-            else -> processPairSlot(
-                page = page,
-                orientation1 = orientation1,
-                orientation2 = orientations[page + 1] ?: PageOrientation.Unrated,
-                destination = destination,
-            )
         }
-    }
-
-    private fun processPairSlot(
-        page: Int,
-        orientation1: PageOrientation,
-        orientation2: PageOrientation,
-        destination: MutableList<PageItem>,
-    ): Int {
-        if (orientation2 == PageOrientation.Landscape) {
-            val p1 = if (orientation1 == PageOrientation.Portrait) {
-                BookPage.Spread.Single(page)
-            } else {
-                BookPage.Spread.Unrated(page)
-            }
-            destination.add(p1)
-            destination.add(BookPage.Spread.Spread2(page + 1))
-        } else if (orientation1 == PageOrientation.Portrait &&
-            orientation2 == PageOrientation.Portrait
-        ) {
-            destination.add(BookPage.Spread.Combine(page, page + 1))
-        } else {
-            val p1 = if (orientation1 == PageOrientation.Portrait) {
-                BookPage.Spread.Single(page)
-            } else {
-                BookPage.Spread.Unrated(page)
-            }
-            val p2 = if (orientation2 == PageOrientation.Portrait) {
-                BookPage.Spread.Single(page + 1)
-            } else {
-                BookPage.Spread.Unrated(page + 1)
-            }
-            destination.add(p1)
-            destination.add(p2)
-        }
-        return 2
-    }
-
-    private sealed interface PageOrientation {
-        data object Unrated : PageOrientation
-        data object Portrait : PageOrientation
-        data object Landscape : PageOrientation
     }
 }

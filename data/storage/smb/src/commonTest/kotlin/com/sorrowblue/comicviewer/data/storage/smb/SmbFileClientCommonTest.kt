@@ -50,11 +50,15 @@ class SmbFileClientCommonTest {
 
     @Test
     fun testConnect() = runTest {
-        client.connect("/")
-        client.connect(BuildConfig.SMB_PATH)
+        val root = client.current("/", resolveImageFolder = false)
+        assertTrue(root is Folder)
+        val target = client.current(BuildConfig.SMB_PATH, resolveImageFolder = false)
+        assertNotNull(target)
 
         val bad = "/nope-nope-12345/"
-        val ex = assertFailsWith<Throwable> { client.connect(bad) }
+        val ex = assertFailsWith<Throwable> {
+            client.current(bad, resolveImageFolder = false)
+        }
         assertTrue(ex is FileClientException || ex is Exception)
     }
 
@@ -148,4 +152,10 @@ class SmbFileClientCommonTest {
     }
 }
 
-expect fun checkSeekableInputStream(seekableInputStream: SeekableInputStream)
+fun checkSeekableInputStream(seekableInputStream: SeekableInputStream) {
+    assertEquals(seekableInputStream.position(), 0, "Position should be 0")
+    assertEquals(seekableInputStream.seek(1, SeekableInputStream.SEEK_SET), 1, "Seek should be 10")
+    val array = ByteArray(4)
+    assertEquals(seekableInputStream.read(array), 4, "Read should be 4")
+    assertEquals(seekableInputStream.position(), 5, "Position should be 5")
+}

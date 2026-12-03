@@ -11,6 +11,7 @@ import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import com.sorrowblue.comicviewer.domain.model.bookshelf.BookshelfId
 import com.sorrowblue.comicviewer.domain.model.common.Resource
+import com.sorrowblue.comicviewer.domain.model.common.dataOrNull
 import com.sorrowblue.comicviewer.domain.model.file.File
 import com.sorrowblue.comicviewer.domain.model.settings.folder.FileListDisplay
 import com.sorrowblue.comicviewer.domain.model.settings.folder.FolderSortScope
@@ -87,9 +88,9 @@ internal class FolderViewModel(
 
     val uiState: StateFlow<FolderScreenUiState> = combine(
         folderDisplaySettingsUseCase.settings.distinctUntilChanged(),
-        getFileUseCase(GetFileUseCase.Request(bookshelfId, path)),
-    ) { folderDisplaySettings, fileResource ->
-        val title = if (fileResource is Resource.Success) fileResource.data.name else ""
+        getFileUseCase(GetFileUseCase.Request(bookshelfId, path))
+            .map { it.dataOrNull()?.name.orEmpty() }.distinctUntilChanged(),
+    ) { folderDisplaySettings, title ->
         FolderScreenUiState(
             folderAppBarUiState = FolderAppBarUiState(
                 title = title,

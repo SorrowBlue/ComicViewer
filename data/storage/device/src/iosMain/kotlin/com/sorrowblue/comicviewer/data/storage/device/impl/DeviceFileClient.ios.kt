@@ -67,9 +67,21 @@ internal abstract class BaseIosFileClient<T : Bookshelf>(
     )?.getExists() ?: false
 
     override suspend fun current(path: String, resolveImageFolder: Boolean): File {
-        val file =
+        val exists = kotlin
+            .runCatching {
+                exists(path)
+            }.getOrElse {
+                logcat(priority = LogPriority.ERROR) { it.asLog() }
+                throw when (it) {
+                    is IllegalArgumentException -> FileClientException.InvalidPath()
+                    else -> it
+                }
+            }
+        val file = if (exists) {
             FileUtils.fromString(input = path, isDirectory = !NSURL(fileURLWithPath = path).fileURL)
-                ?: throw FileClientException.InvalidPath()
+        } else {
+            null
+        } ?: throw FileClientException.InvalidPath()
         return file.toFileModel(resolveImageFolder)
     }
 
@@ -82,23 +94,6 @@ internal abstract class BaseIosFileClient<T : Bookshelf>(
 
     override suspend fun seekableInputStream(file: File): SeekableInputStream =
         DeviceSeekableInputStream(file.path)
-
-    override suspend fun connect(path: String) {
-        kotlin
-            .runCatching {
-                exists(path)
-            }.fold({
-                if (!it) {
-                    throw FileClientException.InvalidPath()
-                }
-            }) {
-                logcat(priority = LogPriority.ERROR) { it.asLog() }
-                throw when (it) {
-                    is IllegalArgumentException -> FileClientException.InvalidPath()
-                    else -> it
-                }
-            }
-    }
 
     @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
     override suspend fun attribute(path: String): FileAttribute {
@@ -164,7 +159,9 @@ internal abstract class BaseIosFileClient<T : Bookshelf>(
         val lastModifiedAtMillis = getLastModified()
         val parent = getParent().orEmpty().removeSuffix("/")
         return if (resolveImageFolder &&
-            !list { _, fileName -> fileName.extension in SUPPORTED_IMAGE }.isNullOrEmpty()
+            isDirectory() &&
+            listFiles()?.any { !it.isDirectory() && it.getName().extension in SUPPORTED_IMAGE } ==
+            true
         ) {
             BookFolder(
                 path = path,

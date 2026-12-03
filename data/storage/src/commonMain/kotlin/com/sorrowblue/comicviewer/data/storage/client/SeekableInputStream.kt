@@ -4,9 +4,8 @@
 
 package com.sorrowblue.comicviewer.data.storage.client
 
-import com.sorrowblue.comicviewer.data.storage.client.SeekableInputStream.Companion.SEEK_CUR
-import com.sorrowblue.comicviewer.data.storage.client.SeekableInputStream.Companion.SEEK_END
-import com.sorrowblue.comicviewer.data.storage.client.SeekableInputStream.Companion.SEEK_SET
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 
 /**
  * An [AutoCloseable] input stream that supports random access by seeking to specific
@@ -44,6 +43,10 @@ interface SeekableInputStream : AutoCloseable {
 
     fun length(): Long
 
+    var callerJob: Job?
+        get() = null
+        set(_) {}
+
     companion object {
         /**
          * Seek from the beginning of the stream.
@@ -59,5 +62,14 @@ interface SeekableInputStream : AutoCloseable {
          * Seek relative to the end of the stream.
          */
         const val SEEK_END = 2
+    }
+}
+
+suspend inline fun <T> SeekableInputStream.withCallerJob(crossinline block: suspend () -> T): T {
+    callerJob = currentCoroutineContext()[Job]
+    return try {
+        block()
+    } finally {
+        callerJob = null
     }
 }

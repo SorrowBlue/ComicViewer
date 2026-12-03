@@ -11,7 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.navigation3.runtime.MetadataScope
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavEntryDecorator
@@ -58,7 +58,7 @@ internal class NavigationSuiteDecoratorProvider : NavEntryDecoratorProvider {
                     val shouldSkip = isDialog || (isMultiPane && isSubPane)
                     val isNavigationSuite = entry.metadata[NavigationSuiteKey] ?: false
                     if (!shouldSkip) {
-                        LifecycleResumeEffect(isNavigationSuite) {
+                        LifecycleStartEffect(isNavigationSuite) {
                             val job = coroutineScope.launch {
                                 if (isNavigationSuite) {
                                     state?.show()
@@ -66,7 +66,7 @@ internal class NavigationSuiteDecoratorProvider : NavEntryDecoratorProvider {
                                     state?.hide()
                                 }
                             }
-                            onPauseOrDispose {
+                            onStopOrDispose {
                                 job.cancel()
                             }
                         }

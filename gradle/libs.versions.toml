@@ -41,6 +41,7 @@ java = "21"
 jcifs = "3.0.4"
 junit = "4.13.2"
 kioarch = "0.4.0"
+kmcifs = "0.2.0"
 kmpfile = "0.8.0"
 konture = "0.8.4"
 kotlin = "2.5.0"
@@ -120,6 +121,7 @@ filekit-core = { group = "io.github.vinceglb", name = "filekit-core", version.re
 jcifs = { group = "org.codelibs", name = "jcifs", version.ref = "jcifs" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 kioarch = { group = "com.sorrowblue.kioarch", name = "kioarch", version.ref = "kioarch" }
+kmcifs = { group = "com.sorrowblue.kmcifs", name = "kmcifs-client", version.ref = "kmcifs" }
 kmpfile = { group = "dev.zwander", name = "kmpfile", version.ref = "kmpfile" }
 konture = { group = "io.github.baole", name = "konture", version.ref = "konture" }
 kotlin-composeCompilerGradlePlugin = { group = "org.jetbrains.kotlin", name = "compose-compiler-gradle-plugin", version.ref = "kotlin" }

@@ -18,10 +18,12 @@ import com.sorrowblue.comicviewer.domain.model.collection.CollectionFile
 import com.sorrowblue.comicviewer.domain.model.collection.CollectionId
 import com.sorrowblue.comicviewer.domain.model.common.Resource
 import com.sorrowblue.comicviewer.domain.model.file.Book
+import com.sorrowblue.comicviewer.domain.model.file.BookFile
 import com.sorrowblue.comicviewer.domain.model.file.BookThumbnail
 import com.sorrowblue.comicviewer.domain.model.file.File
 import com.sorrowblue.comicviewer.domain.model.file.FileAttribute
 import com.sorrowblue.comicviewer.domain.model.file.Folder
+import com.sorrowblue.comicviewer.domain.model.file.IFolder
 import com.sorrowblue.comicviewer.domain.model.readlater.ReadLaterFile
 import com.sorrowblue.comicviewer.domain.model.search.SearchCondition
 import com.sorrowblue.comicviewer.domain.model.settings.BookSettings
@@ -44,6 +46,7 @@ import com.sorrowblue.comicviewer.domain.repository.ReadLaterFileRepository
 import com.sorrowblue.comicviewer.domain.repository.SettingsRepository
 import com.sorrowblue.comicviewer.domain.repository.file.BookFileReader
 import com.sorrowblue.comicviewer.domain.repository.storage.RemoteStorageClient
+import com.sorrowblue.comicviewer.domain.repository.storage.StorageConnectionManager
 import kotlinx.coroutines.flow.Flow
 
 internal open class StubImageCacheRepository : ImageCacheRepository {
@@ -62,10 +65,10 @@ internal open class StubImageCacheRepository : ImageCacheRepository {
 }
 
 internal open class StubBookshelfRepository : BookshelfRepository {
-    override suspend fun updateOrCreate(
+    override suspend fun upsertBookshelf(
         bookshelf: Bookshelf,
-        transaction: suspend (Bookshelf) -> Unit,
-    ): Bookshelf? = TODO()
+        rootFolder: IFolder,
+    ): BookshelfRepository.UpsertResult? = TODO()
 
     override fun flow(bookshelfId: BookshelfId): Flow<Bookshelf?> = TODO()
     override fun pagingSource(pagingConfig: PagingConfig): Flow<PagingData<BookshelfFolder>> =
@@ -168,10 +171,28 @@ internal open class StubFileRepository : FileRepository {
 
     override suspend fun count(bookshelfId: BookshelfId): Long = TODO()
     override suspend fun updateFileType(file: File): Unit = TODO()
+    override suspend fun resetImageFolders(): Unit = TODO()
+    override suspend fun syncBook(
+        bookshelf: Bookshelf,
+        path: String,
+    ): Resource<Book, FileRepositoryQueryError> = TODO()
+
+    override suspend fun resolveShareBook(
+        uri: String,
+    ): Resource<BookFile, FileRepositoryQueryError> = TODO()
+
+    override suspend fun getAttribute(
+        bookshelf: Bookshelf,
+        path: String,
+    ): Resource<FileAttribute, FileRepositoryQueryError> = TODO()
+
+    override suspend fun getFileSize(
+        bookshelf: Bookshelf,
+        path: String,
+    ): Resource<Long, FileRepositoryQueryError> = TODO()
 }
 
 internal open class StubRemoteStorageClient : RemoteStorageClient {
-    override suspend fun connect(path: String): Unit = TODO()
     override suspend fun exists(path: String): Boolean = TODO()
     override suspend fun listFiles(
         file: File,
@@ -278,5 +299,19 @@ internal open class StubSendFatalErrorUseCase : SendFatalErrorUseCase() {
     override suspend fun run(request: Request): Resource<Unit, Unit> {
         reportedThrowables.add(request.throwable)
         return Resource.Success(Unit)
+    }
+}
+
+internal open class StubStorageConnectionManager : StorageConnectionManager {
+    val disconnectedBookshelves = mutableListOf<Bookshelf>()
+    var closeIdleCallCount: Int = 0
+        private set
+
+    override suspend fun disconnect(bookshelf: Bookshelf) {
+        disconnectedBookshelves.add(bookshelf)
+    }
+
+    override suspend fun closeIdleConnections() {
+        closeIdleCallCount++
     }
 }

@@ -13,5 +13,11 @@ kotlin {
                 implementation(libs.kpdfium)
             }
         }
+        noAndroidTest {
+            dependencies {
+                implementation(libs.kotlin.test)
+                implementation(libs.kotlinx.coroutinesTest)
+            }
+        }
     }
 }

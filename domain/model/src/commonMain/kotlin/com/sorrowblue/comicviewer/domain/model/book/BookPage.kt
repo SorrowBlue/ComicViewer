@@ -39,82 +39,68 @@ sealed interface NextBook {
 }
 
 /**
- * Marker interface for a page whose image aspect ratio has not yet been evaluated and whose layout is pending.
+ * Aspect ratio classification of a comic page image.
  */
-sealed interface UnratedPage
+enum class PageAspectRatio {
+    /** Portrait or square page (`width <= height`). */
+    Portrait,
+
+    /** Landscape page (`width > height`). */
+    Landscape,
+}
 
 /**
- * Represents an individual page item of a comic book.
+ * Horizontal half of a split landscape page.
+ */
+enum class SplitPart {
+    /** Right half of the page (read first in right-to-left manga). */
+    Right,
+
+    /** Left half of the page (read second in right-to-left manga). */
+    Left,
+}
+
+/**
+ * Represents an individual visual page item of a comic book.
  */
 sealed interface BookPage : PageItem {
+    /** Primary zero-based page index in the book. */
+    val index: Int
 
     /**
-     * Default display format that renders each page as-is.
+     * Single full-page item (used for default pages, unpaired or landscape spread pages,
+     * and portrait or not-yet-measured split pages).
      *
      * @property index Zero-based page index.
+     * @property isPendingSplitCheck `true` when in split mode before aspect ratio is known,
+     * so landscape pages can split into [Split] halves without flashing unsplit.
      */
-    data class Default(val index: Int) : BookPage {
-        override val key: String get() = "Default:$index"
+    data class Single(override val index: Int, val isPendingSplitCheck: Boolean = false) :
+        BookPage {
+        override val key: String get() = "page:$index"
     }
 
     /**
-     * Two-page spread display format. Portrait pages are paired with adjacent pages,
-     * while landscape pages occupy a full spread.
+     * Two consecutive portrait pages combined side-by-side into a single spread.
+     *
+     * @property index Zero-based index of the first page (displayed on the right in RTL).
+     * @property nextIndex Zero-based index of the second page (displayed on the left in RTL).
      */
-    sealed interface Spread : BookPage {
-        /** Zero-based page index. */
-        val index: Int
-
-        /** Page whose aspect ratio has not yet been evaluated. */
-        data class Unrated(override val index: Int) :
-            Spread,
-            UnratedPage {
-            override val key: String get() = "Spread:unrated:$index"
-        }
-
-        /** Two portrait pages combined into a single spread. */
-        data class Combine(override val index: Int, val nextIndex: Int) : Spread {
-            override val key: String get() = "Spread:combine:$index:$nextIndex"
-        }
-
-        /** Single page (such as a cover page or an unpaired portrait page). */
-        data class Single(override val index: Int) : Spread {
-            override val key: String get() = "Spread:single:$index"
-        }
-
-        /** Single landscape page displayed as a full spread. */
-        data class Spread2(override val index: Int) : Spread {
-            override val key: String get() = "Spread:spread2:$index"
-        }
+    data class Spread(override val index: Int, val nextIndex: Int) : BookPage {
+        override val key: String get() = "page:$index"
     }
 
     /**
-     * Split display format where landscape images are split into right and left halves.
+     * Right or left half of a landscape page in split display mode.
+     *
+     * @property index Zero-based page index.
+     * @property part Which horizontal half to display.
      */
-    sealed interface Split : BookPage {
-        /** Zero-based page index. */
-        val index: Int
-
-        /** Page whose aspect ratio has not yet been evaluated. */
-        data class Unrated(override val index: Int) :
-            Split,
-            UnratedPage {
-            override val key: String get() = "Split:unrated:$index"
-        }
-
-        /** Single portrait page that does not require splitting. */
-        data class Single(override val index: Int) : Split {
-            override val key: String get() = "Split:single:$index"
-        }
-
-        /** Left half of a landscape page. */
-        data class Left(override val index: Int) : Split {
-            override val key: String get() = "Split:left:$index"
-        }
-
-        /** Right half of a landscape page. */
-        data class Right(override val index: Int) : Split {
-            override val key: String get() = "Split:right:$index"
-        }
+    data class Split(override val index: Int, val part: SplitPart) : BookPage {
+        override val key: String
+            get() = when (part) {
+                SplitPart.Right -> "page:$index"
+                SplitPart.Left -> "page:$index:left"
+            }
     }
 }

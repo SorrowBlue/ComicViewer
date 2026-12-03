@@ -16,20 +16,19 @@ import com.sorrowblue.comicviewer.data.coil.cache.pageDiskCache
 import com.sorrowblue.comicviewer.data.coil.closeQuietly
 import com.sorrowblue.comicviewer.data.coil.fetcher.BaseFetcher
 import com.sorrowblue.comicviewer.data.coil.fetcher.CoilMetadata
-import com.sorrowblue.comicviewer.data.coil.resizeImage
-import com.sorrowblue.comicviewer.domain.model.bookshelf.BookshelfId
-import com.sorrowblue.comicviewer.domain.model.bookshelf.ShareContents
-import com.sorrowblue.comicviewer.domain.model.file.BookPageImage
+import com.sorrowblue.comicviewer.data.coil.impl.BookPageReaderPool
+import com.sorrowblue.comicviewer.data.coil.impl.BookPageReaderScope
+import com.sorrowblue.comicviewer.domain.model.book.BookPageImage
 import com.sorrowblue.comicviewer.domain.model.settings.folder.ImageFormat
-import com.sorrowblue.comicviewer.domain.repository.BookshelfRepository
 import com.sorrowblue.comicviewer.domain.repository.SettingsRepository
-import com.sorrowblue.comicviewer.domain.repository.file.BookFileReaderManager
-import com.sorrowblue.comicviewer.domain.repository.storage.RemoteStorageClient
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ClassKey
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.binding
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.io.Source
 import logcat.asLog
 import logcat.logcat
@@ -38,72 +37,87 @@ internal class BookPageImageFetcher(
     private val data: BookPageImage,
     options: Options,
     diskCacheLazy: Lazy<DiskCache>,
-    private val remoteStorageClientFactory: RemoteStorageClient.Factory,
-    private val bookshelfRepository: BookshelfRepository,
+    private val bookPageReaderPool: BookPageReaderPool,
     private val settingsRepository: SettingsRepository,
-    private val bookFileReaderManager: BookFileReaderManager,
+    private val semaphore: Semaphore,
 ) : BaseFetcher<BookPageImageMetadata>(options, diskCacheLazy) {
 
-    override val diskCacheKey
+    override val diskCacheKey: String
         get() = options.diskCacheKey
-            ?: "id:${data.book.bookshelfId.value},path:${data.book.path},index:${data.pageIndex}"
+            ?: "id:${data.bookshelfId.value},path:${data.path},index:${data.pageIndex}"
 
     override suspend fun doFetch(): FetchResult {
         var snapshot = readFromDiskCache()
-        runCatching {
-            // Fast path: fetch the image from the disk cache without performing a network request.
-            val result = fastPath(snapshot)
-            if (result != null) {
-                return result
-            }
-            val bookshelf = if (data.book.bookshelfId == BookshelfId()) {
-                ShareContents
+        return runCatching {
+            val cached = fastPath(snapshot)
+            if (cached != null) {
+                cached
             } else {
-                checkNotNull(bookshelfRepository.flow(data.book.bookshelfId).first()) {
-                    "Bookshelf not found. id: ${data.book.bookshelfId}"
-                }
-            }
-            val storageClient = remoteStorageClientFactory.create(bookshelf)
-            check(storageClient.exists(data.book.path)) {
-                "File not found. id: ${data.book.bookshelfId}, path: ${data.book.path}"
-            }
-            val fileReader = bookFileReaderManager.get(bookshelf, data.book)
-            val viewerSettings = settingsRepository.viewerSettings.first()
-            val quality = viewerSettings.imageQuality
-            val compressFormat = viewerSettings.imageFormat
-            return runCatching {
-                // 応答をディスク キャッシュに書き込み、新しいスナップショットを開きます。
-                snapshot = writeToDiskCache(snapshot = snapshot, metaData = metadata()) { sink ->
-                    if (compressFormat == ImageFormat.ORIGINAL) {
-                        fileReader.extractTo(data.pageIndex, sink)
-                    } else {
-                        fileReader.source(data.pageIndex).use { inputSource ->
-                            resizeImage(
-                                inputSource,
-                                sink,
-                                compressFormat,
-                                quality,
+                snapshot?.closeQuietly()
+                snapshot = null
+                semaphore.withPermit {
+                    bookPageReaderPool.withPageReader(data) { readerScope ->
+                        snapshot = readFromDiskCache()
+                        val secondCheck = fastPath(snapshot)
+                        if (secondCheck != null) {
+                            secondCheck
+                        } else {
+                            val viewerSettings = settingsRepository.viewerSettings.first()
+                            val currentSnapshot = snapshot
+                            snapshot = null
+                            fetchAndCachePage(
+                                existingSnapshot = currentSnapshot,
+                                readerScope = readerScope,
+                                compressFormat = viewerSettings.imageFormat,
+                                quality = viewerSettings.imageQuality,
                             )
                         }
                     }
                 }
-                snapshot?.let {
-                    SourceFetchResult(
-                        source = it.toImageSource(),
-                        mimeType = null,
-                        dataSource = DataSource.NETWORK,
-                    )
-                } ?: SourceFetchResult(
-                    source = fileReader.source(data.pageIndex).toImageSource(),
-                    mimeType = null,
-                    dataSource = DataSource.NETWORK,
-                )
-            }.onFailure {
-                logcat { it.asLog() }
-            }.getOrThrow()
-        }.onFailure {
+            }
+        }.onFailure { throwable ->
             snapshot?.closeQuietly()
+            if (throwable !is CancellationException) {
+                logcat { throwable.asLog() }
+            }
         }.getOrThrow()
+    }
+
+    private suspend fun fetchAndCachePage(
+        existingSnapshot: DiskCache.Snapshot?,
+        readerScope: BookPageReaderScope,
+        compressFormat: ImageFormat,
+        quality: Int,
+    ): FetchResult {
+        val writtenSnapshot = writeToDiskCache(
+            snapshot = existingSnapshot,
+            metaData = metadata(),
+        ) { sink ->
+            readerScope.writePage(
+                pageIndex = data.pageIndex,
+                compressFormat = compressFormat,
+                quality = quality,
+                sink = sink,
+            )
+        }
+        return if (writtenSnapshot != null) {
+            SourceFetchResult(
+                source = writtenSnapshot.toImageSource(),
+                mimeType = null,
+                dataSource = DataSource.NETWORK,
+            )
+        } else {
+            val fallbackSource = readerScope.readBufferedPage(
+                pageIndex = data.pageIndex,
+                compressFormat = compressFormat,
+                quality = quality,
+            )
+            SourceFetchResult(
+                source = fallbackSource.toImageSource(),
+                mimeType = null,
+                dataSource = DataSource.NETWORK,
+            )
+        }
     }
 
     override suspend fun metadata(): BookPageImageMetadata = BookPageImageMetadata(data)
@@ -114,28 +128,33 @@ internal class BookPageImageFetcher(
     @ClassKey(BookPageImage::class)
     @ContributesIntoMap(AppScope::class, binding = binding<coil3.key.Keyer<*>>())
     class Keyer : coil3.key.Keyer<BookPageImage> {
-        override fun key(data: BookPageImage, options: Options) =
-            "id:${data.book.bookshelfId.value},path:${data.book.path},index:${data.pageIndex}"
+        override fun key(data: BookPageImage, options: Options): String = data.cacheKey
     }
 
     @ClassKey(BookPageImage::class)
     @ContributesIntoMap(AppScope::class, binding = binding<Fetcher.Factory<*>>())
     class Factory(
         private val coilDiskCacheLazy: Lazy<CoilDiskCache>,
-        private val remoteStorageClientFactory: RemoteStorageClient.Factory,
-        private val bookshelfRepository: BookshelfRepository,
+        private val bookPageReaderPool: BookPageReaderPool,
         private val settingsRepository: SettingsRepository,
-        private val bookFileReaderManager: BookFileReaderManager,
     ) : Fetcher.Factory<BookPageImage> {
-        override fun create(data: BookPageImage, options: Options, imageLoader: ImageLoader) =
-            BookPageImageFetcher(
-                data,
-                options,
-                lazy { coilDiskCacheLazy.value.pageDiskCache(data.book.bookshelfId) },
-                remoteStorageClientFactory,
-                bookshelfRepository,
-                settingsRepository,
-                bookFileReaderManager,
-            )
+        private val semaphore = Semaphore(MAX_CONCURRENT_EXTRACTIONS)
+
+        override fun create(
+            data: BookPageImage,
+            options: Options,
+            imageLoader: ImageLoader,
+        ): Fetcher = BookPageImageFetcher(
+            data = data,
+            options = options,
+            diskCacheLazy = lazy {
+                coilDiskCacheLazy.value.pageDiskCache(data.bookshelfId)
+            },
+            bookPageReaderPool = bookPageReaderPool,
+            settingsRepository = settingsRepository,
+            semaphore = semaphore,
+        )
     }
 }
+
+private const val MAX_CONCURRENT_EXTRACTIONS = 6

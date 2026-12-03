@@ -71,32 +71,31 @@ internal open class BaseJvmFileClient<T : Bookshelf>(
 
     override suspend fun current(path: String, resolveImageFolder: Boolean): File {
         logcat { "current(path=$path, resolveImageFolder=$resolveImageFolder)" }
-        return Path(path).toFileModel(resolveImageFolder)
+        val exists = runJvmCommand { Path(path).exists() }
+        if (!exists) {
+            throw FileClientException.InvalidPath()
+        }
+        return runJvmCommand { Path(path).toFileModel(resolveImageFolder) }
     }
 
-    override suspend fun source(file: File): Source =
-        SystemFileSystem.source(kotlinx.io.files.Path(file.path)).buffered()
-
-    override suspend fun seekableInputStream(file: File): SeekableInputStream =
-        LocalFileSeekableInputStream(Path(file.path))
-
-    override suspend fun connect(path: String) {
-        logcat { "connect(path=$path)" }
-        kotlin.runCatching {
-            Path(path).exists()
-        }.fold({
-            if (!it) {
-                throw FileClientException.InvalidPath()
+    private inline fun <T> runJvmCommand(block: () -> T): T = kotlin
+        .runCatching(block)
+        .getOrElse {
+            if (it !is kotlin.coroutines.cancellation.CancellationException) {
+                logcat(LogPriority.ERROR) { it.asLog() }
             }
-        }) {
-            logcat(LogPriority.ERROR) { it.asLog() }
             throw when (it) {
                 is SecurityException -> FileClientException.InvalidAuth()
                 is IllegalArgumentException -> FileClientException.InvalidPath()
                 else -> it
             }
         }
-    }
+
+    override suspend fun source(file: File): Source =
+        SystemFileSystem.source(kotlinx.io.files.Path(file.path)).buffered()
+
+    override suspend fun seekableInputStream(file: File): SeekableInputStream =
+        LocalFileSeekableInputStream(Path(file.path))
 
     override suspend fun attribute(path: String): FileAttribute = FileAttribute()
 
@@ -113,7 +112,7 @@ internal open class BaseJvmFileClient<T : Bookshelf>(
 
     private fun Path.toFileModel(resolveImageFolder: Boolean = false): File =
         if (resolveImageFolder && isDirectory() && Files.list(this).use { stream ->
-                stream.anyMatch { it.name.extension in SUPPORTED_IMAGE }
+                stream.anyMatch { !it.isDirectory() && it.name.extension in SUPPORTED_IMAGE }
             }
         ) {
             BookFolder(

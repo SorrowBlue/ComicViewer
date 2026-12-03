@@ -14,6 +14,7 @@ import com.sorrowblue.comicviewer.domain.model.bookshelf.BookshelfId
  * @property lastModifier The last modified epoch millisecond timestamp of the book.
  * @property size The file size of the book in bytes.
  * @property totalPageCount The total number of pages in the book.
+ * @property isFolder Whether the book represents an image folder ([BookFolder]).
  */
 data class BookThumbnail private constructor(
     override val bookshelfId: BookshelfId,
@@ -21,7 +22,30 @@ data class BookThumbnail private constructor(
     override val lastModifier: Long,
     override val size: Long,
     val totalPageCount: Int,
+    val isFolder: Boolean = false,
 ) : FileThumbnail {
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is BookThumbnail) return false
+
+        if (lastModifier != other.lastModifier) return false
+        if (size != other.size) return false
+        if (bookshelfId != other.bookshelfId) return false
+        if (path != other.path) return false
+        if (isFolder != other.isFolder) return false
+
+        return true
+    }
+
+    override fun hashCode(): Int {
+        var result = lastModifier.hashCode()
+        result = 31 * result + size.hashCode()
+        result = 31 * result + bookshelfId.hashCode()
+        result = 31 * result + path.hashCode()
+        result = 31 * result + isFolder.hashCode()
+        return result
+    }
 
     companion object {
 
@@ -34,6 +58,7 @@ data class BookThumbnail private constructor(
             lastModifier = book.lastModifier,
             size = book.size,
             totalPageCount = book.totalPageCount,
+            isFolder = book is BookFolder,
         )
     }
 }
