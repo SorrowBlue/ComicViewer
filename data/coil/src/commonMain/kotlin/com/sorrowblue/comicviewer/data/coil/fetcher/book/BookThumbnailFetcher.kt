@@ -18,6 +18,7 @@ import com.sorrowblue.comicviewer.data.coil.fetcher.BaseFetcher
 import com.sorrowblue.comicviewer.data.coil.fetcher.CoilMetadata
 import com.sorrowblue.comicviewer.data.coil.resizeImage
 import com.sorrowblue.comicviewer.domain.model.file.Book
+import com.sorrowblue.comicviewer.domain.model.file.BookFolder
 import com.sorrowblue.comicviewer.domain.model.file.BookThumbnail
 import com.sorrowblue.comicviewer.domain.repository.BookshelfRepository
 import com.sorrowblue.comicviewer.domain.repository.FileRepository
@@ -41,6 +42,7 @@ internal class BookThumbnailFetcher(
 ) : BaseFetcher<BookThumbnailMetadata>(options, diskCache) {
 
     override suspend fun doFetch(): FetchResult {
+        ensureImageFolderEnabled()
         var snapshot = readFromDiskCache()
         runCatching {
             // Fast path: fetch the image from the disk cache without performing a network request.
@@ -49,12 +51,7 @@ internal class BookThumbnailFetcher(
                 return cachedResult
             }
 
-            val book =
-                checkNotNull(
-                    fileRepository.flow(data.bookshelfId, data.path).first() as? Book,
-                ) {
-                    "Book not found. id: ${data.bookshelfId}, path: ${data.path}"
-                }
+            val book = resolveBook()
             if (cachedResult != null && book.totalPageCount > 0) {
                 if (book.cacheKey != diskCacheKey) {
                     fileRepository.updateAdditionalInfo(
@@ -76,21 +73,19 @@ internal class BookThumbnailFetcher(
                 "File not found. id: ${data.bookshelfId}, path: ${data.path}"
             }
 
+            var pageCount = 0
+            var cacheKeyToUpdate: String? = null
             val fetchResult =
                 storageClient.fileReader(book).use { fileReader ->
-                    val pageCount = fileReader.pageCount()
+                    pageCount = fileReader.pageCount()
+                    if (pageCount == 0 && book is BookFolder) {
+                        fileRepository.updateFileType(book.toFolder())
+                    }
                     check(pageCount != 0) {
                         "Only 0 pages"
                     }
                     if (cachedResult != null) {
-                        if (book.cacheKey != diskCacheKey || book.totalPageCount != pageCount) {
-                            fileRepository.updateAdditionalInfo(
-                                data.path,
-                                data.bookshelfId,
-                                diskCacheKey,
-                                pageCount,
-                            )
-                        }
+                        cacheKeyToUpdate = diskCacheKey
                         return@use cachedResult
                     }
                     val displaySettings = settingsRepository.folderDisplaySettings.first()
@@ -106,15 +101,7 @@ internal class BookThumbnailFetcher(
                             }
 
                         snapshot?.let {
-                            // DISKキャッシュキーとページ数を更新する。
-                            if (book.cacheKey != diskCacheKey || book.totalPageCount != pageCount) {
-                                fileRepository.updateAdditionalInfo(
-                                    data.path,
-                                    data.bookshelfId,
-                                    diskCacheKey,
-                                    pageCount,
-                                )
-                            }
+                            cacheKeyToUpdate = diskCacheKey
                             return@use SourceFetchResult(
                                 source = it.toImageSource(),
                                 mimeType = "image/*",
@@ -127,24 +114,52 @@ internal class BookThumbnailFetcher(
 
                     // 新しいスナップショットの読み取りに失敗した場合、またはサムネイル保存が無効な場合は応答本文を読み取ります。
                     val source = fileReader.source(0)
-                    if (book.totalPageCount != pageCount) {
-                        fileRepository.updateAdditionalInfo(
-                            data.path,
-                            data.bookshelfId,
-                            book.cacheKey,
-                            pageCount,
-                        )
-                    }
+                    cacheKeyToUpdate = book.cacheKey
                     return@use SourceFetchResult(
                         source = source.toImageSource(),
                         mimeType = null,
                         dataSource = DataSource.NETWORK,
                     )
                 }
+            val targetCacheKey = cacheKeyToUpdate
+            if (targetCacheKey != null &&
+                (book.cacheKey != targetCacheKey || book.totalPageCount != pageCount)
+            ) {
+                fileRepository.updateAdditionalInfo(
+                    data.path,
+                    data.bookshelfId,
+                    targetCacheKey,
+                    pageCount,
+                )
+            }
             return fetchResult
         }.onFailure {
             snapshot?.closeQuietly()
         }.getOrThrow()
+    }
+
+    private suspend fun ensureImageFolderEnabled() {
+        if (data.isFolder && !settingsRepository.folderSettings.first().resolveImageFolder) {
+            (fileRepository.findBy(data.bookshelfId, data.path) as? BookFolder)?.let {
+                fileRepository.updateFileType(it.toFolder())
+            }
+            error(
+                "Image folder resolution is disabled. id: ${data.bookshelfId}, path: ${data.path}",
+            )
+        }
+    }
+
+    private suspend fun resolveBook(): Book {
+        val file = fileRepository.findBy(data.bookshelfId, data.path)
+        if (file is BookFolder && !settingsRepository.folderSettings.first().resolveImageFolder) {
+            fileRepository.updateFileType(file.toFolder())
+            error(
+                "Image folder resolution is disabled. id: ${data.bookshelfId}, path: ${data.path}",
+            )
+        }
+        return checkNotNull(file as? Book) {
+            "Book not found. id: ${data.bookshelfId}, path: ${data.path}"
+        }
     }
 
     override val diskCacheKey

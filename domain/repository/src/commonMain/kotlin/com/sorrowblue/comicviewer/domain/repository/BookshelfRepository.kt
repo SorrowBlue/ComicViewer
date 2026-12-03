@@ -10,6 +10,7 @@ import com.sorrowblue.comicviewer.domain.model.bookshelf.Bookshelf
 import com.sorrowblue.comicviewer.domain.model.bookshelf.BookshelfFolder
 import com.sorrowblue.comicviewer.domain.model.bookshelf.BookshelfId
 import com.sorrowblue.comicviewer.domain.model.common.Resource
+import com.sorrowblue.comicviewer.domain.model.file.IFolder
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -17,12 +18,17 @@ import kotlinx.coroutines.flow.Flow
  */
 interface BookshelfRepository {
     /**
-     * Inserts or updates a [bookshelf] and executes [transaction] with the persisted entity.
+     * Result of persisting a bookshelf together with its root folder.
+     *
+     * @property bookshelf Persisted bookshelf including any database-assigned ID.
+     * @property removedCacheKeys Thumbnail cache keys cleared after a root path change.
      */
-    suspend fun updateOrCreate(
-        bookshelf: Bookshelf,
-        transaction: suspend (Bookshelf) -> Unit,
-    ): Bookshelf?
+    data class UpsertResult(val bookshelf: Bookshelf, val removedCacheKeys: List<String>)
+
+    /**
+     * Persists [bookshelf] and [rootFolder], clearing stale files when the root path changed.
+     */
+    suspend fun upsertBookshelf(bookshelf: Bookshelf, rootFolder: IFolder): UpsertResult?
 
     /**
      * Observes a single [Bookshelf] by its [bookshelfId].

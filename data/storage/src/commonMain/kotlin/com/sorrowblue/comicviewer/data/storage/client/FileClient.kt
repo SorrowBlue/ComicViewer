@@ -61,8 +61,6 @@ abstract class FileClient<T : Bookshelf>(
 
     abstract suspend fun seekableInputStream(file: File): SeekableInputStream
 
-    abstract suspend fun connect(path: String)
-
     abstract suspend fun attribute(path: String): FileAttribute
 
     abstract suspend fun fileSize(path: String): Long
@@ -77,9 +75,7 @@ abstract class FileClient<T : Bookshelf>(
                     val seekableInputStream = seekableInputStream(book)
                     runCatching {
                         when (book.extension) {
-                            "pdf", "epub", "xps", "oxps", "mobi", "fb2" ->
-                                fileReaderFactoryMap.getValue(FileReaderType.Document)
-
+                            "pdf" -> fileReaderFactoryMap.getValue(FileReaderType.Document)
                             else -> fileReaderFactoryMap.getValue(FileReaderType.Zip)
                         }.create(seekableInputStream)
                     }.getOrElse { e ->

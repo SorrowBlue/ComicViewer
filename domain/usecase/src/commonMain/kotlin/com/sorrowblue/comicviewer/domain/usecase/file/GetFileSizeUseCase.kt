@@ -7,11 +7,11 @@ package com.sorrowblue.comicviewer.domain.usecase.file
 import com.sorrowblue.comicviewer.domain.model.bookshelf.Bookshelf
 import com.sorrowblue.comicviewer.domain.model.bookshelf.BookshelfId
 import com.sorrowblue.comicviewer.domain.model.common.Resource
-import com.sorrowblue.comicviewer.domain.model.storage.RemoteException
+import com.sorrowblue.comicviewer.domain.model.common.fold
 import com.sorrowblue.comicviewer.domain.repository.BookshelfRepository
-import com.sorrowblue.comicviewer.domain.repository.storage.RemoteStorageClient
+import com.sorrowblue.comicviewer.domain.repository.FileRepository
+import com.sorrowblue.comicviewer.domain.repository.FileRepositoryQueryError
 import com.sorrowblue.comicviewer.domain.usecase.UseCase
-import com.sorrowblue.comicviewer.domain.usecase.runCatchingCancellable
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -55,7 +55,7 @@ abstract class GetFileSizeUseCase :
 @ContributesBinding(AppScope::class)
 internal class GetFileSizeUseCaseImpl(
     private val bookshelfRepository: BookshelfRepository,
-    private val remoteStorageClientFactory: RemoteStorageClient.Factory,
+    private val fileRepository: FileRepository,
 ) : GetFileSizeUseCase() {
 
     override fun run(request: Request): Flow<Resource<Long, Error>> =
@@ -63,16 +63,18 @@ internal class GetFileSizeUseCaseImpl(
             .distinctUntilChanged()
             .map<Bookshelf?, Resource<Long, Error>> { bookshelf ->
                 if (bookshelf != null) {
-                    runCatchingCancellable {
-                        remoteStorageClientFactory.create(bookshelf).getFileSize(request.path)
-                    }.fold(
-                        onSuccess = { size ->
-                            Resource.Success(size)
-                        },
-                        onFailure = {
-                            when (it) {
-                                is RemoteException.NotFound -> Resource.Error(Error.NotFound)
-                                else -> Resource.Error(Error.System)
+                    fileRepository.getFileSize(bookshelf, request.path).fold(
+                        onSuccess = { size -> Resource.Success(size) },
+                        onError = { error ->
+                            when (error) {
+                                FileRepositoryQueryError.NotFound -> Resource.Error(Error.NotFound)
+
+                                is FileRepositoryQueryError.SystemError -> {
+                                    if (error.throwable is CancellationException) {
+                                        throw error.throwable
+                                    }
+                                    Resource.Error(Error.System)
+                                }
                             }
                         },
                     )

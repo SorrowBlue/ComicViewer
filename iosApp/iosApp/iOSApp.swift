@@ -8,9 +8,4 @@ struct iOSApp: App {
             ContentView()
         }
     }
-    
-    init() {
-        IosSmbFileClientCompanion.shared.factory = IosSmbFileClientImpl.Factory()
-        IosZipFileReaderCompanion.shared.factory = IosZipFileReaderImpl.Factory()
-    }
 }

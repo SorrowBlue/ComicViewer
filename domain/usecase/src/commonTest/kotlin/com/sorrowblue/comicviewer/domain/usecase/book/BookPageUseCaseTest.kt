@@ -5,10 +5,15 @@
 package com.sorrowblue.comicviewer.domain.usecase.book
 
 import com.sorrowblue.comicviewer.domain.model.book.BookPage
-import com.sorrowblue.comicviewer.domain.model.book.PageItem
-import com.sorrowblue.comicviewer.domain.model.book.UnratedPage
+import com.sorrowblue.comicviewer.domain.model.book.BookPageSession
+import com.sorrowblue.comicviewer.domain.model.book.PageAspectRatio
+import com.sorrowblue.comicviewer.domain.model.bookshelf.BookshelfId
+import com.sorrowblue.comicviewer.domain.model.common.InternalDataApi
 import com.sorrowblue.comicviewer.domain.model.common.Resource
+import com.sorrowblue.comicviewer.domain.model.file.Book
+import com.sorrowblue.comicviewer.domain.model.file.BookFile
 import com.sorrowblue.comicviewer.domain.model.settings.BookSettings
+import com.sorrowblue.comicviewer.domain.repository.BookPageRepository
 import com.sorrowblue.comicviewer.domain.service.book.BookPageLayoutService
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.DependencyGraph
@@ -19,64 +24,61 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
+import kotlin.test.assertSame
 import kotlinx.coroutines.test.runTest
 
 @DependencyGraph(scope = AppScope::class)
 internal interface TestGraph {
-
-    val createInitialBookPagesUseCase: CreateInitialBookPagesUseCase
-    val resolveBookPageLayoutUseCase: ResolveBookPageLayoutUseCase
+    val buildBookPagesUseCase: BuildBookPagesUseCase
 }
 
 class BookPageUseCaseTest {
 
-    private lateinit var createInitialBookPagesUseCase: CreateInitialBookPagesUseCase
-    private lateinit var resolveBookPageLayoutUseCase: ResolveBookPageLayoutUseCase
+    private lateinit var buildBookPagesUseCase: BuildBookPagesUseCase
 
     @BeforeTest
     fun setup() {
         val graph = createGraph<TestGraph>()
-        createInitialBookPagesUseCase = graph.createInitialBookPagesUseCase
-        resolveBookPageLayoutUseCase = graph.resolveBookPageLayoutUseCase
+        buildBookPagesUseCase = graph.buildBookPagesUseCase
     }
 
     @Test
-    fun createInitialBookPagesUseCase_delegatesToService() = runTest {
-        val resource = createInitialBookPagesUseCase(
-            CreateInitialBookPagesUseCase.Request(
-                totalPageCount = 2,
+    fun buildBookPagesUseCaseDelegatesToService() = runTest {
+        val resource = buildBookPagesUseCase(
+            BuildBookPagesUseCase.Request(
+                totalPageCount = 3,
                 pageFormat = BookSettings.PageFormat.Spread,
                 isCompactWindow = false,
+                aspectRatios = mapOf(
+                    0 to PageAspectRatio.Portrait,
+                    1 to PageAspectRatio.Portrait,
+                    2 to PageAspectRatio.Portrait,
+                ),
             ),
         )
         assertIs<Resource.Success<List<BookPage>>>(resource)
         assertEquals(
             listOf(
-                BookPage.Spread.Unrated(0),
-                BookPage.Spread.Unrated(1),
+                BookPage.Single(0),
+                BookPage.Spread(1, 2),
             ),
             resource.data,
         )
     }
 
     @Test
-    fun createInitialBookPagesUseCase_whenServiceThrowsException_returnsError() = runTest {
+    fun buildBookPagesUseCaseReturnsErrorWhenServiceThrowsException() = runTest {
         val failingService = object : BookPageLayoutService {
-            override fun createInitialPages(
+            override fun buildPages(
                 totalPageCount: Int,
                 pageFormat: BookSettings.PageFormat,
                 isCompactWindow: Boolean,
+                aspectRatios: Map<Int, PageAspectRatio>,
             ): List<BookPage> = error("Layout error")
-
-            override fun resolvePage(
-                currentList: List<PageItem>,
-                unratedPage: UnratedPage,
-                isPortrait: Boolean,
-            ): List<PageItem> = emptyList()
         }
-        val useCase = CreateInitialBookPagesUseCaseImpl(failingService)
+        val useCase = BuildBookPagesUseCaseImpl(failingService)
         val result = useCase(
-            CreateInitialBookPagesUseCase.Request(
+            BuildBookPagesUseCase.Request(
                 totalPageCount = 2,
                 pageFormat = BookSettings.PageFormat.Spread,
                 isCompactWindow = false,
@@ -86,24 +88,19 @@ class BookPageUseCaseTest {
     }
 
     @Test
-    fun createInitialBookPagesUseCase_whenCancelled_rethrowsCancellationException() = runTest {
+    fun buildBookPagesUseCaseRethrowsCancellationException() = runTest {
         val cancellingService = object : BookPageLayoutService {
-            override fun createInitialPages(
+            override fun buildPages(
                 totalPageCount: Int,
                 pageFormat: BookSettings.PageFormat,
                 isCompactWindow: Boolean,
+                aspectRatios: Map<Int, PageAspectRatio>,
             ): List<BookPage> = throw CancellationException("Cancelled")
-
-            override fun resolvePage(
-                currentList: List<PageItem>,
-                unratedPage: UnratedPage,
-                isPortrait: Boolean,
-            ): List<PageItem> = emptyList()
         }
-        val useCase = CreateInitialBookPagesUseCaseImpl(cancellingService)
+        val useCase = BuildBookPagesUseCaseImpl(cancellingService)
         assertFailsWith<CancellationException> {
             useCase(
-                CreateInitialBookPagesUseCase.Request(
+                BuildBookPagesUseCase.Request(
                     totalPageCount = 2,
                     pageFormat = BookSettings.PageFormat.Spread,
                     isCompactWindow = false,
@@ -112,53 +109,80 @@ class BookPageUseCaseTest {
         }
     }
 
+    @OptIn(InternalDataApi::class)
     @Test
-    fun resolveBookPageLayoutUseCase_delegatesToService() = runTest {
-        val initialList: List<PageItem> = listOf(
-            BookPage.Spread.Unrated(0),
-            BookPage.Spread.Unrated(1),
+    fun openBookPageSessionUseCaseDelegatesToRepository() = runTest {
+        val sampleBook = BookFile(
+            bookshelfId = BookshelfId(1),
+            name = "vol1.cbz",
+            parent = "/manga",
+            path = "/manga/vol1.cbz",
+            size = 1024L,
+            lastModifier = 100L,
+            isHidden = false,
+        )
+        val expectedSession = BookPageSession {}
+        var capturedBook: Book? = null
+        val useCase = OpenBookPageSessionUseCaseImpl(
+            bookPageRepository = object : BookPageRepository {
+                override suspend fun openSession(book: Book): BookPageSession {
+                    capturedBook = book
+                    return expectedSession
+                }
+            },
         )
 
-        val resource = resolveBookPageLayoutUseCase(
-            ResolveBookPageLayoutUseCase.Request(
-                currentList = initialList,
-                unratedPage = BookPage.Spread.Unrated(0),
-                isPortrait = true,
-            ),
-        )
-        assertIs<Resource.Success<List<PageItem>>>(resource)
-        assertEquals(
-            listOf(
-                BookPage.Spread.Single(0),
-                BookPage.Spread.Unrated(1),
-            ),
-            resource.data,
-        )
+        val result = useCase(sampleBook)
+
+        assertIs<Resource.Success<BookPageSession>>(result)
+        assertSame(expectedSession, result.data)
+        assertEquals(sampleBook, capturedBook)
     }
 
+    @OptIn(InternalDataApi::class)
     @Test
-    fun resolveBookPageLayoutUseCase_whenServiceThrowsException_returnsError() = runTest {
-        val failingService = object : BookPageLayoutService {
-            override fun createInitialPages(
-                totalPageCount: Int,
-                pageFormat: BookSettings.PageFormat,
-                isCompactWindow: Boolean,
-            ): List<BookPage> = emptyList()
-
-            override fun resolvePage(
-                currentList: List<PageItem>,
-                unratedPage: UnratedPage,
-                isPortrait: Boolean,
-            ): List<PageItem> = error("Resolve error")
-        }
-        val useCase = ResolveBookPageLayoutUseCaseImpl(failingService)
-        val result = useCase(
-            ResolveBookPageLayoutUseCase.Request(
-                currentList = emptyList(),
-                unratedPage = BookPage.Spread.Unrated(0),
-                isPortrait = true,
-            ),
+    fun openBookPageSessionUseCaseReturnsErrorWhenRepositoryThrowsException() = runTest {
+        val sampleBook = BookFile(
+            bookshelfId = BookshelfId(1),
+            name = "vol1.cbz",
+            parent = "/manga",
+            path = "/manga/vol1.cbz",
+            size = 1024L,
+            lastModifier = 100L,
+            isHidden = false,
         )
+        val useCase = OpenBookPageSessionUseCaseImpl(
+            bookPageRepository = object : BookPageRepository {
+                override suspend fun openSession(book: Book): BookPageSession = error("Open failed")
+            },
+        )
+
+        val result = useCase(sampleBook)
+
         assertEquals(Resource.Error(Unit), result)
+    }
+
+    @OptIn(InternalDataApi::class)
+    @Test
+    fun openBookPageSessionUseCaseRethrowsCancellationException() = runTest {
+        val sampleBook = BookFile(
+            bookshelfId = BookshelfId(1),
+            name = "vol1.cbz",
+            parent = "/manga",
+            path = "/manga/vol1.cbz",
+            size = 1024L,
+            lastModifier = 100L,
+            isHidden = false,
+        )
+        val useCase = OpenBookPageSessionUseCaseImpl(
+            bookPageRepository = object : BookPageRepository {
+                override suspend fun openSession(book: Book): BookPageSession =
+                    throw CancellationException("Cancelled")
+            },
+        )
+
+        assertFailsWith<CancellationException> {
+            useCase(sampleBook)
+        }
     }
 }

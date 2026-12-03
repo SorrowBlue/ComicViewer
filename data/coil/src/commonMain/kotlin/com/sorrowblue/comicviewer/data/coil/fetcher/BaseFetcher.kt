@@ -13,6 +13,9 @@ import coil3.fetch.SourceFetchResult
 import coil3.request.Options
 import com.sorrowblue.comicviewer.data.coil.abortQuietly
 import com.sorrowblue.comicviewer.data.coil.closeQuietly
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlinx.io.IOException
 import kotlinx.io.Sink
 import kotlinx.io.Source
@@ -80,7 +83,8 @@ internal abstract class BaseFetcher<V : CoilMetadata>(
         } ?: return null
 
         // Write the network request metadata and the network response body to disk.
-        runCatching {
+        @Suppress("TooGenericExceptionCaught")
+        try {
             fileSystem.sink(editor.metadata.asKotlinxPath()).buffered().use {
                 metaData.writeTo(it)
             }
@@ -88,9 +92,15 @@ internal abstract class BaseFetcher<V : CoilMetadata>(
                 writeTo(it)
             }
             return editor.commitAndOpenSnapshot()
-        }.onFailure {
+        } catch (ce: CancellationException) {
+            withContext(NonCancellable) {
+                editor.abortQuietly()
+            }
+            throw ce
+        } catch (e: Throwable) {
             editor.abortQuietly()
-        }.getOrThrow()
+            throw e
+        }
     }
 
     abstract suspend fun metadata(): V

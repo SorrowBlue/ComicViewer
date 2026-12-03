@@ -6,17 +6,13 @@ package com.sorrowblue.comicviewer.domain.usecase.file
 
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
-import com.sorrowblue.comicviewer.domain.model.bookshelf.Bookshelf
 import com.sorrowblue.comicviewer.domain.model.bookshelf.BookshelfId
 import com.sorrowblue.comicviewer.domain.model.common.InternalDataApi
 import com.sorrowblue.comicviewer.domain.model.common.Resource
 import com.sorrowblue.comicviewer.domain.model.file.Book
-import com.sorrowblue.comicviewer.domain.model.file.BookFile
 import com.sorrowblue.comicviewer.domain.model.file.BookThumbnail
 import com.sorrowblue.comicviewer.domain.model.file.File
 import com.sorrowblue.comicviewer.domain.model.search.SearchCondition
-import com.sorrowblue.comicviewer.domain.repository.file.BookFileReader
-import com.sorrowblue.comicviewer.domain.repository.file.BookFileReaderManager
 import com.sorrowblue.comicviewer.domain.usecase.StubFileRepository
 import com.sorrowblue.comicviewer.domain.usecase.invoke
 import kotlin.coroutines.cancellation.CancellationException
@@ -36,15 +32,6 @@ class FileHistoryAndPagingUseCasesTest {
 
     private val bookshelfId = BookshelfId(1)
     private val path = "/manga/vol1.cbz"
-    private val book = BookFile(
-        bookshelfId = bookshelfId,
-        name = "vol1.cbz",
-        parent = "/manga",
-        path = path,
-        size = 1024L,
-        lastModifier = 100L,
-        isHidden = false,
-    )
 
     @Test
     fun clearAllHistory_whenSuccess_deletesAllHistoryAndReturnsSuccess() = runTest {
@@ -87,53 +74,6 @@ class FileHistoryAndPagingUseCasesTest {
 
         assertFailsWith<CancellationException> {
             useCase()
-        }
-    }
-
-    @Test
-    fun closeBook_whenSuccess_closesReaderAndReturnsSuccess() = runTest {
-        var closedBook: Book? = null
-        val useCase = CloseBookUseCaseImpl(
-            bookFileReaderManager = object : BookFileReaderManager {
-                override suspend fun get(bookshelf: Bookshelf, book: Book): BookFileReader = TODO()
-                override suspend fun close(book: Book) {
-                    closedBook = book
-                }
-            },
-        )
-
-        val result = useCase(book)
-
-        assertEquals(Resource.Success(Unit), result)
-        assertEquals(book, closedBook)
-    }
-
-    @Test
-    fun closeBook_whenManagerThrowsException_returnsError() = runTest {
-        val useCase = CloseBookUseCaseImpl(
-            bookFileReaderManager = object : BookFileReaderManager {
-                override suspend fun get(bookshelf: Bookshelf, book: Book): BookFileReader = TODO()
-                override suspend fun close(book: Book): Unit = error("Close failure")
-            },
-        )
-
-        val result = useCase(book)
-
-        assertEquals(Resource.Error(Unit), result)
-    }
-
-    @Test
-    fun closeBook_whenCancelled_rethrowsCancellationException() = runTest {
-        val useCase = CloseBookUseCaseImpl(
-            bookFileReaderManager = object : BookFileReaderManager {
-                override suspend fun get(bookshelf: Bookshelf, book: Book): BookFileReader = TODO()
-                override suspend fun close(book: Book): Unit =
-                    throw CancellationException("Cancelled")
-            },
-        )
-
-        assertFailsWith<CancellationException> {
-            useCase(book)
         }
     }
 

@@ -188,6 +188,7 @@ class PagingFileUseCaseTest {
 
         fileState.value = folder
         assertTrue(innerPagingActive)
+        assertEquals(0, fileState.subscriptionCount.value)
 
         job.cancel()
     }

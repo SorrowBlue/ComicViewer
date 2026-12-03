@@ -5,6 +5,7 @@
 package com.sorrowblue.comicviewer.domain.usecase.settings
 
 import com.sorrowblue.comicviewer.domain.model.settings.FolderSettings
+import com.sorrowblue.comicviewer.domain.repository.FileRepository
 import com.sorrowblue.comicviewer.domain.repository.SettingsRepository
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
@@ -20,11 +21,20 @@ interface ManageFolderSettingsUseCase : ManageSettingsUseCase<FolderSettings>
 @ContributesBinding(AppScope::class)
 internal class ManageFolderSettingsUseCaseImpl(
     private val settingsRepository: SettingsRepository,
+    private val fileRepository: FileRepository,
 ) : ManageFolderSettingsUseCase {
 
     override val settings: Flow<FolderSettings> = settingsRepository.folderSettings
 
     override suspend fun edit(action: (FolderSettings) -> FolderSettings) {
-        settingsRepository.updateFolderSettings(action)
+        var resolveImageFolderDisabled = false
+        settingsRepository.updateFolderSettings { current ->
+            action(current).also { updated ->
+                resolveImageFolderDisabled = !updated.resolveImageFolder
+            }
+        }
+        if (resolveImageFolderDisabled) {
+            fileRepository.resetImageFolders()
+        }
     }
 }

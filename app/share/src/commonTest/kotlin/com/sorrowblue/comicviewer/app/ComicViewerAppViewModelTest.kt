@@ -13,6 +13,7 @@ import com.sorrowblue.comicviewer.domain.model.file.NavigationHistory
 import com.sorrowblue.comicviewer.domain.model.settings.DisplaySettings
 import com.sorrowblue.comicviewer.domain.usecase.GetNavigationHistoryUseCase
 import com.sorrowblue.comicviewer.domain.usecase.settings.ManageDisplaySettingsUseCase
+import com.sorrowblue.comicviewer.domain.usecase.storage.CloseIdleStorageConnectionsUseCase
 import com.sorrowblue.comicviewer.framework.test.SmallTest
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -39,6 +40,8 @@ class ComicViewerAppViewModelTest {
     private lateinit var testScope: TestScope
     private lateinit var fakeDisplaySettingsUseCase: FakeManageDisplaySettingsUseCase
     private lateinit var fakeGetNavigationHistoryUseCase: FakeGetNavigationHistoryUseCase
+    private lateinit var fakeCloseIdleStorageConnectionsUseCase:
+        FakeCloseIdleStorageConnectionsUseCase
 
     @BeforeTest
     fun setup() {
@@ -47,6 +50,7 @@ class ComicViewerAppViewModelTest {
         testScope = TestScope(dispatcher)
         fakeDisplaySettingsUseCase = FakeManageDisplaySettingsUseCase()
         fakeGetNavigationHistoryUseCase = FakeGetNavigationHistoryUseCase()
+        fakeCloseIdleStorageConnectionsUseCase = FakeCloseIdleStorageConnectionsUseCase()
     }
 
     @AfterTest
@@ -104,6 +108,7 @@ class ComicViewerAppViewModelTest {
             val viewModel = ComicViewerAppViewModel(
                 manageDisplaySettingsUseCase = fakeDisplaySettingsUseCase,
                 getNavigationHistoryUseCase = fakeGetNavigationHistoryUseCase,
+                closeIdleStorageConnectionsUseCase = fakeCloseIdleStorageConnectionsUseCase,
             )
 
             val emittedPaths = mutableListOf<Pair<String, String?>>()
@@ -133,6 +138,20 @@ class ComicViewerAppViewModelTest {
             assertEquals(3, emittedPaths.size)
         }
 
+    @Test
+    fun `onAppStop closes idle storage connections`() = testScope.runTest {
+        val viewModel = ComicViewerAppViewModel(
+            manageDisplaySettingsUseCase = fakeDisplaySettingsUseCase,
+            getNavigationHistoryUseCase = fakeGetNavigationHistoryUseCase,
+            closeIdleStorageConnectionsUseCase = fakeCloseIdleStorageConnectionsUseCase,
+        )
+
+        viewModel.onAppStop()
+        runCurrent()
+
+        assertEquals(1, fakeCloseIdleStorageConnectionsUseCase.callCount)
+    }
+
     private class FakeManageDisplaySettingsUseCase : ManageDisplaySettingsUseCase {
         val flow = MutableStateFlow(DisplaySettings())
         override val settings: Flow<DisplaySettings> = flow
@@ -146,5 +165,15 @@ class ComicViewerAppViewModelTest {
         var result: Resource<NavigationHistory, Error> = Resource.Error(Error.System)
 
         override fun run(request: Unit): Flow<Resource<NavigationHistory, Error>> = flowOf(result)
+    }
+
+    private class FakeCloseIdleStorageConnectionsUseCase : CloseIdleStorageConnectionsUseCase() {
+        var callCount: Int = 0
+            private set
+
+        override suspend fun run(request: Unit): Resource<Unit, Unit> {
+            callCount++
+            return Resource.Success(Unit)
+        }
     }
 }

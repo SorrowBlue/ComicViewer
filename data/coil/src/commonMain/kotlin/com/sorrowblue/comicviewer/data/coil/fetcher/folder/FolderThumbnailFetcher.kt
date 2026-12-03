@@ -46,7 +46,7 @@ internal class FolderThumbnailFetcher(
         val resolveImageFolder = folderSettings.resolveImageFolder
         val folder =
             checkNotNull(
-                fileRepository.flow(data.bookshelfId, data.path).first(),
+                fileRepository.findBy(data.bookshelfId, data.path),
             ) { "Folder not found. id: ${data.bookshelfId}, path: ${data.path}" }
         if (folder !is BookFolder && folder.parent != "" && resolveImageFolder) {
             val bookshelf =

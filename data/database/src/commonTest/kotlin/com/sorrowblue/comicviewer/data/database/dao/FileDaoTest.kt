@@ -4,6 +4,7 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingSource
 import androidx.paging.testing.TestPager
 import com.sorrowblue.comicviewer.data.database.DatabaseTest
+import com.sorrowblue.comicviewer.data.database.entity.file.EmbeddedFileInfoEntity
 import com.sorrowblue.comicviewer.data.database.entity.file.FileEntity
 import com.sorrowblue.comicviewer.domain.model.bookshelf.BookshelfId
 import com.sorrowblue.comicviewer.domain.model.file.Folder
@@ -188,5 +189,139 @@ internal class FileDaoTest : DatabaseTest() {
 
         val result = fileDao.flow(bookshelfEntity.id.value, folderPath).first()
         assertEquals(2, (result?.toModel() as? Folder)?.count)
+    }
+
+    @Test
+    fun updateSameWhenPreserveImageFolderFalseRevertsImageFolderToFolder() = runTest {
+        val bookshelfEntity = factory.createBookshelfEntity().let { entity ->
+            dao.upsert(entity).let {
+                entity.copy(id = BookshelfId(it.toInt()))
+            }
+        }
+        val parentEntity = factory.createFileEntity(
+            index = 0,
+            bookshelfId = bookshelfEntity.id,
+            parent = "",
+        ).copy(
+            path = "/comic/",
+            name = "comic",
+            fileType = FileEntity.Type.FOLDER,
+            fileTypeOrder = FileEntity.Type.FOLDER.order,
+        )
+        val stuckImageFolder = factory.createFileEntity(
+            index = 1,
+            bookshelfId = bookshelfEntity.id,
+            parent = parentEntity.path,
+        ).copy(
+            path = "/comic/subfolder/",
+            name = "subfolder",
+            fileType = FileEntity.Type.IMAGE_FOLDER,
+            fileTypeOrder = FileEntity.Type.IMAGE_FOLDER.order,
+            info = EmbeddedFileInfoEntity(
+                cacheKey = "book:1:/comic/subfolder/",
+                totalPageCount = 12,
+            ),
+        )
+        val fileDao = database.fileDao()
+        fileDao.upsertAll(listOf(parentEntity, stuckImageFolder))
+
+        val refreshedAsFolder = stuckImageFolder.copy(
+            fileType = FileEntity.Type.FOLDER,
+            fileTypeOrder = FileEntity.Type.FOLDER.order,
+            info = EmbeddedFileInfoEntity(),
+        )
+        fileDao.updateSame(
+            entity = parentEntity,
+            entityList = listOf(refreshedAsFolder),
+            preserveImageFolder = false,
+        )
+
+        val updated = fileDao.find(bookshelfEntity.id.value, stuckImageFolder.path)?.fileEntity
+        assertEquals(FileEntity.Type.FOLDER, updated?.fileType)
+        assertEquals("", updated?.info?.cacheKey)
+        assertEquals(0, updated?.info?.totalPageCount)
+    }
+
+    @Test
+    fun updateSameWhenPreserveImageFolderTrueKeepsImageFolder() = runTest {
+        val bookshelfEntity = factory.createBookshelfEntity().let { entity ->
+            dao.upsert(entity).let {
+                entity.copy(id = BookshelfId(it.toInt()))
+            }
+        }
+        val parentEntity = factory.createFileEntity(
+            index = 0,
+            bookshelfId = bookshelfEntity.id,
+            parent = "",
+        ).copy(
+            path = "/comic/",
+            name = "comic",
+            fileType = FileEntity.Type.FOLDER,
+            fileTypeOrder = FileEntity.Type.FOLDER.order,
+        )
+        val existingImageFolder = factory.createFileEntity(
+            index = 1,
+            bookshelfId = bookshelfEntity.id,
+            parent = parentEntity.path,
+        ).copy(
+            path = "/comic/image_folder/",
+            name = "image_folder",
+            fileType = FileEntity.Type.IMAGE_FOLDER,
+            fileTypeOrder = FileEntity.Type.IMAGE_FOLDER.order,
+            info = EmbeddedFileInfoEntity(
+                cacheKey = "book:1:/comic/image_folder/",
+                totalPageCount = 8,
+            ),
+        )
+        val fileDao = database.fileDao()
+        fileDao.upsertAll(listOf(parentEntity, existingImageFolder))
+
+        val unverifiedFolderScan = existingImageFolder.copy(
+            fileType = FileEntity.Type.FOLDER,
+            fileTypeOrder = FileEntity.Type.FOLDER.order,
+            info = EmbeddedFileInfoEntity(),
+        )
+        fileDao.updateSame(
+            entity = parentEntity,
+            entityList = listOf(unverifiedFolderScan),
+            preserveImageFolder = true,
+        )
+
+        val updated = fileDao.find(bookshelfEntity.id.value, existingImageFolder.path)?.fileEntity
+        assertEquals(FileEntity.Type.IMAGE_FOLDER, updated?.fileType)
+        assertEquals("book:1:/comic/image_folder/", updated?.info?.cacheKey)
+        assertEquals(8, updated?.info?.totalPageCount)
+    }
+
+    @Test
+    fun resetImageFoldersRevertsAllImageFoldersToFolder() = runTest {
+        val bookshelfEntity = factory.createBookshelfEntity().let { entity ->
+            dao.upsert(entity).let {
+                entity.copy(id = BookshelfId(it.toInt()))
+            }
+        }
+        val imageFolderEntity = factory.createFileEntity(
+            index = 0,
+            bookshelfId = bookshelfEntity.id,
+            parent = "/comic/",
+        ).copy(
+            path = "/comic/image_folder/",
+            name = "image_folder",
+            fileType = FileEntity.Type.IMAGE_FOLDER,
+            fileTypeOrder = FileEntity.Type.IMAGE_FOLDER.order,
+            info = EmbeddedFileInfoEntity(
+                cacheKey = "book:1:/comic/image_folder/",
+                totalPageCount = 5,
+            ),
+        )
+        val fileDao = database.fileDao()
+        fileDao.upsert(imageFolderEntity)
+
+        fileDao.resetImageFolders()
+
+        val updated = fileDao.find(bookshelfEntity.id.value, imageFolderEntity.path)?.fileEntity
+        assertEquals(FileEntity.Type.FOLDER, updated?.fileType)
+        assertEquals("", updated?.info?.cacheKey)
+        assertEquals(0, updated?.info?.totalPageCount)
     }
 }

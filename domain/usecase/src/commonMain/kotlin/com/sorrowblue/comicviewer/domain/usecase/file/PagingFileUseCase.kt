@@ -21,8 +21,10 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.take
 
 /**
  * Observes paginated [File] items inside a folder on a bookshelf.
@@ -64,39 +66,32 @@ internal class PagingFileUseCaseImpl(
                     if (e is CancellationException) throw e
                     emit(null)
                 }
-                .distinctUntilChanged { old, new ->
-                    old?.bookshelfId == new?.bookshelfId &&
-                        old?.path == new?.path &&
-                        (old is IFolder) == (new is IFolder)
-                }
-                .flatMapLatest { file ->
-                    if (file is IFolder) {
-                        settingsRepository.folderDisplaySettings
-                            .map { settings ->
-                                SearchCondition(
-                                    "",
-                                    SearchCondition.Range.InFolder(file.path),
-                                    SearchCondition.Period.None,
-                                    settings.currentSortType(
-                                        file.bookshelfId,
-                                        file.path,
-                                    ),
-                                    settings.showHiddenFiles,
-                                )
+                .filterIsInstance<IFolder>()
+                .take(1)
+                .flatMapLatest { folder ->
+                    settingsRepository.folderDisplaySettings
+                        .map { settings ->
+                            SearchCondition(
+                                "",
+                                SearchCondition.Range.InFolder(folder.path),
+                                SearchCondition.Period.None,
+                                settings.currentSortType(
+                                    folder.bookshelfId,
+                                    folder.path,
+                                ),
+                                settings.showHiddenFiles,
+                            )
+                        }
+                        .distinctUntilChanged()
+                        .flatMapLatest { searchCondition ->
+                            fileRepository.pagingDataFlow(
+                                request.pagingConfig,
+                                bookshelf,
+                                folder,
+                            ) {
+                                searchCondition
                             }
-                            .distinctUntilChanged()
-                            .flatMapLatest { searchCondition ->
-                                fileRepository.pagingDataFlow(
-                                    request.pagingConfig,
-                                    bookshelf,
-                                    file,
-                                ) {
-                                    searchCondition
-                                }
-                            }
-                    } else {
-                        emptyFlow()
-                    }
+                        }
                 }
         }
 }

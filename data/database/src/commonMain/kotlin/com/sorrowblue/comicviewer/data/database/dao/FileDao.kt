@@ -64,11 +64,18 @@ internal interface FileDao {
     @Transaction
     suspend fun updateSimpleGet(entity: UpdateFileEntityMinimum): QueryFileWithCountEntity? {
         updateSimple(entity)
+        if (entity.fileEntityType == FileEntity.Type.FOLDER) {
+            clearFolderBookInfo(entity.bookshelfId.value, entity.path)
+        }
         return find(entity.bookshelfId.value, entity.path)
     }
 
     @Transaction
-    suspend fun updateSame(entity: FileEntity, entityList: List<FileEntity>) {
+    suspend fun updateSame(
+        entity: FileEntity,
+        entityList: List<FileEntity>,
+        preserveImageFolder: Boolean = false,
+    ) {
         // リモートになくてDBにある項目：削除対象
         val deleteFileData = findByNotPaths(
             entity.bookshelfId,
@@ -90,16 +97,38 @@ internal interface FileDao {
 
         // DBにファイルを更新
         // ファイルサイズ、更新日時、タイプ ソート、インデックス
-        (val folder = first, val file = second) = existsFiles.partition {
-            it.fileType == FileEntity.Type.FOLDER
+        if (preserveImageFolder) {
+            (val folder = first, val file = second) = existsFiles.partition {
+                it.fileType == FileEntity.Type.FOLDER
+            }
+            updateSimple2(
+                folder.map(
+                    UpdateFileEntityMinimumWithSortIndexWithoutFileType.Companion::fromFileEntity,
+                ),
+            )
+            updateSimple(file.map(UpdateFileEntityMinimumWithSortIndex.Companion::fromFileEntity))
+        } else {
+            updateSimple(
+                existsFiles.map(UpdateFileEntityMinimumWithSortIndex.Companion::fromFileEntity),
+            )
+            clearFolderBookInfoByParent(entity.bookshelfId, entity.path)
         }
-        updateSimple2(
-            folder.map(
-                UpdateFileEntityMinimumWithSortIndexWithoutFileType.Companion::fromFileEntity,
-            ),
-        )
-        updateSimple(file.map(UpdateFileEntityMinimumWithSortIndex.Companion::fromFileEntity))
     }
+
+    @Query(
+        "UPDATE file SET cache_key = '', total_page_count = 0 WHERE bookshelf_id = :bookshelfId AND path = :path AND (cache_key != '' OR total_page_count != 0)",
+    )
+    suspend fun clearFolderBookInfo(bookshelfId: Int, path: String)
+
+    @Query(
+        "UPDATE file SET cache_key = '', total_page_count = 0 WHERE bookshelf_id = :bookshelfId AND parent = :parent AND file_type = 'FOLDER' AND (cache_key != '' OR total_page_count != 0)",
+    )
+    suspend fun clearFolderBookInfoByParent(bookshelfId: Int, parent: String)
+
+    @Query(
+        "UPDATE file SET file_type = 'FOLDER', file_type_order = :folderOrder, cache_key = '', total_page_count = 0 WHERE file_type = 'IMAGE_FOLDER'",
+    )
+    suspend fun resetImageFolders(folderOrder: Int = FileEntity.Type.FOLDER.order)
 
     @Delete
     suspend fun deleteAll(list: List<FileEntity>)

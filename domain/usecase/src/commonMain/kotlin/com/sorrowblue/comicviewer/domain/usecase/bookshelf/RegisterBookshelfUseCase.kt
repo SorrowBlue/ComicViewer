@@ -5,20 +5,20 @@
 package com.sorrowblue.comicviewer.domain.usecase.bookshelf
 
 import com.sorrowblue.comicviewer.domain.model.bookshelf.Bookshelf
+import com.sorrowblue.comicviewer.domain.model.bookshelf.SmbServer
 import com.sorrowblue.comicviewer.domain.model.common.Resource
-import com.sorrowblue.comicviewer.domain.model.file.BookFolder
-import com.sorrowblue.comicviewer.domain.model.file.Folder
 import com.sorrowblue.comicviewer.domain.model.file.IFolder
 import com.sorrowblue.comicviewer.domain.model.storage.RemoteException
 import com.sorrowblue.comicviewer.domain.repository.BookshelfRepository
-import com.sorrowblue.comicviewer.domain.repository.FileRepository
 import com.sorrowblue.comicviewer.domain.repository.ImageCacheRepository
 import com.sorrowblue.comicviewer.domain.repository.storage.RemoteStorageClient
+import com.sorrowblue.comicviewer.domain.repository.storage.StorageConnectionManager
 import com.sorrowblue.comicviewer.domain.usecase.OneShotUseCase
 import com.sorrowblue.comicviewer.domain.usecase.runCatchingCancellable
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.flow.firstOrNull
 import logcat.asLog
 import logcat.logcat
 
@@ -70,16 +70,15 @@ abstract class RegisterBookshelfUseCase :
 @Inject
 @ContributesBinding(AppScope::class)
 internal class RegisterBookshelfUseCaseImpl(
-    private val fileRepository: FileRepository,
     private val bookshelfRepository: BookshelfRepository,
     private val remoteStorageClientFactory: RemoteStorageClient.Factory,
     private val imageCacheRepository: ImageCacheRepository,
+    private val storageConnectionManager: StorageConnectionManager,
 ) : RegisterBookshelfUseCase() {
 
     override suspend fun run(request: Request): Resource<Bookshelf, Error> {
         val client = remoteStorageClientFactory.create(request.bookshelf)
         return runCatchingCancellable {
-            client.connect(request.path)
             when (val file = client.file(request.path)) {
                 is IFolder -> saveBookshelf(request.bookshelf, file)
                 else -> Resource.Error(Error.Path)
@@ -94,40 +93,29 @@ internal class RegisterBookshelfUseCaseImpl(
         targetBookshelf: Bookshelf,
         file: IFolder,
     ): Resource<Bookshelf, Error> {
-        val root = fileRepository.root(targetBookshelf.id)
-        val isRootPathChanged = root != null && root.path != file.path
-        val oldCacheKeys = if (isRootPathChanged) {
-            fileRepository.getCacheKeyList(targetBookshelf.id)
+        val previousBookshelf = if (targetBookshelf.id.value != 0) {
+            bookshelfRepository.flow(targetBookshelf.id).firstOrNull()
         } else {
-            emptyList()
+            null
         }
-        val bookshelf = bookshelfRepository.updateOrCreate(targetBookshelf) { created ->
-            if (isRootPathChanged) {
-                // 別の本棚を登録する場合、一旦削除
-                fileRepository.deleteAll(targetBookshelf.id)
-            }
-            val folderModel = when (file) {
-                is BookFolder -> file.copy(
-                    bookshelfId = created.id,
-                    parent = "",
-                )
-
-                is Folder -> file.copy(
-                    bookshelfId = created.id,
-                    parent = "",
-                )
-            }
-            fileRepository.addUpdate(folderModel)
+        val result = bookshelfRepository.upsertBookshelf(targetBookshelf, file)
+            ?: return Resource.Error(Error.System)
+        if (result.removedCacheKeys.isNotEmpty()) {
+            imageCacheRepository.deleteThumbnails(result.removedCacheKeys)
         }
-        return if (bookshelf != null) {
-            if (oldCacheKeys.isNotEmpty()) {
-                imageCacheRepository.deleteThumbnails(oldCacheKeys)
-            }
-            Resource.Success(bookshelf)
-        } else {
-            Resource.Error(Error.System)
+        if (previousBookshelf is SmbServer && previousBookshelf.hasDifferentTarget(
+                result.bookshelf,
+            )
+        ) {
+            storageConnectionManager.disconnect(previousBookshelf)
         }
+        return Resource.Success(result.bookshelf)
     }
+
+    private fun SmbServer.hasDifferentTarget(updated: Bookshelf): Boolean = updated !is SmbServer ||
+        host != updated.host ||
+        port != updated.port ||
+        auth != updated.auth
 
     private fun mapError(throwable: Throwable): Error = when (throwable) {
         is RemoteException.InvalidAuth -> Error.Auth

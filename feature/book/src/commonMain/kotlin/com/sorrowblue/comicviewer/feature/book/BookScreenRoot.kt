@@ -32,14 +32,14 @@ internal fun BookScreenRoot(
         BookScreen(
             uiState = state.uiState,
             pagerState = state.pagerState,
-            currentList = state.currentList,
+            pages = state.pages,
             onBackClick = onBackClick,
             onNextBookClick = { onNextBookClick(it, collectionId) },
             onContainerClick = state::toggleTooltip,
             onContainerLongClick = onContainerLongClick,
             onPageChange = state::onPageChange,
+            onPageMeasure = state::onPageMeasure,
             onSettingsClick = onSettingsClick,
-            onPageLoad = state::onPageLoad,
         )
     }
 }

@@ -14,11 +14,14 @@ import com.sorrowblue.comicviewer.domain.model.common.InternalDataApi
 import com.sorrowblue.comicviewer.domain.model.common.Resource
 import com.sorrowblue.comicviewer.domain.repository.bookshelf.BookshelfScanManager
 import com.sorrowblue.comicviewer.domain.usecase.StubBookshelfRepository
+import com.sorrowblue.comicviewer.domain.usecase.StubStorageConnectionManager
 import com.sorrowblue.comicviewer.domain.usecase.invoke
+import com.sorrowblue.comicviewer.domain.usecase.storage.CloseIdleStorageConnectionsUseCaseImpl
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
@@ -131,9 +134,36 @@ class BookshelfUseCasesTest {
     }
 
     @Test
-    fun updateDeletionFlag_whenSuccess_updatesDeletedAndReturnsSuccess() = runTest {
+    fun updateDeletionFlag_whenDeletedTrue_updatesFlagAndDisconnectsBookshelf() = runTest {
         var updatedId: BookshelfId? = null
         var updatedFlag: Boolean? = null
+        val connectionManager = StubStorageConnectionManager()
+
+        val useCase = UpdateDeletionFlagUseCaseImpl(
+            bookshelfRepository = object : StubBookshelfRepository() {
+                override fun flow(bookshelfId: BookshelfId): Flow<Bookshelf?> = flowOf(bookshelf)
+
+                override suspend fun updateDeleted(bookshelfId: BookshelfId, isDeleted: Boolean) {
+                    updatedId = bookshelfId
+                    updatedFlag = isDeleted
+                }
+            },
+            storageConnectionManager = connectionManager,
+        )
+
+        val result = useCase(UpdateDeletionFlagUseCase.Request(bookshelfId, true))
+
+        assertEquals(Resource.Success(Unit), result)
+        assertEquals(bookshelfId, updatedId)
+        assertEquals(true, updatedFlag)
+        assertEquals(listOf<Bookshelf>(bookshelf), connectionManager.disconnectedBookshelves)
+    }
+
+    @Test
+    fun updateDeletionFlag_whenDeletedFalse_updatesFlagWithoutDisconnecting() = runTest {
+        var updatedId: BookshelfId? = null
+        var updatedFlag: Boolean? = null
+        val connectionManager = StubStorageConnectionManager()
 
         val useCase = UpdateDeletionFlagUseCaseImpl(
             bookshelfRepository = object : StubBookshelfRepository() {
@@ -142,29 +172,36 @@ class BookshelfUseCasesTest {
                     updatedFlag = isDeleted
                 }
             },
+            storageConnectionManager = connectionManager,
         )
 
-        val result = useCase(UpdateDeletionFlagUseCase.Request(bookshelfId, true))
+        val result = useCase(UpdateDeletionFlagUseCase.Request(bookshelfId, false))
 
         assertEquals(Resource.Success(Unit), result)
         assertEquals(bookshelfId, updatedId)
-        assertEquals(true, updatedFlag)
+        assertEquals(false, updatedFlag)
+        assertTrue(connectionManager.disconnectedBookshelves.isEmpty())
     }
 
     @Test
     fun updateDeletionFlag_whenRepositoryThrowsException_returnsError() = runTest {
+        val connectionManager = StubStorageConnectionManager()
         val useCase = UpdateDeletionFlagUseCaseImpl(
             bookshelfRepository = object : StubBookshelfRepository() {
+                override fun flow(bookshelfId: BookshelfId): Flow<Bookshelf?> = flowOf(bookshelf)
+
                 override suspend fun updateDeleted(
                     bookshelfId: BookshelfId,
                     isDeleted: Boolean,
                 ): Unit = error("Update failed")
             },
+            storageConnectionManager = connectionManager,
         )
 
         val result = useCase(UpdateDeletionFlagUseCase.Request(bookshelfId, true))
 
         assertEquals(Resource.Error(Unit), result)
+        assertTrue(connectionManager.disconnectedBookshelves.isEmpty())
     }
 
     @Test
@@ -176,10 +213,49 @@ class BookshelfUseCasesTest {
                     isDeleted: Boolean,
                 ): Unit = throw CancellationException("Cancelled")
             },
+            storageConnectionManager = StubStorageConnectionManager(),
         )
 
         assertFailsWith<CancellationException> {
             useCase(UpdateDeletionFlagUseCase.Request(bookshelfId, false))
+        }
+    }
+
+    @Test
+    fun closeIdleStorageConnections_delegatesToStorageConnectionManager() = runTest {
+        val connectionManager = StubStorageConnectionManager()
+        val useCase = CloseIdleStorageConnectionsUseCaseImpl(connectionManager)
+
+        val result = useCase()
+
+        assertEquals(Resource.Success(Unit), result)
+        assertEquals(1, connectionManager.closeIdleCallCount)
+    }
+
+    @Test
+    fun closeIdleStorageConnections_whenManagerThrows_returnsError() = runTest {
+        val connectionManager = object : StubStorageConnectionManager() {
+            override suspend fun closeIdleConnections() {
+                error("Close idle failed")
+            }
+        }
+        val useCase = CloseIdleStorageConnectionsUseCaseImpl(connectionManager)
+
+        val result = useCase()
+
+        assertEquals(Resource.Error(Unit), result)
+    }
+
+    @Test
+    fun closeIdleStorageConnections_whenCancelled_rethrowsCancellationException() = runTest {
+        val connectionManager = object : StubStorageConnectionManager() {
+            override suspend fun closeIdleConnections(): Unit =
+                throw CancellationException("Cancelled")
+        }
+        val useCase = CloseIdleStorageConnectionsUseCaseImpl(connectionManager)
+
+        assertFailsWith<CancellationException> {
+            useCase()
         }
     }
 

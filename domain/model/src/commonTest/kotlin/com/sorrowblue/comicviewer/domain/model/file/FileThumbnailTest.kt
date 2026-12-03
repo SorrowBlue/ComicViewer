@@ -68,8 +68,8 @@ class FileThumbnailTest {
 
     @Test
     fun bookThumbnailFrom_copiesRelevantMetadataAndSupportsEquality() {
-        val book1 = createBookFile(lastPageRead = 2, cacheKey = "key-a")
-        val book2 = createBookFile(lastPageRead = 15, cacheKey = "key-b")
+        val book1 = createBookFile(lastPageRead = 2, cacheKey = "key-a", totalPageCount = 0)
+        val book2 = createBookFile(lastPageRead = 15, cacheKey = "key-b", totalPageCount = 20)
 
         val thumbnail1 = BookThumbnail.from(book1)
         val thumbnail2 = BookThumbnail.from(book2)
@@ -79,6 +79,7 @@ class FileThumbnailTest {
         assertEquals(book1.lastModifier, thumbnail1.lastModifier)
         assertEquals(book1.size, thumbnail1.size)
         assertEquals(book1.totalPageCount, thumbnail1.totalPageCount)
+        assertEquals(book2.totalPageCount, thumbnail2.totalPageCount)
 
         assertEquals(thumbnail1, thumbnail2)
         assertEquals(thumbnail1.hashCode(), thumbnail2.hashCode())

@@ -70,8 +70,9 @@ internal class FileModelRemoteMediator(
                         },
                     )
                     dao.updateSame(
-                        FileEntity.fromModel(file),
-                        files.map(FileEntity.Companion::fromModel),
+                        entity = FileEntity.fromModel(file),
+                        entityList = files.map(FileEntity.Companion::fromModel),
+                        preserveImageFolder = settings.resolveImageFolder,
                     )
                 }
             }.fold({

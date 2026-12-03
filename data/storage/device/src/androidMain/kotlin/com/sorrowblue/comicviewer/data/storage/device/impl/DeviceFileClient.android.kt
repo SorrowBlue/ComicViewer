@@ -55,15 +55,6 @@ internal abstract class BaseAndroidFileClient<T : Bookshelf>(
 
     override suspend fun attribute(path: String): FileAttribute = FileAttribute()
 
-    override suspend fun connect(path: String) {
-        val exists = runCommand {
-            documentFile(path).exists()
-        }
-        if (!exists) {
-            throw FileClientException.InvalidPath()
-        }
-    }
-
     override suspend fun exists(path: String): Boolean = runCommand {
         documentFile(path).exists()
     }
@@ -103,8 +94,16 @@ internal class DeviceFileClient(
         0
     }
 
-    override suspend fun current(path: String, resolveImageFolder: Boolean): File = runCommand {
-        documentFile(path).toFileModel(resolveImageFolder)
+    override suspend fun current(path: String, resolveImageFolder: Boolean): File {
+        val exists = runCommand {
+            documentFile(path).exists()
+        }
+        if (!exists) {
+            throw FileClientException.InvalidPath()
+        }
+        return runCommand {
+            documentFile(path).toFileModel(resolveImageFolder)
+        }
     }
 
     override suspend fun listFiles(file: File, resolveImageFolder: Boolean): List<File> =
@@ -113,8 +112,8 @@ internal class DeviceFileClient(
         }
 
     private fun DocumentFile.toFileModel(resolveImageFolder: Boolean = false): File =
-        if (resolveImageFolder && listFiles().any {
-                it.name.orEmpty().extension in SUPPORTED_IMAGE
+        if (resolveImageFolder && isDirectory && listFiles().any {
+                it.isFile && it.name.orEmpty().extension in SUPPORTED_IMAGE
             }
         ) {
             BookFolder(

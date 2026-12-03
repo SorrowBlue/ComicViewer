@@ -7,44 +7,49 @@ package com.sorrowblue.comicviewer.domain.usecase.bookshelf
 import com.sorrowblue.comicviewer.domain.model.bookshelf.Bookshelf
 import com.sorrowblue.comicviewer.domain.model.bookshelf.BookshelfId
 import com.sorrowblue.comicviewer.domain.model.bookshelf.DeviceStorage
+import com.sorrowblue.comicviewer.domain.model.bookshelf.SmbServer
 import com.sorrowblue.comicviewer.domain.model.common.InternalDataApi
 import com.sorrowblue.comicviewer.domain.model.common.Resource
 import com.sorrowblue.comicviewer.domain.model.file.BookFile
 import com.sorrowblue.comicviewer.domain.model.file.File
 import com.sorrowblue.comicviewer.domain.model.file.Folder
+import com.sorrowblue.comicviewer.domain.model.file.IFolder
 import com.sorrowblue.comicviewer.domain.model.storage.RemoteException
+import com.sorrowblue.comicviewer.domain.repository.BookshelfRepository
 import com.sorrowblue.comicviewer.domain.repository.storage.RemoteStorageClient
 import com.sorrowblue.comicviewer.domain.usecase.StubBookshelfRepository
-import com.sorrowblue.comicviewer.domain.usecase.StubFileRepository
 import com.sorrowblue.comicviewer.domain.usecase.StubImageCacheRepository
 import com.sorrowblue.comicviewer.domain.usecase.StubRemoteStorageClient
+import com.sorrowblue.comicviewer.domain.usecase.StubStorageConnectionManager
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 
 @OptIn(InternalDataApi::class)
 class RegisterBookshelfUseCaseTest {
 
     @Test
-    fun registerNewBookshelf_fetchesRemoteFileOnceAndSavesRootWithNewBookshelfId() = runTest {
+    fun registerNewBookshelf_fetchesRemoteFileOnceAndUpsertsBookshelfWithRootFolder() = runTest {
         val initialBookshelf = DeviceStorage(displayName = "NewShelf")
         val assignedId = BookshelfId(42)
         val path = "/storage/emulated/0/Manga"
 
         var clientCreatedCount = 0
         var fileFetchedCount = 0
-        var savedFile: File? = null
+        var passedRootFolder: IFolder? = null
+        var thumbnailsDeleted = false
+        val connectionManager = StubStorageConnectionManager()
 
         val remoteClientFactory = object : RemoteStorageClient.Factory {
             override fun create(bookshelf: Bookshelf): RemoteStorageClient {
                 clientCreatedCount++
                 return object : StubRemoteStorageClient() {
-                    override suspend fun connect(path: String) = Unit
-
                     override suspend fun file(path: String, resolveImageFolder: Boolean): File {
                         fileFetchedCount++
                         return Folder(
@@ -62,33 +67,35 @@ class RegisterBookshelfUseCaseTest {
         }
 
         val bookshelfRepository = object : StubBookshelfRepository() {
-            override suspend fun updateOrCreate(
+            override suspend fun upsertBookshelf(
                 bookshelf: Bookshelf,
-                transaction: suspend (Bookshelf) -> Unit,
-            ): Bookshelf {
+                rootFolder: IFolder,
+            ): BookshelfRepository.UpsertResult {
+                passedRootFolder = rootFolder
                 val created = DeviceStorage(
                     id = assignedId,
                     displayName = bookshelf.displayName,
                     fileCount = bookshelf.fileCount,
                     isDeleted = bookshelf.isDeleted,
                 )
-                transaction(created)
-                return created
+                return BookshelfRepository.UpsertResult(
+                    bookshelf = created,
+                    removedCacheKeys = emptyList(),
+                )
             }
         }
 
-        val fileRepository = object : StubFileRepository() {
-            override suspend fun root(id: BookshelfId): Folder? = null
-            override suspend fun addUpdate(file: File) {
-                savedFile = file
+        val imageCacheRepository = object : StubImageCacheRepository() {
+            override suspend fun deleteThumbnails(list: List<String>) {
+                thumbnailsDeleted = true
             }
         }
 
         val useCase = RegisterBookshelfUseCaseImpl(
-            fileRepository = fileRepository,
             bookshelfRepository = bookshelfRepository,
             remoteStorageClientFactory = remoteClientFactory,
-            imageCacheRepository = StubImageCacheRepository(),
+            imageCacheRepository = imageCacheRepository,
+            storageConnectionManager = connectionManager,
         )
 
         val result = useCase(RegisterBookshelfUseCase.Request(initialBookshelf, path))
@@ -97,28 +104,27 @@ class RegisterBookshelfUseCaseTest {
         assertEquals(assignedId, result.data.id)
         assertEquals(1, clientCreatedCount)
         assertEquals(1, fileFetchedCount)
-        val rootFolder = savedFile as Folder
-        assertEquals(assignedId, rootFolder.bookshelfId)
-        assertEquals("", rootFolder.parent)
-        assertEquals(path, rootFolder.path)
+        assertEquals(path, passedRootFolder?.path)
+        assertFalse(thumbnailsDeleted)
+        assertTrue(connectionManager.disconnectedBookshelves.isEmpty())
     }
 
     @Test
-    fun registerBookshelf_whenConnectCancelled_rethrowsCancellationException() = runTest {
+    fun registerBookshelf_whenFileCancelled_rethrowsCancellationException() = runTest {
         val initialBookshelf = DeviceStorage(displayName = "NewShelf")
         val remoteClientFactory = object : RemoteStorageClient.Factory {
             override fun create(bookshelf: Bookshelf): RemoteStorageClient =
                 object : StubRemoteStorageClient() {
-                    override suspend fun connect(path: String): Unit =
-                        throw CancellationException("Cancelled during connect")
+                    override suspend fun file(path: String, resolveImageFolder: Boolean): File =
+                        throw CancellationException("Cancelled during file")
                 }
         }
 
         val useCase = RegisterBookshelfUseCaseImpl(
-            fileRepository = StubFileRepository(),
             bookshelfRepository = StubBookshelfRepository(),
             remoteStorageClientFactory = remoteClientFactory,
             imageCacheRepository = StubImageCacheRepository(),
+            storageConnectionManager = StubStorageConnectionManager(),
         )
 
         assertFailsWith<CancellationException> {
@@ -127,20 +133,21 @@ class RegisterBookshelfUseCaseTest {
     }
 
     @Test
-    fun registerBookshelf_whenConnectThrowsUnexpectedException_returnsSystemError() = runTest {
+    fun registerBookshelf_whenFileThrowsUnexpectedException_returnsSystemError() = runTest {
         val initialBookshelf = DeviceStorage(displayName = "NewShelf")
         val remoteClientFactory = object : RemoteStorageClient.Factory {
             override fun create(bookshelf: Bookshelf): RemoteStorageClient =
                 object : StubRemoteStorageClient() {
-                    override suspend fun connect(path: String): Unit = error("Unexpected failure")
+                    override suspend fun file(path: String, resolveImageFolder: Boolean): File =
+                        error("Unexpected failure")
                 }
         }
 
         val useCase = RegisterBookshelfUseCaseImpl(
-            fileRepository = StubFileRepository(),
             bookshelfRepository = StubBookshelfRepository(),
             remoteStorageClientFactory = remoteClientFactory,
             imageCacheRepository = StubImageCacheRepository(),
+            storageConnectionManager = StubStorageConnectionManager(),
         )
 
         val result = useCase(RegisterBookshelfUseCase.Request(initialBookshelf, "/Manga"))
@@ -156,8 +163,6 @@ class RegisterBookshelfUseCaseTest {
         val remoteClientFactory = object : RemoteStorageClient.Factory {
             override fun create(bookshelf: Bookshelf): RemoteStorageClient =
                 object : StubRemoteStorageClient() {
-                    override suspend fun connect(path: String) = Unit
-
                     override suspend fun file(path: String, resolveImageFolder: Boolean): File =
                         BookFile(
                             bookshelfId = bookshelf.id,
@@ -172,10 +177,10 @@ class RegisterBookshelfUseCaseTest {
         }
 
         val useCase = RegisterBookshelfUseCaseImpl(
-            fileRepository = StubFileRepository(),
             bookshelfRepository = StubBookshelfRepository(),
             remoteStorageClientFactory = remoteClientFactory,
             imageCacheRepository = StubImageCacheRepository(),
+            storageConnectionManager = StubStorageConnectionManager(),
         )
 
         val result = useCase(RegisterBookshelfUseCase.Request(initialBookshelf, path))
@@ -185,14 +190,12 @@ class RegisterBookshelfUseCaseTest {
     }
 
     @Test
-    fun registerBookshelf_whenUpdateOrCreateReturnsNull_returnsSystemError() = runTest {
+    fun registerBookshelf_whenUpsertBookshelfReturnsNull_returnsSystemError() = runTest {
         val initialBookshelf = DeviceStorage(displayName = "NewShelf")
         val path = "/storage/emulated/0/Manga"
         val remoteClientFactory = object : RemoteStorageClient.Factory {
             override fun create(bookshelf: Bookshelf): RemoteStorageClient =
                 object : StubRemoteStorageClient() {
-                    override suspend fun connect(path: String) = Unit
-
                     override suspend fun file(path: String, resolveImageFolder: Boolean): File =
                         Folder(
                             bookshelfId = bookshelf.id,
@@ -207,21 +210,17 @@ class RegisterBookshelfUseCaseTest {
         }
 
         val bookshelfRepository = object : StubBookshelfRepository() {
-            override suspend fun updateOrCreate(
+            override suspend fun upsertBookshelf(
                 bookshelf: Bookshelf,
-                transaction: suspend (Bookshelf) -> Unit,
-            ): Bookshelf? = null
-        }
-
-        val fileRepository = object : StubFileRepository() {
-            override suspend fun root(id: BookshelfId): Folder? = null
+                rootFolder: IFolder,
+            ): BookshelfRepository.UpsertResult? = null
         }
 
         val useCase = RegisterBookshelfUseCaseImpl(
-            fileRepository = fileRepository,
             bookshelfRepository = bookshelfRepository,
             remoteStorageClientFactory = remoteClientFactory,
             imageCacheRepository = StubImageCacheRepository(),
+            storageConnectionManager = StubStorageConnectionManager(),
         )
 
         val result = useCase(RegisterBookshelfUseCase.Request(initialBookshelf, path))
@@ -237,18 +236,16 @@ class RegisterBookshelfUseCaseTest {
         val remoteClientFactory = object : RemoteStorageClient.Factory {
             override fun create(bookshelf: Bookshelf): RemoteStorageClient =
                 object : StubRemoteStorageClient() {
-                    override suspend fun connect(path: String) = Unit
-
                     override suspend fun file(path: String, resolveImageFolder: Boolean): File =
                         throw RemoteException.NotFound()
                 }
         }
 
         val useCase = RegisterBookshelfUseCaseImpl(
-            fileRepository = StubFileRepository(),
             bookshelfRepository = StubBookshelfRepository(),
             remoteStorageClientFactory = remoteClientFactory,
             imageCacheRepository = StubImageCacheRepository(),
+            storageConnectionManager = StubStorageConnectionManager(),
         )
 
         val result = useCase(RegisterBookshelfUseCase.Request(initialBookshelf, path))
@@ -264,8 +261,6 @@ class RegisterBookshelfUseCaseTest {
         val remoteClientFactory = object : RemoteStorageClient.Factory {
             override fun create(bookshelf: Bookshelf): RemoteStorageClient =
                 object : StubRemoteStorageClient() {
-                    override suspend fun connect(path: String) = Unit
-
                     override suspend fun file(path: String, resolveImageFolder: Boolean): File =
                         Folder(
                             bookshelfId = bookshelf.id,
@@ -279,15 +274,18 @@ class RegisterBookshelfUseCaseTest {
                 }
         }
 
-        val fileRepository = object : StubFileRepository() {
-            override suspend fun root(id: BookshelfId): Folder? = error("Database failure")
+        val bookshelfRepository = object : StubBookshelfRepository() {
+            override suspend fun upsertBookshelf(
+                bookshelf: Bookshelf,
+                rootFolder: IFolder,
+            ): BookshelfRepository.UpsertResult = error("Database failure")
         }
 
         val useCase = RegisterBookshelfUseCaseImpl(
-            fileRepository = fileRepository,
-            bookshelfRepository = StubBookshelfRepository(),
+            bookshelfRepository = bookshelfRepository,
             remoteStorageClientFactory = remoteClientFactory,
             imageCacheRepository = StubImageCacheRepository(),
+            storageConnectionManager = StubStorageConnectionManager(),
         )
 
         val result = useCase(RegisterBookshelfUseCase.Request(initialBookshelf, path))
@@ -297,74 +295,187 @@ class RegisterBookshelfUseCaseTest {
     }
 
     @Test
-    fun registerBookshelf_whenRootPathChangedAndUpdateFails_doesNotDeleteThumbnails() = runTest {
+    fun registerBookshelf_whenRemovedCacheKeysNonEmpty_deletesThumbnails() = runTest {
         val existingBookshelf = DeviceStorage(
             id = BookshelfId(1),
             displayName = "ExistingShelf",
             fileCount = 10,
             isDeleted = false,
         )
-        val oldPath = "/storage/emulated/0/OldManga"
         val newPath = "/storage/emulated/0/NewManga"
-        var thumbnailsDeleted = false
+        var deletedKeys: List<String>? = null
 
-        val remoteClientFactory = object : RemoteStorageClient.Factory {
+        val useCase = RegisterBookshelfUseCaseImpl(
+            bookshelfRepository = object : StubBookshelfRepository() {
+                override fun flow(bookshelfId: BookshelfId): Flow<Bookshelf?> =
+                    flowOf(existingBookshelf)
+
+                override suspend fun upsertBookshelf(
+                    bookshelf: Bookshelf,
+                    rootFolder: IFolder,
+                ): BookshelfRepository.UpsertResult = BookshelfRepository.UpsertResult(
+                    bookshelf = bookshelf,
+                    removedCacheKeys = listOf("cache_1", "cache_2"),
+                )
+            },
+            remoteStorageClientFactory = folderClientFactory(),
+            imageCacheRepository = object : StubImageCacheRepository() {
+                override suspend fun deleteThumbnails(list: List<String>) {
+                    deletedKeys = list
+                }
+            },
+            storageConnectionManager = StubStorageConnectionManager(),
+        )
+
+        val result = useCase(RegisterBookshelfUseCase.Request(existingBookshelf, newPath))
+
+        assertTrue(result is Resource.Success)
+        assertEquals(listOf("cache_1", "cache_2"), deletedKeys)
+    }
+
+    @Test
+    fun registerBookshelf_whenRootPathChangedAndUpsertFails_doesNotDeleteThumbnailsOrDisconnect() =
+        runTest {
+            val previousSmb = SmbServer(
+                id = BookshelfId(1),
+                displayName = "ExistingNAS",
+                host = "192.168.0.10",
+                port = 445,
+                auth = SmbServer.Auth.Guest,
+            )
+            val updatedSmb = previousSmb.copy(host = "192.168.0.99")
+            var thumbnailsDeleted = false
+            val connectionManager = StubStorageConnectionManager()
+
+            val useCase = RegisterBookshelfUseCaseImpl(
+                bookshelfRepository = object : StubBookshelfRepository() {
+                    override fun flow(bookshelfId: BookshelfId): Flow<Bookshelf?> =
+                        flowOf(previousSmb)
+
+                    override suspend fun upsertBookshelf(
+                        bookshelf: Bookshelf,
+                        rootFolder: IFolder,
+                    ): BookshelfRepository.UpsertResult? = null
+                },
+                remoteStorageClientFactory = folderClientFactory(),
+                imageCacheRepository = object : StubImageCacheRepository() {
+                    override suspend fun deleteThumbnails(list: List<String>) {
+                        thumbnailsDeleted = true
+                    }
+                },
+                storageConnectionManager = connectionManager,
+            )
+
+            val result = useCase(RegisterBookshelfUseCase.Request(updatedSmb, "/NewShare/"))
+
+            assertTrue(result is Resource.Error)
+            assertEquals(RegisterBookshelfUseCase.Error.System, result.error)
+            assertFalse(thumbnailsDeleted)
+            assertTrue(connectionManager.disconnectedBookshelves.isEmpty())
+        }
+
+    @Test
+    fun registerBookshelf_whenSmbTargetChanges_disconnectsPreviousConnection() = runTest {
+        val bookshelfId = BookshelfId(5)
+        val previousSmb = SmbServer(
+            id = bookshelfId,
+            displayName = "NAS",
+            host = "192.168.0.10",
+            port = 445,
+            auth = SmbServer.Auth.UsernamePassword(
+                domain = "WORKGROUP",
+                username = "user",
+                password = "pw",
+            ),
+        )
+        val candidates = listOf(
+            previousSmb.copy(host = "192.168.0.20"),
+            previousSmb.copy(port = 1445),
+            previousSmb.copy(auth = SmbServer.Auth.Guest),
+            DeviceStorage(
+                id = bookshelfId,
+                displayName = "Local",
+                fileCount = 0,
+                isDeleted = false,
+            ),
+        )
+
+        candidates.forEach { updated ->
+            val connectionManager = StubStorageConnectionManager()
+            val useCase = RegisterBookshelfUseCaseImpl(
+                bookshelfRepository = object : StubBookshelfRepository() {
+                    override fun flow(bookshelfId: BookshelfId): Flow<Bookshelf?> =
+                        flowOf(previousSmb)
+
+                    override suspend fun upsertBookshelf(
+                        bookshelf: Bookshelf,
+                        rootFolder: IFolder,
+                    ): BookshelfRepository.UpsertResult = BookshelfRepository.UpsertResult(
+                        bookshelf = bookshelf,
+                        removedCacheKeys = emptyList(),
+                    )
+                },
+                remoteStorageClientFactory = folderClientFactory(),
+                imageCacheRepository = StubImageCacheRepository(),
+                storageConnectionManager = connectionManager,
+            )
+
+            val result = useCase(RegisterBookshelfUseCase.Request(updated, "/share/"))
+
+            assertTrue(result is Resource.Success)
+            assertEquals(listOf<Bookshelf>(previousSmb), connectionManager.disconnectedBookshelves)
+        }
+    }
+
+    @Test
+    fun registerBookshelf_whenSmbTargetUnchanged_doesNotDisconnect() = runTest {
+        val previousSmb = SmbServer(
+            id = BookshelfId(5),
+            displayName = "NAS",
+            host = "192.168.0.10",
+            port = 445,
+            auth = SmbServer.Auth.Guest,
+        )
+        val renamedSmb = previousSmb.copy(displayName = "NAS Renamed")
+        val connectionManager = StubStorageConnectionManager()
+
+        val useCase = RegisterBookshelfUseCaseImpl(
+            bookshelfRepository = object : StubBookshelfRepository() {
+                override fun flow(bookshelfId: BookshelfId): Flow<Bookshelf?> = flowOf(previousSmb)
+
+                override suspend fun upsertBookshelf(
+                    bookshelf: Bookshelf,
+                    rootFolder: IFolder,
+                ): BookshelfRepository.UpsertResult = BookshelfRepository.UpsertResult(
+                    bookshelf = bookshelf,
+                    removedCacheKeys = emptyList(),
+                )
+            },
+            remoteStorageClientFactory = folderClientFactory(),
+            imageCacheRepository = StubImageCacheRepository(),
+            storageConnectionManager = connectionManager,
+        )
+
+        val result = useCase(RegisterBookshelfUseCase.Request(renamedSmb, "/newShare/"))
+
+        assertTrue(result is Resource.Success)
+        assertTrue(connectionManager.disconnectedBookshelves.isEmpty())
+    }
+
+    private fun folderClientFactory(): RemoteStorageClient.Factory =
+        object : RemoteStorageClient.Factory {
             override fun create(bookshelf: Bookshelf): RemoteStorageClient =
                 object : StubRemoteStorageClient() {
-                    override suspend fun connect(path: String) = Unit
-
                     override suspend fun file(path: String, resolveImageFolder: Boolean): File =
                         Folder(
                             bookshelfId = bookshelf.id,
-                            name = "NewManga",
-                            parent = "/storage/emulated/0",
+                            name = path.trim('/').substringAfterLast('/'),
+                            parent = "/",
                             path = path,
-                            size = 0,
+                            size = 0L,
                             lastModifier = 100L,
                             isHidden = false,
                         )
                 }
         }
-
-        val fileRepository = object : StubFileRepository() {
-            override suspend fun root(id: BookshelfId): Folder = Folder(
-                bookshelfId = existingBookshelf.id,
-                name = "OldManga",
-                parent = "",
-                path = oldPath,
-                size = 0,
-                lastModifier = 50L,
-                isHidden = false,
-            )
-
-            override suspend fun getCacheKeyList(bookshelfId: BookshelfId): List<String> =
-                listOf("cache_1", "cache_2")
-        }
-
-        val bookshelfRepository = object : StubBookshelfRepository() {
-            override suspend fun updateOrCreate(
-                bookshelf: Bookshelf,
-                transaction: suspend (Bookshelf) -> Unit,
-            ): Bookshelf? = null
-        }
-
-        val imageCacheRepository = object : StubImageCacheRepository() {
-            override suspend fun deleteThumbnails(list: List<String>) {
-                thumbnailsDeleted = true
-            }
-        }
-
-        val useCase = RegisterBookshelfUseCaseImpl(
-            fileRepository = fileRepository,
-            bookshelfRepository = bookshelfRepository,
-            remoteStorageClientFactory = remoteClientFactory,
-            imageCacheRepository = imageCacheRepository,
-        )
-
-        val result = useCase(RegisterBookshelfUseCase.Request(existingBookshelf, newPath))
-
-        assertTrue(result is Resource.Error)
-        assertEquals(RegisterBookshelfUseCase.Error.System, result.error)
-        assertFalse(thumbnailsDeleted)
-    }
 }

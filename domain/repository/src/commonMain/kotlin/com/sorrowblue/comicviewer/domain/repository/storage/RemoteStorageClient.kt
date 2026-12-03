@@ -27,12 +27,6 @@ interface RemoteStorageClient {
     }
 
     /**
-     * Verifies connectivity and access to the specified [path].
-     */
-    @Throws(RemoteException::class, CancellationException::class)
-    suspend fun connect(path: String)
-
-    /**
      * Returns `true` if a file or directory exists at [path].
      */
     @Throws(RemoteException::class, CancellationException::class)

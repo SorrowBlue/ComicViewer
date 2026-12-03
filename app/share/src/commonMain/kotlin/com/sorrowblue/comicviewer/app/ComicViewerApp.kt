@@ -11,6 +11,8 @@ import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sorrowblue.comicviewer.feature.folder.nav.FolderNavKey
 import com.sorrowblue.comicviewer.framework.common.PlatformContext
@@ -35,6 +37,7 @@ internal fun ComicViewerApp(
     allowNavigationRestored: Boolean = true,
     viewModel: ComicViewerAppViewModel = metroViewModel<ComicViewerAppViewModel>(),
 ) {
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP, onEvent = viewModel::onAppStop)
     CompositionLocalProvider(
         LocalNavigator provides navigator,
         LocalFinishApp provides finishApp,

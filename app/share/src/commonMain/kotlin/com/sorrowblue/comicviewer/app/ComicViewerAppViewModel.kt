@@ -12,6 +12,7 @@ import com.sorrowblue.comicviewer.domain.model.file.Folder
 import com.sorrowblue.comicviewer.domain.usecase.GetNavigationHistoryUseCase
 import com.sorrowblue.comicviewer.domain.usecase.invoke
 import com.sorrowblue.comicviewer.domain.usecase.settings.ManageDisplaySettingsUseCase
+import com.sorrowblue.comicviewer.domain.usecase.storage.CloseIdleStorageConnectionsUseCase
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
@@ -32,7 +33,14 @@ import logcat.logcat
 internal class ComicViewerAppViewModel(
     private val manageDisplaySettingsUseCase: ManageDisplaySettingsUseCase,
     private val getNavigationHistoryUseCase: GetNavigationHistoryUseCase,
+    private val closeIdleStorageConnectionsUseCase: CloseIdleStorageConnectionsUseCase,
 ) : ViewModel() {
+
+    fun onAppStop() {
+        val _ = viewModelScope.launch {
+            closeIdleStorageConnectionsUseCase()
+        }
+    }
 
     private var isNavigationRestored = false
     private var restorationJob: Job? = null

@@ -42,14 +42,6 @@ internal class RemoteStorageClientImpl(
 
     private val fileClient: FileClient<Bookshelf> = fileClientFactory.getFileClient(bookshelf)
 
-    override suspend fun connect(path: String) {
-        runRemote(logOnError = true) {
-            withContext(dispatcher) {
-                fileClient.connect(path)
-            }
-        }
-    }
-
     override suspend fun exists(path: String): Boolean = runRemote {
         withContext(dispatcher) {
             fileClient.exists(path)

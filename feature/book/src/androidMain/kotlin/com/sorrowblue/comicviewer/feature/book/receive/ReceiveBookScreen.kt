@@ -4,10 +4,14 @@
 
 package com.sorrowblue.comicviewer.feature.book.receive
 
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.skydoves.navgraph.annotations.NavDestination
 import com.github.skydoves.navgraph.annotations.NavEdge
 import com.github.skydoves.navgraph.annotations.NavPreview
@@ -16,29 +20,52 @@ import com.sorrowblue.comicviewer.feature.book.BookScreen
 import com.sorrowblue.comicviewer.feature.book.BookScreenUiState
 import com.sorrowblue.comicviewer.feature.book.navigation.BookMenuNavKey
 import com.sorrowblue.comicviewer.feature.book.navigation.ReceiveBookNavKey
+import com.sorrowblue.comicviewer.feature.book.rememberBookScreenState
 import com.sorrowblue.comicviewer.feature.book.section.BookSheetUiState
+import com.sorrowblue.comicviewer.feature.book.wrapper.BookErrorScreen
+import com.sorrowblue.comicviewer.feature.book.wrapper.BookLoadingScreen
 import com.sorrowblue.comicviewer.framework.ui.preview.PreviewTheme
 import com.sorrowblue.comicviewer.framework.ui.preview.fake.fakeBookFile
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 
 @NavDestination(ReceiveBookNavKey::class)
 @NavEdge(BookMenuNavKey::class)
 @Composable
-internal fun ReceiveBookScreenRoot(uri: String, onBackClick: () -> Unit) {
-    val state: ReceiveBookScreenState = rememberReceiveBookScreenState(uri = uri)
-    if (state.uiState is BookScreenUiState.Loaded) {
-        val uiState = state.uiState as BookScreenUiState.Loaded
-        BookScreen(
-            uiState = uiState,
-            pagerState = state.pagerState,
-            currentList = state.currentList,
-            onBackClick = onBackClick,
-            onNextBookClick = { },
-            onContainerClick = state::toggleTooltip,
-            onContainerLongClick = {},
-            onPageChange = state::onPageChange,
-            onSettingsClick = {},
-            onPageLoad = state::onPageLoaded,
-        )
+internal fun ReceiveBookScreenRoot(
+    uri: String,
+    onBackClick: () -> Unit,
+    onSettingsClick: () -> Unit = {},
+    onContainerLongClick: () -> Unit = {},
+) {
+    val viewModel = assistedMetroViewModel<ReceiveBookViewModel, ReceiveBookViewModel.Factory> {
+        create(uri = uri)
+    }
+    val prepareUiState by viewModel.uiStateFlow.collectAsStateWithLifecycle()
+
+    Surface(modifier = Modifier.fillMaxSize()) {
+        when (val uiState = prepareUiState) {
+            is BookScreenUiState.Loading ->
+                BookLoadingScreen(uiState = uiState, onBackClick = onBackClick)
+
+            is BookScreenUiState.Error ->
+                BookErrorScreen(uiState = uiState, onBackClick = onBackClick)
+
+            is BookScreenUiState.Loaded -> {
+                val state = rememberBookScreenState(initialUiState = uiState)
+                BookScreen(
+                    uiState = state.uiState,
+                    pagerState = state.pagerState,
+                    pages = state.pages,
+                    onBackClick = onBackClick,
+                    onNextBookClick = {},
+                    onContainerClick = state::toggleTooltip,
+                    onContainerLongClick = onContainerLongClick,
+                    onPageChange = state::onPageChange,
+                    onPageMeasure = state::onPageMeasure,
+                    onSettingsClick = onSettingsClick,
+                )
+            }
+        }
     }
 }
 
@@ -56,13 +83,13 @@ private fun ReceiveBookScreenPreview() = PreviewTheme {
             alwaysOpenFromFirstPage = false,
         ),
         pagerState = rememberPagerState { 0 },
-        currentList = SnapshotStateList(),
+        pages = emptyList(),
         onBackClick = {},
         onNextBookClick = {},
         onContainerClick = {},
         onContainerLongClick = {},
         onPageChange = {},
+        onPageMeasure = { _, _, _ -> },
         onSettingsClick = {},
-        onPageLoad = { _, _ -> },
     )
 }

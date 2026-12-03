@@ -22,19 +22,25 @@ import com.sorrowblue.comicviewer.data.database.entity.file.UpdateFileInfoEntity
 import com.sorrowblue.comicviewer.data.database.entity.file.UpdateFileTypeInfoEntity
 import com.sorrowblue.comicviewer.domain.model.bookshelf.Bookshelf
 import com.sorrowblue.comicviewer.domain.model.bookshelf.BookshelfId
+import com.sorrowblue.comicviewer.domain.model.bookshelf.ShareContents
 import com.sorrowblue.comicviewer.domain.model.common.IoDispatcher
 import com.sorrowblue.comicviewer.domain.model.common.Resource
+import com.sorrowblue.comicviewer.domain.model.common.fold
 import com.sorrowblue.comicviewer.domain.model.file.Book
 import com.sorrowblue.comicviewer.domain.model.file.BookFile
 import com.sorrowblue.comicviewer.domain.model.file.BookFolder
 import com.sorrowblue.comicviewer.domain.model.file.BookThumbnail
 import com.sorrowblue.comicviewer.domain.model.file.File
+import com.sorrowblue.comicviewer.domain.model.file.FileAttribute
 import com.sorrowblue.comicviewer.domain.model.file.Folder
 import com.sorrowblue.comicviewer.domain.model.search.SearchCondition
 import com.sorrowblue.comicviewer.domain.model.settings.folder.FolderThumbnailOrder
 import com.sorrowblue.comicviewer.domain.model.settings.folder.SortType
+import com.sorrowblue.comicviewer.domain.model.storage.RemoteException
 import com.sorrowblue.comicviewer.domain.repository.FileRepository
 import com.sorrowblue.comicviewer.domain.repository.FileRepositoryQueryError
+import com.sorrowblue.comicviewer.domain.repository.SettingsRepository
+import com.sorrowblue.comicviewer.domain.repository.storage.RemoteStorageClient
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import kotlin.coroutines.cancellation.CancellationException
@@ -49,6 +55,8 @@ import logcat.logcat
 internal class FileRepositoryImpl(
     private val dao: FileDao,
     private val factory: FileModelRemoteMediator.Factory,
+    private val remoteStorageClientFactory: RemoteStorageClient.Factory,
+    private val settingsRepository: SettingsRepository,
     @IoDispatcher private val dispatcher: CoroutineDispatcher,
 ) : FileRepository {
 
@@ -136,8 +144,146 @@ internal class FileRepositoryImpl(
                 is BookFolder -> FileEntity.Type.IMAGE_FOLDER
                 is Folder -> FileEntity.Type.FOLDER
             }
-            dao.updateFileType(UpdateFileTypeInfoEntity(file.path, file.bookshelfId, fileType))
+            val book = file as? Book
+            dao.updateFileType(
+                UpdateFileTypeInfoEntity(
+                    path = file.path,
+                    bookshelfId = file.bookshelfId,
+                    fileType = fileType,
+                    cacheKey = book?.cacheKey.orEmpty(),
+                    totalPageCount = book?.totalPageCount ?: 0,
+                ),
+            )
         }
+    }
+
+    override suspend fun resetImageFolders() {
+        withContext(dispatcher) {
+            dao.resetImageFolders()
+        }
+    }
+
+    override suspend fun syncBook(
+        bookshelf: Bookshelf,
+        path: String,
+    ): Resource<Book, FileRepositoryQueryError> = withContext(dispatcher) {
+        val remoteStorageClient = remoteStorageClientFactory.create(bookshelf)
+        val resolveImageFolder = settingsRepository.folderSettings.first().resolveImageFolder
+        val remoteBook = when (
+            val fetched = fetchRemoteBook(remoteStorageClient, path, resolveImageFolder)
+        ) {
+            is Resource.Success -> fetched.data
+            is Resource.Error -> return@withContext fetched
+        }
+        val updatedBook = when (
+            val resolved = resolveUpdatedBook(
+                remoteStorageClient,
+                remoteBook,
+            )
+        ) {
+            is Resource.Success -> resolved.data
+            is Resource.Error -> return@withContext resolved
+        }
+        persistSyncedBook(updatedBook)
+    }
+
+    override suspend fun resolveShareBook(
+        uri: String,
+    ): Resource<BookFile, FileRepositoryQueryError> = withContext(dispatcher) {
+        runRemoteQuery {
+            val remoteStorageClient = remoteStorageClientFactory.create(ShareContents)
+            when (val file = remoteStorageClient.file(uri)) {
+                is BookFile -> {
+                    val totalPageCount = remoteStorageClient.pageCount(file)
+                    Resource.Success(file.copy(totalPageCount = totalPageCount))
+                }
+
+                else -> Resource.Error(FileRepositoryQueryError.NotFound)
+            }
+        }
+    }
+
+    override suspend fun getAttribute(
+        bookshelf: Bookshelf,
+        path: String,
+    ): Resource<FileAttribute, FileRepositoryQueryError> = withContext(dispatcher) {
+        runRemoteQuery {
+            val attribute = remoteStorageClientFactory.create(bookshelf).getAttribute(path)
+            if (attribute != null) {
+                Resource.Success(attribute)
+            } else {
+                Resource.Error(FileRepositoryQueryError.NotFound)
+            }
+        }
+    }
+
+    override suspend fun getFileSize(
+        bookshelf: Bookshelf,
+        path: String,
+    ): Resource<Long, FileRepositoryQueryError> = withContext(dispatcher) {
+        runRemoteQuery {
+            Resource.Success(remoteStorageClientFactory.create(bookshelf).getFileSize(path))
+        }
+    }
+
+    private suspend fun fetchRemoteBook(
+        remoteStorageClient: RemoteStorageClient,
+        path: String,
+        resolveImageFolder: Boolean,
+    ): Resource<Book, FileRepositoryQueryError> = runRemoteQuery {
+        when (val remoteFile = remoteStorageClient.file(path, resolveImageFolder)) {
+            is Book -> Resource.Success(remoteFile)
+
+            is Folder -> {
+                val _ = updateSimple(remoteFile)
+                Resource.Error(FileRepositoryQueryError.NotFound)
+            }
+        }
+    }
+
+    private suspend fun resolveUpdatedBook(
+        remoteStorageClient: RemoteStorageClient,
+        remoteBook: Book,
+    ): Resource<Book, FileRepositoryQueryError> = runRemoteQuery {
+        val totalPageCount = remoteStorageClient.pageCount(remoteBook)
+        if (remoteBook is BookFolder && totalPageCount == 0) {
+            val _ = updateSimple(remoteBook.toFolder())
+            Resource.Error(FileRepositoryQueryError.NotFound)
+        } else {
+            val updatedBook = when (remoteBook) {
+                is BookFile -> remoteBook.copy(totalPageCount = totalPageCount)
+                is BookFolder -> remoteBook.copy(totalPageCount = totalPageCount)
+            }
+            Resource.Success(updatedBook)
+        }
+    }
+
+    private suspend fun persistSyncedBook(
+        updatedBook: Book,
+    ): Resource<Book, FileRepositoryQueryError> = updateSimple(updatedBook).fold(
+        onSuccess = { persisted ->
+            when (persisted) {
+                is Book -> Resource.Success(persisted)
+                is Folder -> Resource.Error(FileRepositoryQueryError.NotFound)
+            }
+        },
+        onError = { error ->
+            Resource.Error(error)
+        },
+    )
+
+    private suspend fun <T> runRemoteQuery(
+        block: suspend () -> Resource<T, FileRepositoryQueryError>,
+    ): Resource<T, FileRepositoryQueryError> = runCatching {
+        block()
+    }.getOrElse { error ->
+        if (error is CancellationException) throw error
+        Resource.Error(
+            when (error) {
+                is RemoteException.NotFound -> FileRepositoryQueryError.NotFound
+                else -> FileRepositoryQueryError.SystemError(error)
+            },
+        )
     }
 
     override suspend fun updateSimple(file: File): Resource<File, FileRepositoryQueryError> =
@@ -273,7 +419,11 @@ internal class FileRepositoryImpl(
 
     override suspend fun syncFolderFiles(file: File, files: List<File>) {
         withContext(dispatcher) {
-            dao.updateSame(FileEntity.fromModel(file), files.map(FileEntity.Companion::fromModel))
+            dao.updateSame(
+                entity = FileEntity.fromModel(file),
+                entityList = files.map(FileEntity.Companion::fromModel),
+                preserveImageFolder = false,
+            )
         }
     }
 
