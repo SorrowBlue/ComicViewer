@@ -54,7 +54,7 @@ import org.jetbrains.compose.resources.stringResource
 @Serializable
 internal data class SmartCollectionEditorScreenUiState(
     val enabledForm: Boolean = true,
-    val bookshelf: Map<BookshelfId?, String> = mapOf(),
+    val bookshelf: Map<BookshelfId?, String> = emptyMap(),
 )
 
 @Composable

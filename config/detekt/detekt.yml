@@ -5,23 +5,6 @@ config:
   # when writing own rules with new properties, exclude the property path e.g.: ['my_rule_set', '.*>.*>[my_property]']
   excludes: [ ]
 
-processors:
-  active: true
-  exclude:
-    - 'DetektProgressListener'
-  # - 'KtFileCountProcessor'
-  # - 'PackageCountProcessor'
-  # - 'ClassCountProcessor'
-  # - 'FunctionCountProcessor'
-  # - 'PropertyCountProcessor'
-  # - 'ProjectComplexityProcessor'
-  # - 'ProjectCognitiveComplexityProcessor'
-  # - 'ProjectLLOCProcessor'
-  # - 'ProjectCLOCProcessor'
-  # - 'ProjectLOCProcessor'
-  # - 'ProjectSLOCProcessor'
-  # - 'LicenseHeaderLoaderExtension'
-
 console-reports:
   active: true
   exclude:
@@ -72,6 +55,9 @@ style:
   MagicNumber:
     active: false # TODO
     ignoreCompanionObjectPropertyDeclaration: true
+  UnusedImport:
+    # KMP commonMain false positives on Android/JVM targets; use [ktlint.NoUnusedImports] instead.
+    active: false
   UnusedPrivateFunction:
     active: true
     ignoreAnnotated: [ 'Preview', 'Provides', 'PreviewMultiplatform' ]
@@ -177,6 +163,9 @@ ktlint:
   MaximumLineLength:
     # See [style.MaxLineLength]
     active: false
+  NoUnusedImports:
+    # Replaces [style.UnusedImport] to avoid KMP commonMain false positives.
+    active: true
   PropertyName:
     # See [naming.PropertyName]
     active: false

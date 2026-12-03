@@ -40,7 +40,7 @@ class FolderDisplaySettingsTest {
         assertEquals("C:/", normalizeFolderPath("C:/"))
         assertEquals("C:/Manga", normalizeFolderPath("C:\\Manga"))
         assertEquals("C:/Manga", normalizeFolderPath("C:\\Manga\\"))
-        assertEquals("C:/Manga/Sub", normalizeFolderPath("C:\\Manga\\Sub\\"))
+        assertEquals("C:/Manga/Sub", normalizeFolderPath("""C:\Manga\Sub\"""))
         assertTrue(isSameFolderPath("C:", "C:/"))
         assertTrue(isSameFolderPath("C:", "C:\\"))
     }
