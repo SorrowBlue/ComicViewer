@@ -61,7 +61,7 @@ jobs:
           -PsmbPath="/testshare/testfolder/"
       - name: Upload Test Report
         if: cancelled() != true
-        uses: dorny/test-reporter@v3.2.0
+        uses: dorny/test-reporter@v3.3.1
         with:
           name: 'JVM Test'
           path: '**/build/test-results/*/TEST-*.xml'
@@ -101,7 +101,7 @@ jobs:
           -PsmbPath="/testshare/testfolder/"
       - name: Upload Test Report
         if: cancelled() != true
-        uses: dorny/test-reporter@v3.2.0
+        uses: dorny/test-reporter@v3.3.1
         with:
           name: 'Android Host Test'
           path: '**/build/test-results/*/TEST-*.xml'
@@ -156,7 +156,7 @@ jobs:
         run: ./gradlew :data:database:pixel7pro35AndroidDeviceTest --continue
       - name: Upload Test Report
         if: cancelled() != true
-        uses: dorny/test-reporter@v3.2.0
+        uses: dorny/test-reporter@v3.3.1
         with:
           name: 'Instrumentation Test'
           path: '**/build/outputs/*Test-results/**/TEST-*.xml'
