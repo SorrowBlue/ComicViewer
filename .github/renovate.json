@@ -3,18 +3,24 @@
   "extends": [
     "config:recommended"
   ],
-  "prHourlyLimit": 0,
+  "configMigration": true,
+  "timezone": "Asia/Tokyo",
   "schedule": [
-    "before 3am"
+    "* 0-2 * * *"
   ],
+  "prHourlyLimit": 0,
   "labels": [
     "type: :dependabot:dependencies",
     ":robot:renovate"
   ],
-  "dependencyDashboardLabels": [
-    ":robot:renovate"
-  ],
+  "dependencyDashboard": {
+    "enabled": true,
+    "labels": [
+      ":robot:renovate"
+    ]
+  },
   "recreateWhen": "never",
+  "platformAutomerge": true,
   "packageRules": [
     {
       "description": "Automerge patch, pin, and digest updates",
@@ -23,92 +29,170 @@
         "pin",
         "digest"
       ],
-      "automerge": true,
-      "platformAutomerge": true
+      "automerge": true
     },
     {
+      "description": "Group and automerge non-major GitHub Actions updates",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "pin",
+        "digest"
+      ],
+      "groupName": "GitHub Actions",
+      "automerge": true
+    },
+    {
+      "description": "Group and automerge non-major Bundler updates",
+      "matchManagers": [
+        "bundler"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "groupName": "Bundler",
+      "automerge": true
+    },
+    {
+      "description": "Keep Java pinned to 21 LTS",
+      "matchPackageNames": [
+        "java-jdk"
+      ],
+      "allowedVersions": "<22"
+    },
+    {
+      "description": "Exclude kotlinx-datetime compat releases",
+      "matchPackageNames": [
+        "org.jetbrains.kotlinx:kotlinx-datetime"
+      ],
+      "allowedVersions": "!/.*-compat$/"
+    },
+    {
+      "description": "Fix Maven metadata lookup for Konture library and group with Gradle plugin",
+      "matchPackageNames": [
+        "io.github.baole:konture"
+      ],
+      "overridePackageName": "io.github.baole:konture-core",
+      "groupName": "Konture"
+    },
+    {
+      "description": "Group Konture Gradle plugin with Konture library",
+      "matchPackageNames": [
+        "io.github.baole.konture:io.github.baole.konture.gradle.plugin"
+      ],
+      "groupName": "Konture"
+    },
+    {
+      "description": "Group Android Gradle Plugin",
       "groupName": "Android Gradle Plugin",
-      "groupSlug": "android_gradle_plugin",
       "matchPackageNames": [
-        "com.android.{/,}**",
-        "!com.android.billingclient{/,}**"
+        "/^com\\.android\\./"
       ]
     },
     {
+      "description": "Group Kotlin",
       "groupName": "Kotlin",
-      "groupSlug": "kotlin",
       "matchPackageNames": [
-        "org.jetbrains.kotlin:{/,}**",
-        "org.jetbrains.kotlin.{/,}**",
-        "com.google.devtools.ksp{/,}**"
+        "/^org\\.jetbrains\\.kotlin[.:]/"
       ]
     },
     {
-      "groupName": "Coil",
-      "groupSlug": "coil",
+      "description": "Group KSP",
+      "groupName": "KSP",
       "matchPackageNames": [
-        "io.coil-kt:coil{/,}**",
-        "io.coil-kt:coil-base{/,}**"
+        "/^com\\.google\\.devtools\\.ksp[.:]/"
       ]
     },
     {
-      "groupName": "Hilt",
-      "groupSlug": "androidx_hilt",
+      "description": "Group Compose Multiplatform",
+      "groupName": "Compose Multiplatform",
       "matchPackageNames": [
-        "androidx.hilt:{/,}**"
+        "/^org\\.jetbrains\\.compose[.:]/",
+        "!/^org\\.jetbrains\\.compose\\.hot-reload[.:]/"
       ]
     },
     {
-      "groupName": "androidx.compose",
-      "groupSlug": "androidx_compose",
+      "description": "Group Detekt",
+      "groupName": "Detekt",
       "matchPackageNames": [
-        "androidx.compose{/,}**",
-        "org.jetbrains.compose{/,}**"
+        "/^dev\\.detekt[.:]/"
       ]
     },
     {
-      "groupName": "kotlinx.kover",
-      "groupSlug": "kotlinx_kover",
+      "description": "Group AboutLibraries",
+      "groupName": "AboutLibraries",
       "matchPackageNames": [
-        "org.jetbrains.kotlinx.kover{/,}**"
+        "/^com\\.mikepenz[.:]aboutlibraries/"
       ]
     },
     {
-      "groupName": "androidx.test",
-      "groupSlug": "androidx_test",
+      "description": "Group Coil 3",
+      "groupName": "Coil 3",
       "matchPackageNames": [
-        "androidx.test{/,}**"
+        "/^io\\.coil-kt\\.coil3[.:]/"
       ]
     },
     {
-      "groupName": "io.coil-kt.coil3",
-      "groupSlug": "io_coil-kt_coil3",
+      "description": "Group Dependency Analysis",
+      "groupName": "Dependency Analysis",
       "matchPackageNames": [
-        "io.coil-kt.coil3{/,}**"
+        "/^com\\.autonomousapps[.:]dependency-analysis/"
       ]
     },
     {
-      "groupName": "detekt",
-      "groupSlug": "detekt",
+      "description": "Group Compose Nav Graph",
+      "groupName": "Compose Nav Graph",
       "matchPackageNames": [
-        "dev.detekt{/,}**",
-        "io.nlopez.compose.rules{/,}**"
+        "com.github.skydoves:compose-nav-graph-gradle",
+        "com.github.skydoves.navgraph:com.github.skydoves.navgraph.gradle.plugin"
       ]
     },
     {
-      "groupName": "dependency-analysis",
-      "groupSlug": "dependency-analysis",
+      "description": "Group AndroidX Room3 and SQLite",
+      "groupName": "AndroidX Room3 and SQLite",
       "matchPackageNames": [
-        "com.autonomousapps.dependency-analysis{/,}**",
-        "com.autonomousapps:dependency-analysis-gradle-plugin{/,}**"
+        "/^androidx\\.room3[.:]/",
+        "/^androidx\\.sqlite[.:]/"
       ]
     },
     {
-      "groupName": "androidx.navigation3",
-      "groupSlug": "androidx.navigation3",
+      "description": "Group AndroidX Paging",
+      "groupName": "AndroidX Paging",
       "matchPackageNames": [
-        "org.jetbrains.androidx.navigation3{/,}**",
-        "androidx.navigation3{/,}**"
+        "/^androidx\\.paging:/"
+      ]
+    },
+    {
+      "description": "Group AndroidX Benchmark and Baseline Profile",
+      "groupName": "AndroidX Benchmark",
+      "matchPackageNames": [
+        "/^androidx\\.benchmark:/",
+        "androidx.baselineprofile:androidx.baselineprofile.gradle.plugin"
+      ]
+    },
+    {
+      "description": "Group AndroidX Lifecycle",
+      "groupName": "AndroidX Lifecycle",
+      "matchPackageNames": [
+        "/^(org\\.jetbrains\\.)?androidx\\.lifecycle:/"
+      ]
+    },
+    {
+      "description": "Group AndroidX Navigation3",
+      "groupName": "AndroidX Navigation3",
+      "matchPackageNames": [
+        "/^(org\\.jetbrains\\.)?androidx\\.navigation3:/"
+      ]
+    },
+    {
+      "description": "Group AndroidX Test",
+      "groupName": "AndroidX Test",
+      "matchPackageNames": [
+        "/^androidx\\.test[.:]/"
       ]
     }
   ]

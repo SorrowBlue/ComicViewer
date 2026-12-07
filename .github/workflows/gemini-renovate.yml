@@ -5,6 +5,9 @@ on:
     types:
       - opened
       - synchronize
+    paths-ignore:
+      - '.github/workflows/**'
+      - '.github/actions/**'
   workflow_dispatch:
     inputs:
       pr_number:
