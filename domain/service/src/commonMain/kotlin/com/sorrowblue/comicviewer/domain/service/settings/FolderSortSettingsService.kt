@@ -63,7 +63,7 @@ interface FolderSortSettingsService {
      */
     data class UpdateResult(val settings: FolderDisplaySettings, val isSortTypeChanged: Boolean)
 
-    companion object {
+    companion {
         /**
          * Creates an instance of [FolderSortSettingsService].
          */

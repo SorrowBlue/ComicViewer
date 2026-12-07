@@ -68,7 +68,7 @@ interface BookNavigationService {
      */
     fun validateBook(file: File?): Book?
 
-    companion object {
+    companion {
         /**
          * Creates and returns an instance of [BookNavigationService].
          *

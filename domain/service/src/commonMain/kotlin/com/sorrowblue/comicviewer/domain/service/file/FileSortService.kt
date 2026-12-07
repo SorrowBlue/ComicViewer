@@ -46,7 +46,7 @@ interface FileSortService {
             }
         }
 
-    companion object {
+    companion {
         /**
          * Returns the default [FileSortService] implementation for the current platform.
          */

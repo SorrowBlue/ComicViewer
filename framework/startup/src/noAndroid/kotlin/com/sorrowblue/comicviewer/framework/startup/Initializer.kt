@@ -14,7 +14,7 @@ interface Initializer<T> {
 
     fun dependencies(): List<KClass<out Initializer<*>>>
 
-    companion object {
+    companion {
         fun initialize(list: List<Initializer<*>>) {
             var initializing = list
             val initialized = mutableSetOf<KClass<out Initializer<*>>>()
