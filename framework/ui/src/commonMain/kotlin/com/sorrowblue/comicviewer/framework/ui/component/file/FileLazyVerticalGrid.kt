@@ -131,26 +131,20 @@ fun rememberLazyPagingColumnType(
     val navigationSuiteType = currentNavigationSuiteType()
     return remember(fileListDisplay, gridColumnSize, windowSizeClass, navigationSuiteType) {
         when (fileListDisplay) {
-            FileListDisplay.List -> if (navigationSuiteType.isNavigationBar) {
-                LazyPagingColumn.List
-            } else {
-                LazyPagingColumn.ListMedium
+            FileListDisplay.List if navigationSuiteType.isNavigationBar -> LazyPagingColumn.List
+
+            FileListDisplay.List -> LazyPagingColumn.ListMedium
+
+            FileListDisplay.Grid if windowSizeClass.isWidthAtLeastBreakpoint(
+                WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND,
+            ) -> when (gridColumnSize) {
+                GridColumnSize.Medium -> LazyPagingColumn.Grid(160)
+                GridColumnSize.Large -> LazyPagingColumn.Grid(200)
             }
 
-            FileListDisplay.Grid -> if (
-                windowSizeClass.isWidthAtLeastBreakpoint(
-                    WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND,
-                )
-            ) {
-                when (gridColumnSize) {
-                    GridColumnSize.Medium -> LazyPagingColumn.Grid(160)
-                    GridColumnSize.Large -> LazyPagingColumn.Grid(200)
-                }
-            } else {
-                when (gridColumnSize) {
-                    GridColumnSize.Medium -> LazyPagingColumn.FixedGrid(3)
-                    GridColumnSize.Large -> LazyPagingColumn.FixedGrid(2)
-                }
+            FileListDisplay.Grid -> when (gridColumnSize) {
+                GridColumnSize.Medium -> LazyPagingColumn.FixedGrid(3)
+                GridColumnSize.Large -> LazyPagingColumn.FixedGrid(2)
             }
         }
     }

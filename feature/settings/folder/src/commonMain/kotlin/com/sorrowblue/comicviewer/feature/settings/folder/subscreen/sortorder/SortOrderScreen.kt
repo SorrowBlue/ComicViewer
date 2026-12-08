@@ -61,9 +61,12 @@ internal fun SortOrderScreen(
 internal val SortType.displayText
     @Composable
     get() = when (this) {
-        is SortType.Name -> if (isAsc) Res.string.settings_folder_sort_order_label_name_asc else Res.string.settings_folder_sort_order_label_name_desc
-        is SortType.Date -> if (isAsc) Res.string.settings_folder_sort_order_label_date_asc else Res.string.settings_folder_sort_order_label_date_desc
-        is SortType.Size -> if (isAsc) Res.string.settings_folder_sort_order_label_size_asc else Res.string.settings_folder_sort_order_label_size_desc
+        is SortType.Name if isAsc -> Res.string.settings_folder_sort_order_label_name_asc
+        is SortType.Name -> Res.string.settings_folder_sort_order_label_name_desc
+        is SortType.Date if isAsc -> Res.string.settings_folder_sort_order_label_date_asc
+        is SortType.Date -> Res.string.settings_folder_sort_order_label_date_desc
+        is SortType.Size if isAsc -> Res.string.settings_folder_sort_order_label_size_asc
+        is SortType.Size -> Res.string.settings_folder_sort_order_label_size_desc
     }.let {
         stringResource(it)
     }

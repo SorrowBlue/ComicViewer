@@ -185,7 +185,10 @@ private val SearchCondition.Range.displayText
 
 private val SortType.displayText
     get() = when (this) {
-        is SortType.Date -> if (isAsc) Res.string.search_sorttype_label_date_asc else Res.string.search_sorttype_label_date_desc
-        is SortType.Name -> if (isAsc) Res.string.search_sorttype_label_name_asc else Res.string.search_sorttype_label_name_desc
-        is SortType.Size -> if (isAsc) Res.string.search_sorttype_label_size_asc else Res.string.search_sorttype_label_size_desc
+        is SortType.Date if isAsc -> Res.string.search_sorttype_label_date_asc
+        is SortType.Date -> Res.string.search_sorttype_label_date_desc
+        is SortType.Name if isAsc -> Res.string.search_sorttype_label_name_asc
+        is SortType.Name -> Res.string.search_sorttype_label_name_desc
+        is SortType.Size if isAsc -> Res.string.search_sorttype_label_size_asc
+        is SortType.Size -> Res.string.search_sorttype_label_size_desc
     }

@@ -119,21 +119,10 @@ private fun SortType.displayText() = when (this) {
 }
 
 private fun SortType.menuText() = when (this) {
-    is SortType.Name -> if (isAsc) {
-        Res.string.folder_sorttype_label_name_asc
-    } else {
-        Res.string.folder_sorttype_label_name_desc
-    }
-
-    is SortType.Date -> if (isAsc) {
-        Res.string.folder_sorttype_label_date_asc
-    } else {
-        Res.string.folder_sorttype_label_date_desc
-    }
-
-    is SortType.Size -> if (isAsc) {
-        Res.string.folder_sorttype_label_size_asc
-    } else {
-        Res.string.folder_sorttype_label_size_desc
-    }
+    is SortType.Name if isAsc -> Res.string.folder_sorttype_label_name_asc
+    is SortType.Name -> Res.string.folder_sorttype_label_name_desc
+    is SortType.Date if isAsc -> Res.string.folder_sorttype_label_date_asc
+    is SortType.Date -> Res.string.folder_sorttype_label_date_desc
+    is SortType.Size if isAsc -> Res.string.folder_sorttype_label_size_asc
+    is SortType.Size -> Res.string.folder_sorttype_label_size_desc
 }

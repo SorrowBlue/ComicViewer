@@ -47,12 +47,8 @@ internal class BookPageLayoutServiceImpl : BookPageLayoutService {
         if (totalPageCount <= 0) return emptyList()
 
         val effectiveFormat = when (pageFormat) {
-            BookSettings.PageFormat.Auto -> if (isCompactWindow) {
-                BookSettings.PageFormat.Split
-            } else {
-                BookSettings.PageFormat.Spread
-            }
-
+            BookSettings.PageFormat.Auto if isCompactWindow -> BookSettings.PageFormat.Split
+            BookSettings.PageFormat.Auto -> BookSettings.PageFormat.Spread
             else -> pageFormat
         }
 

@@ -51,7 +51,10 @@ internal const val SortTypeField = "SortTypeField"
 
 private val SortType.displayText: StringResource
     get() = when (this) {
-        is SortType.Date -> if (isAsc) Res.string.collection_editor_label_sort_date_asc else Res.string.collection_editor_label_sort_date_desc
-        is SortType.Name -> if (isAsc) Res.string.collection_editor_label_sort_name_asc else Res.string.collection_editor_label_sort_name_desc
-        is SortType.Size -> if (isAsc) Res.string.collection_editor_label_sort_size_asc else Res.string.collection_editor_label_sort_size_desc
+        is SortType.Date if isAsc -> Res.string.collection_editor_label_sort_date_asc
+        is SortType.Date -> Res.string.collection_editor_label_sort_date_desc
+        is SortType.Name if isAsc -> Res.string.collection_editor_label_sort_name_asc
+        is SortType.Name -> Res.string.collection_editor_label_sort_name_desc
+        is SortType.Size if isAsc -> Res.string.collection_editor_label_sort_size_asc
+        is SortType.Size -> Res.string.collection_editor_label_sort_size_desc
     }

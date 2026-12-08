@@ -50,26 +50,23 @@ internal class CollectionRepositoryImpl(
     ): Flow<PagingData<Pair<Collection, Boolean>>> = Pager(pagingConfig) {
         val criteria = collectionCriteria()
         when (criteria.type) {
-            CollectionType.Smart ->
-                if (criteria.recent) {
-                    dao.pagingSourceSmartRecent(bookshelfId, path)
-                } else {
-                    dao.pagingSourceSmart(bookshelfId, path)
-                }
+            CollectionType.Smart if criteria.recent -> dao.pagingSourceSmartRecent(
+                bookshelfId,
+                path,
+            )
 
-            CollectionType.Basic ->
-                if (criteria.recent) {
-                    dao.pagingSourceBasicRecent(bookshelfId, path)
-                } else {
-                    dao.pagingSourceBasic(bookshelfId, path)
-                }
+            CollectionType.Smart -> dao.pagingSourceSmart(bookshelfId, path)
 
-            CollectionType.All ->
-                if (criteria.recent) {
-                    dao.pagingSourceRecent(bookshelfId, path)
-                } else {
-                    dao.pagingSource(bookshelfId, path)
-                }
+            CollectionType.Basic if criteria.recent -> dao.pagingSourceBasicRecent(
+                bookshelfId,
+                path,
+            )
+
+            CollectionType.Basic -> dao.pagingSourceBasic(bookshelfId, path)
+
+            CollectionType.All if criteria.recent -> dao.pagingSourceRecent(bookshelfId, path)
+
+            CollectionType.All -> dao.pagingSource(bookshelfId, path)
         }
     }.flow.map { it.map(CollectionEntityCountExist::toModel) }
 

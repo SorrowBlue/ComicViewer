@@ -21,7 +21,9 @@ internal fun PageItem.toDisplayPage(totalPageCount: Int): Int = when (this) {
     is BookPage.Split,
     -> index + 1
 
-    is NextPage -> if (isNext) totalPageCount + 1 else 0
+    is NextPage if isNext -> totalPageCount + 1
+
+    is NextPage -> 0
 }
 
 /**
@@ -37,7 +39,9 @@ internal fun PageItem.toLastReadPage(totalPageCount: Int): Int = when (this) {
     is BookPage.Split,
     -> index
 
-    is NextPage -> if (isNext) maxOf(0, totalPageCount - 1) else 0
+    is NextPage if isNext -> maxOf(0, totalPageCount - 1)
+
+    is NextPage -> 0
 }.coerceIn(0, maxOf(0, totalPageCount - 1))
 
 /**

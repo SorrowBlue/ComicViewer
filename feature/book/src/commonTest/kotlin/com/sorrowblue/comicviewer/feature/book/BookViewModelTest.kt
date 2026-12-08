@@ -350,12 +350,8 @@ class BookViewModelTest {
     private class FakeBuildBookPagesUseCase : BuildBookPagesUseCase() {
         override suspend fun run(request: Request): Resource<List<BookPage>, Unit> {
             val effectiveFormat = when (request.pageFormat) {
-                BookSettings.PageFormat.Auto -> if (request.isCompactWindow) {
-                    BookSettings.PageFormat.Split
-                } else {
-                    BookSettings.PageFormat.Spread
-                }
-
+                BookSettings.PageFormat.Auto if request.isCompactWindow -> BookSettings.PageFormat.Split
+                BookSettings.PageFormat.Auto -> BookSettings.PageFormat.Spread
                 else -> request.pageFormat
             }
             val pages: List<BookPage> = when (effectiveFormat) {
