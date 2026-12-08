@@ -28,10 +28,8 @@ import logcat.logcat
 @MapKey
 annotation class FileClientKey(val value: KClass<out Bookshelf>)
 
-typealias FileClientFactory = Map<KClass<out Bookshelf>, FileClient.Factory<*>>
-
 @Suppress("UNCHECKED_CAST")
-fun FileClientFactory.getFileClient(bookshelf: Bookshelf): FileClient<Bookshelf> {
+fun FileClient.FactoryMap.getFileClient(bookshelf: Bookshelf): FileClient<Bookshelf> {
     val factory = when (bookshelf) {
         is DeviceStorage -> getValue(DeviceStorage::class)
         is SmbServer -> getValue(SmbServer::class)
@@ -42,9 +40,11 @@ fun FileClientFactory.getFileClient(bookshelf: Bookshelf): FileClient<Bookshelf>
 
 abstract class FileClient<T : Bookshelf>(
     val bookshelf: T,
-    val fileReaderFactoryMap: FileReaderFactoryMap,
+    val fileReaderFactoryMap: FileReaderFactory.FactoryMap,
     val dispatcher: CoroutineDispatcher,
 ) {
+    typealias FactoryMap = Map<KClass<out Bookshelf>, Factory<*>>
+
     @Suppress("RemoveRedundantQualifierName")
     @DefaultBinding<FileClient.Factory<*>>()
     fun interface Factory<T : Bookshelf> {

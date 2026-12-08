@@ -14,9 +14,9 @@ interface NavEntryDecoratorProvider {
     fun rememberNavEntryDecorator(): NavEntryDecorator<NavKey>
 }
 
-typealias AppContentDecoratorProviders = Set<AppContentDecoratorProvider>
-
 interface AppContentDecoratorProvider {
+
+    typealias Providers = Set<AppContentDecoratorProvider>
 
     val order: Int
 

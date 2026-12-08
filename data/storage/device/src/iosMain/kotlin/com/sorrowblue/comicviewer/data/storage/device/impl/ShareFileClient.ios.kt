@@ -6,7 +6,7 @@ package com.sorrowblue.comicviewer.data.storage.device.impl
 
 import com.sorrowblue.comicviewer.data.storage.client.FileClient
 import com.sorrowblue.comicviewer.data.storage.client.FileClientKey
-import com.sorrowblue.comicviewer.data.storage.client.FileReaderFactoryMap
+import com.sorrowblue.comicviewer.data.storage.client.FileReaderFactory
 import com.sorrowblue.comicviewer.domain.model.bookshelf.ShareContents
 import com.sorrowblue.comicviewer.domain.model.common.IoDispatcher
 import dev.zacsweers.metro.AppScope
@@ -19,7 +19,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 @AssistedInject
 internal class ShareFileClient(
     @Assisted bookshelf: ShareContents,
-    fileReaderFactoryMap: FileReaderFactoryMap,
+    fileReaderFactoryMap: FileReaderFactory.FactoryMap,
     @IoDispatcher dispatcher: CoroutineDispatcher,
 ) : BaseIosFileClient<ShareContents>(bookshelf, fileReaderFactoryMap, dispatcher) {
     @ContributesIntoMap(AppScope::class)

@@ -13,7 +13,7 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import com.sorrowblue.comicviewer.framework.common.PlatformContext
 import com.sorrowblue.comicviewer.framework.common.appGraph
-import com.sorrowblue.comicviewer.framework.navigation.AppContentDecoratorProviders
+import com.sorrowblue.comicviewer.framework.navigation.AppContentDecoratorProvider
 import com.sorrowblue.comicviewer.framework.navigation.NavEntryDecoratorProvider
 import com.sorrowblue.comicviewer.framework.navigation.NavKeyEntry
 import com.sorrowblue.comicviewer.framework.navigation.NavigationEntryProvider
@@ -77,7 +77,7 @@ expect interface AppGraph :
 }
 
 interface NavigationGraph {
-    val appContentDecoratorProviders: AppContentDecoratorProviders
+    val appContentDecoratorProviders: AppContentDecoratorProvider.Providers
     val navigationEntryProviders: Set<NavigationEntryProvider>
     val navEntryDecoratorProviders: Set<NavEntryDecoratorProvider>
     val navKeySubclassMap: Set<NavKeyEntry>

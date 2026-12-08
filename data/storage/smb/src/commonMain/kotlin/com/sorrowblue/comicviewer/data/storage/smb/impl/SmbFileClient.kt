@@ -7,7 +7,7 @@ package com.sorrowblue.comicviewer.data.storage.smb.impl
 import com.sorrowblue.comicviewer.data.storage.client.FileClient
 import com.sorrowblue.comicviewer.data.storage.client.FileClientException
 import com.sorrowblue.comicviewer.data.storage.client.FileClientKey
-import com.sorrowblue.comicviewer.data.storage.client.FileReaderFactoryMap
+import com.sorrowblue.comicviewer.data.storage.client.FileReaderFactory
 import com.sorrowblue.comicviewer.data.storage.client.SeekableInputStream
 import com.sorrowblue.comicviewer.domain.model.bookshelf.SmbServer
 import com.sorrowblue.comicviewer.domain.model.common.IoDispatcher
@@ -50,7 +50,7 @@ import logcat.logcat
 internal class SmbFileClient(
     @Assisted bookshelf: SmbServer,
     private val connectionPool: SmbConnectionPool,
-    fileReaderFactoryMap: FileReaderFactoryMap,
+    fileReaderFactoryMap: FileReaderFactory.FactoryMap,
     @IoDispatcher dispatcher: CoroutineDispatcher,
 ) : FileClient<SmbServer>(bookshelf, fileReaderFactoryMap, dispatcher.limitedParallelism(16)) {
 

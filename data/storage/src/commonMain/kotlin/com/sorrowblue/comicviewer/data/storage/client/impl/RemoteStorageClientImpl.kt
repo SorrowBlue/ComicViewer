@@ -5,7 +5,6 @@
 package com.sorrowblue.comicviewer.data.storage.client.impl
 
 import com.sorrowblue.comicviewer.data.storage.client.FileClient
-import com.sorrowblue.comicviewer.data.storage.client.FileClientFactory
 import com.sorrowblue.comicviewer.data.storage.client.getFileClient
 import com.sorrowblue.comicviewer.data.storage.client.toRemoteException
 import com.sorrowblue.comicviewer.domain.model.bookshelf.Bookshelf
@@ -30,7 +29,7 @@ import logcat.logcat
 internal class RemoteStorageClientImpl(
     @Assisted private val bookshelf: Bookshelf,
     @IoDispatcher private val dispatcher: CoroutineDispatcher,
-    fileClientFactory: FileClientFactory,
+    fileClientFactory: FileClient.FactoryMap,
     private val imageFolderFileReaderFactory: ImageFolderFileReader.Factory,
 ) : RemoteStorageClient {
 

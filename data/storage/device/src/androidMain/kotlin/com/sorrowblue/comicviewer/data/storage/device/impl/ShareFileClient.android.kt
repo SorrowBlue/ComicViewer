@@ -10,7 +10,7 @@ import androidx.documentfile.provider.DocumentFile
 import com.sorrowblue.comicviewer.data.storage.client.FileClient
 import com.sorrowblue.comicviewer.data.storage.client.FileClientException
 import com.sorrowblue.comicviewer.data.storage.client.FileClientKey
-import com.sorrowblue.comicviewer.data.storage.client.FileReaderFactoryMap
+import com.sorrowblue.comicviewer.data.storage.client.FileReaderFactory
 import com.sorrowblue.comicviewer.domain.model.bookshelf.ShareContents
 import com.sorrowblue.comicviewer.domain.model.common.IoDispatcher
 import com.sorrowblue.comicviewer.domain.model.file.BookFile
@@ -26,7 +26,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 internal class ShareFileClient(
     @Assisted bookshelf: ShareContents,
     context: Context,
-    fileReaderFactoryMap: FileReaderFactoryMap,
+    fileReaderFactoryMap: FileReaderFactory.FactoryMap,
     @IoDispatcher dispatcher: CoroutineDispatcher,
 ) : BaseAndroidFileClient<ShareContents>(bookshelf, context, fileReaderFactoryMap, dispatcher) {
     @ContributesIntoMap(AppScope::class)

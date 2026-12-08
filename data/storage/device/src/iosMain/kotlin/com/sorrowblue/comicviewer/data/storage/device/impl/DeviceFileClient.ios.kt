@@ -7,7 +7,7 @@ package com.sorrowblue.comicviewer.data.storage.device.impl
 import com.sorrowblue.comicviewer.data.storage.client.FileClient
 import com.sorrowblue.comicviewer.data.storage.client.FileClientException
 import com.sorrowblue.comicviewer.data.storage.client.FileClientKey
-import com.sorrowblue.comicviewer.data.storage.client.FileReaderFactoryMap
+import com.sorrowblue.comicviewer.data.storage.client.FileReaderFactory
 import com.sorrowblue.comicviewer.data.storage.client.SeekableInputStream
 import com.sorrowblue.comicviewer.domain.model.bookshelf.Bookshelf
 import com.sorrowblue.comicviewer.domain.model.bookshelf.DeviceStorage
@@ -48,7 +48,7 @@ import platform.Foundation.NSURLIsVolumeKey
 
 internal abstract class BaseIosFileClient<T : Bookshelf>(
     bookshelf: T,
-    fileReaderFactoryMap: FileReaderFactoryMap,
+    fileReaderFactoryMap: FileReaderFactory.FactoryMap,
     dispatcher: CoroutineDispatcher,
 ) : FileClient<T>(bookshelf, fileReaderFactoryMap, dispatcher) {
 
@@ -197,7 +197,7 @@ internal abstract class BaseIosFileClient<T : Bookshelf>(
 @AssistedInject
 internal class DeviceFileClient(
     @Assisted bookshelf: DeviceStorage,
-    fileReaderFactoryMap: FileReaderFactoryMap,
+    fileReaderFactoryMap: FileReaderFactory.FactoryMap,
     @IoDispatcher dispatcher: CoroutineDispatcher,
 ) : BaseIosFileClient<DeviceStorage>(bookshelf, fileReaderFactoryMap, dispatcher) {
     @ContributesIntoMap(AppScope::class)
