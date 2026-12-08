@@ -18,7 +18,6 @@ import com.sorrowblue.comicviewer.domain.model.bookshelf.BookshelfId
 import com.sorrowblue.comicviewer.domain.model.collection.Collection
 import com.sorrowblue.comicviewer.domain.model.collection.CollectionCriteria
 import com.sorrowblue.comicviewer.domain.model.collection.CollectionId
-import com.sorrowblue.comicviewer.domain.model.collection.CollectionType
 import com.sorrowblue.comicviewer.domain.model.common.IoDispatcher
 import com.sorrowblue.comicviewer.domain.repository.CollectionRepository
 import dev.zacsweers.metro.AppScope
@@ -50,23 +49,23 @@ internal class CollectionRepositoryImpl(
     ): Flow<PagingData<Pair<Collection, Boolean>>> = Pager(pagingConfig) {
         val criteria = collectionCriteria()
         when (criteria.type) {
-            CollectionType.Smart if criteria.recent -> dao.pagingSourceSmartRecent(
+            Smart if criteria.recent -> dao.pagingSourceSmartRecent(
                 bookshelfId,
                 path,
             )
 
-            CollectionType.Smart -> dao.pagingSourceSmart(bookshelfId, path)
+            Smart -> dao.pagingSourceSmart(bookshelfId, path)
 
-            CollectionType.Basic if criteria.recent -> dao.pagingSourceBasicRecent(
+            Basic if criteria.recent -> dao.pagingSourceBasicRecent(
                 bookshelfId,
                 path,
             )
 
-            CollectionType.Basic -> dao.pagingSourceBasic(bookshelfId, path)
+            Basic -> dao.pagingSourceBasic(bookshelfId, path)
 
-            CollectionType.All if criteria.recent -> dao.pagingSourceRecent(bookshelfId, path)
+            All if criteria.recent -> dao.pagingSourceRecent(bookshelfId, path)
 
-            CollectionType.All -> dao.pagingSource(bookshelfId, path)
+            All -> dao.pagingSource(bookshelfId, path)
         }
     }.flow.map { it.map(CollectionEntityCountExist::toModel) }
 

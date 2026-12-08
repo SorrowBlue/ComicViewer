@@ -22,8 +22,6 @@ import androidx.window.core.layout.WindowSizeClass
 import com.sorrowblue.comicviewer.domain.model.file.File
 import com.sorrowblue.comicviewer.domain.model.settings.folder.FileListDisplay
 import com.sorrowblue.comicviewer.domain.model.settings.folder.GridColumnSize
-import com.sorrowblue.comicviewer.domain.model.settings.folder.ImageFilterQuality
-import com.sorrowblue.comicviewer.domain.model.settings.folder.ImageScale
 import com.sorrowblue.comicviewer.framework.designsystem.theme.ComicTheme
 import com.sorrowblue.comicviewer.framework.ui.adaptive.currentNavigationSuiteType
 import com.sorrowblue.comicviewer.framework.ui.adaptive.isNavigationBar
@@ -48,16 +46,16 @@ fun <T : File> FileLazyVerticalGrid(
 ) {
     val contentScale = remember(uiState.imageScale) {
         when (uiState.imageScale) {
-            ImageScale.Crop -> ContentScale.Crop
-            ImageScale.Fit -> ContentScale.Fit
+            Crop -> ContentScale.Crop
+            Fit -> ContentScale.Fit
         }
     }
     val filterQuality = remember(uiState.imageFilterQuality) {
         when (uiState.imageFilterQuality) {
-            ImageFilterQuality.None -> FilterQuality.None
-            ImageFilterQuality.Low -> FilterQuality.Low
-            ImageFilterQuality.Medium -> FilterQuality.Medium
-            ImageFilterQuality.High -> FilterQuality.High
+            None -> FilterQuality.None
+            Low -> FilterQuality.Low
+            Medium -> FilterQuality.Medium
+            High -> FilterQuality.High
         }
     }
     LazyPagingColumn(
@@ -138,13 +136,13 @@ fun rememberLazyPagingColumnType(
             FileListDisplay.Grid if windowSizeClass.isWidthAtLeastBreakpoint(
                 WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND,
             ) -> when (gridColumnSize) {
-                GridColumnSize.Medium -> LazyPagingColumn.Grid(160)
-                GridColumnSize.Large -> LazyPagingColumn.Grid(200)
+                Medium -> LazyPagingColumn.Grid(160)
+                Large -> LazyPagingColumn.Grid(200)
             }
 
             FileListDisplay.Grid -> when (gridColumnSize) {
-                GridColumnSize.Medium -> LazyPagingColumn.FixedGrid(3)
-                GridColumnSize.Large -> LazyPagingColumn.FixedGrid(2)
+                Medium -> LazyPagingColumn.FixedGrid(3)
+                Large -> LazyPagingColumn.FixedGrid(2)
             }
         }
     }

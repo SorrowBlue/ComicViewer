@@ -6,7 +6,6 @@ package com.sorrowblue.comicviewer.domain.service.book
 
 import com.sorrowblue.comicviewer.domain.model.book.BookPage
 import com.sorrowblue.comicviewer.domain.model.book.PageAspectRatio
-import com.sorrowblue.comicviewer.domain.model.book.SplitPart
 import com.sorrowblue.comicviewer.domain.model.settings.BookSettings
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
@@ -46,19 +45,19 @@ internal class BookPageLayoutServiceImpl : BookPageLayoutService {
     ): List<BookPage> {
         if (totalPageCount <= 0) return []
 
-        val effectiveFormat = when (pageFormat) {
-            BookSettings.PageFormat.Auto if isCompactWindow -> BookSettings.PageFormat.Split
-            BookSettings.PageFormat.Auto -> BookSettings.PageFormat.Spread
+        val effectiveFormat: BookSettings.PageFormat = when (pageFormat) {
+            Auto if isCompactWindow -> Split
+            Auto -> Spread
             else -> pageFormat
         }
 
         return when (effectiveFormat) {
-            BookSettings.PageFormat.Default -> List(totalPageCount) { BookPage.Single(index = it) }
+            Default -> List(totalPageCount) { BookPage.Single(index = it) }
 
-            BookSettings.PageFormat.Split -> buildSplitPages(totalPageCount, aspectRatios)
+            Split -> buildSplitPages(totalPageCount, aspectRatios)
 
-            BookSettings.PageFormat.Spread,
-            BookSettings.PageFormat.Auto,
+            Spread,
+            Auto,
             -> buildSpreadPages(totalPageCount, aspectRatios)
         }
     }
@@ -71,11 +70,11 @@ internal class BookPageLayoutServiceImpl : BookPageLayoutService {
             when (aspectRatios[index]) {
                 null -> add(BookPage.Single(index = index, isPendingSplitCheck = true))
 
-                PageAspectRatio.Portrait -> add(BookPage.Single(index = index))
+                Portrait -> add(BookPage.Single(index = index))
 
-                PageAspectRatio.Landscape -> {
-                    add(BookPage.Split(index = index, part = SplitPart.Right))
-                    add(BookPage.Split(index = index, part = SplitPart.Left))
+                Landscape -> {
+                    add(BookPage.Split(index = index, part = Right))
+                    add(BookPage.Split(index = index, part = Left))
                 }
             }
         }
@@ -89,13 +88,13 @@ internal class BookPageLayoutServiceImpl : BookPageLayoutService {
         while (page < totalPageCount) {
             val r1 = aspectRatios[page]
             when {
-                page == 0 || r1 == PageAspectRatio.Landscape || page + 1 >= totalPageCount -> {
+                page == 0 || r1 == Landscape || page + 1 >= totalPageCount -> {
                     add(BookPage.Single(index = page))
                     page += 1
                 }
 
-                r1 == PageAspectRatio.Portrait &&
-                    aspectRatios[page + 1] == PageAspectRatio.Portrait -> {
+                r1 == Portrait &&
+                    aspectRatios[page + 1] == Portrait -> {
                     add(BookPage.Spread(index = page, nextIndex = page + 1))
                     page += 2
                 }
