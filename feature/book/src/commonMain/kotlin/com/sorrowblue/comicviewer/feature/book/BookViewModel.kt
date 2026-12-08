@@ -36,7 +36,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -84,8 +83,8 @@ internal class BookViewModel(
     private val aspectRatioCacheFlow = MutableStateFlow(AspectRatioCache())
     private val saveScope = CoroutineScope(SupervisorJob() + ioDispatcher)
 
-    private val _sessionUiState = MutableStateFlow(BookReaderSessionUiState())
-    val sessionUiState: StateFlow<BookReaderSessionUiState> = _sessionUiState.asStateFlow()
+    val sessionUiState: StateFlow<BookReaderSessionUiState>
+        field = MutableStateFlow(BookReaderSessionUiState())
 
     @Volatile
     private var latestPagerIndex: Int = 0
@@ -220,12 +219,12 @@ internal class BookViewModel(
 
     fun onPagerIndexChanged(pagerIndex: Int, persistHistory: Boolean = false) {
         latestPagerIndex = pagerIndex
-        val current = _sessionUiState.value
+        val current = sessionUiState.value
         if (!current.isInitialized || current.pages.isEmpty()) return
         val clamped = pagerIndex.coerceIn(0, current.pages.lastIndex)
         latestPagerIndex = clamped
         if (current.savedPagerIndex != clamped) {
-            _sessionUiState.value = current.copy(savedPagerIndex = clamped)
+            sessionUiState.value = current.copy(savedPagerIndex = clamped)
         }
         if (persistHistory) {
             persistLastReadPage(current.pages, clamped)
@@ -234,7 +233,7 @@ internal class BookViewModel(
 
     fun saveCurrentLastReadPage() {
         if (isExternalBook) return
-        val state = _sessionUiState.value
+        val state = sessionUiState.value
         if (!state.isInitialized || state.pages.isEmpty()) return
         val clamped = latestPagerIndex.coerceIn(0, state.pages.lastIndex)
         persistLastReadPage(state.pages, clamped)
@@ -245,7 +244,7 @@ internal class BookViewModel(
         config: LayoutConfig,
         configChanged: Boolean,
     ) {
-        val current = _sessionUiState.value
+        val current = sessionUiState.value
         if (!configChanged &&
             current.isInitialized &&
             current.pages == resolvedList
@@ -260,7 +259,7 @@ internal class BookViewModel(
         }
 
         if (resolvedList.isEmpty()) {
-            _sessionUiState.value = current.copy(
+            sessionUiState.value = current.copy(
                 pages = emptyList(),
                 configVersion = nextConfigVersion,
             )
@@ -275,7 +274,7 @@ internal class BookViewModel(
                 totalPageCount = book.totalPageCount,
             )
             latestPagerIndex = initialIndex
-            _sessionUiState.value = BookReaderSessionUiState(
+            sessionUiState.value = BookReaderSessionUiState(
                 pages = resolvedList,
                 savedPagerIndex = initialIndex,
                 isInitialized = true,
@@ -292,7 +291,7 @@ internal class BookViewModel(
                 totalPageCount = book.totalPageCount,
             )
             latestPagerIndex = updatedIndex
-            _sessionUiState.value = current.copy(
+            sessionUiState.value = current.copy(
                 pages = resolvedList,
                 savedPagerIndex = updatedIndex,
                 configVersion = nextConfigVersion,
@@ -304,7 +303,7 @@ internal class BookViewModel(
         if (isExternalBook || pages.isEmpty()) return
         val clamped = pagerIndex.coerceIn(0, pages.lastIndex)
         val lastReadPage = pages[clamped].toLastReadPage(book.totalPageCount)
-        val _ = saveScope.launch {
+        saveScope.launch {
             updateLastReadPageUseCase(
                 UpdateLastReadPageUseCase.Request(
                     bookshelfId = book.bookshelfId,
