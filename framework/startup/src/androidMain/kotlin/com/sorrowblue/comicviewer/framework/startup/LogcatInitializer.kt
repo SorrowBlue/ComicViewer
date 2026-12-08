@@ -22,5 +22,5 @@ class LogcatInitializer : Initializer<LogcatLogger.Companion> {
         return LogcatLogger.Companion
     }
 
-    override fun dependencies() = emptyList<Class<Initializer<*>>>()
+    override fun dependencies(): List<Class<out Initializer<*>>> = []
 }

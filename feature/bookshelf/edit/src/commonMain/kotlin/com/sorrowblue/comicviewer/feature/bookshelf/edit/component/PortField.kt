@@ -43,7 +43,7 @@ internal fun PortField(
             minimum(PortMin) { rangeErrorMessage }
             maximum(PortMax) { rangeErrorMessage }
         },
-        dependsOn = setOf(HostField),
+        dependsOn = [HostField],
         enabled = enabled,
     ) { field ->
         OutlinedTextField(

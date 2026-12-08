@@ -63,7 +63,7 @@ internal fun BasicCollectionAddScreen(
     lazyListState: LazyListState = rememberLazyListState(),
     sheetState: SheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
-        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        enabledValues = [SheetValue.Hidden, SheetValue.Expanded],
     ),
 ) {
     ModalBottomSheet(
@@ -131,7 +131,7 @@ private fun BasicCollectionAddScreenPreview() {
             onCollectionCreateClick = {},
             sheetState = rememberBottomSheetState(
                 initialValue = SheetValue.Expanded,
-                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+                enabledValues = [SheetValue.Hidden, SheetValue.Expanded],
             ),
         )
     }

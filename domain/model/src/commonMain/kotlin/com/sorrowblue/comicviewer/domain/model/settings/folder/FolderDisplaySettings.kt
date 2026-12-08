@@ -37,7 +37,7 @@ data class FolderDisplaySettings(
         2,
     ) val gridColumnSize: GridColumnSize = FolderDisplaySettingsDefaults.gridColumnSize,
     @ProtoNumber(3) val sortType: SortType = FolderDisplaySettingsDefaults.sortType,
-    @ProtoNumber(4) val folderScopeOnlyList: List<FolderScopeOnly> = emptyList(),
+    @ProtoNumber(4) val folderScopeOnlyList: List<FolderScopeOnly> = [],
     @ProtoNumber(5) val showHiddenFiles: Boolean = FolderDisplaySettingsDefaults.DisplayHiddenFile,
     @ProtoNumber(
         6,

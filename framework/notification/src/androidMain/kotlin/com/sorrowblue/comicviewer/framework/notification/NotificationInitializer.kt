@@ -33,5 +33,5 @@ internal class NotificationInitializer : Initializer<Unit> {
         logcat(LogPriority.INFO) { "Initialized notification." }
     }
 
-    override fun dependencies() = listOf(LogcatInitializer::class.java)
+    override fun dependencies(): List<Class<out Initializer<*>>> = [LogcatInitializer::class.java]
 }

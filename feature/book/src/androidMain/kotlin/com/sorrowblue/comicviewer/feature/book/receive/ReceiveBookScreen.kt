@@ -83,7 +83,7 @@ private fun ReceiveBookScreenPreview() = PreviewTheme {
             alwaysOpenFromFirstPage = false,
         ),
         pagerState = rememberPagerState { 0 },
-        pages = emptyList(),
+        pages = [],
         onBackClick = {},
         onNextBookClick = {},
         onContainerClick = {},

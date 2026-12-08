@@ -44,7 +44,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 internal data class BookReaderSessionUiState(
-    val pages: List<PageItem> = emptyList(),
+    val pages: List<PageItem> = [],
     val savedPagerIndex: Int = 0,
     val isInitialized: Boolean = false,
     val configVersion: Int = 0,
@@ -260,7 +260,7 @@ internal class BookViewModel(
 
         if (resolvedList.isEmpty()) {
             sessionUiState.value = current.copy(
-                pages = emptyList(),
+                pages = [],
                 configVersion = nextConfigVersion,
             )
         } else if (!current.isInitialized) {

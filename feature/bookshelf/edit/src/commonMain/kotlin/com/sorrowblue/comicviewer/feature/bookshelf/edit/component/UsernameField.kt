@@ -40,7 +40,7 @@ internal fun UsernameField(
         validator = FieldValidator {
             notBlank { notBlankMessage }
         },
-        dependsOn = setOf(AuthField),
+        dependsOn = [AuthField],
         enabled = enabled,
     ) { field ->
         OutlinedTextField(

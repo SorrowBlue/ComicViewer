@@ -33,7 +33,7 @@ internal fun DomainField(
         name = DomainField,
         selector = { it.domain },
         updater = { copy(domain = it) },
-        dependsOn = setOf(AuthField),
+        dependsOn = [AuthField],
         enabled = enabled,
     ) { field ->
         OutlinedTextField(

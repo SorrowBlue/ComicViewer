@@ -21,5 +21,5 @@ class LogcatInitializer : Initializer<LogcatLogger.Companion> {
         logcat(LogPriority.INFO) { "Initialized logcat." }
     }
 
-    override fun dependencies(): List<KClass<out Initializer<*>>> = emptyList()
+    override fun dependencies(): List<KClass<out Initializer<*>>> = []
 }

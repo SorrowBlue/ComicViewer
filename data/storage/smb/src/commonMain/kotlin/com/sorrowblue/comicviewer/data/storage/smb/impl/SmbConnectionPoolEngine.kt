@@ -73,8 +73,8 @@ internal class SmbConnectionPoolEngine<C : Any, S : Any>(
     )
 
     private data class CloseBatch<C : Any, S : Any>(
-        val shares: List<S> = emptyList(),
-        val clients: List<C> = emptyList(),
+        val shares: List<S> = [],
+        val clients: List<C> = [],
     ) {
         val isEmpty: Boolean get() = shares.isEmpty() && clients.isEmpty()
     }
@@ -93,7 +93,7 @@ internal class SmbConnectionPoolEngine<C : Any, S : Any>(
         return try {
             storeOrReuseClient(key, created)
         } catch (e: CancellationException) {
-            closeInNonCancellable(CloseBatch(clients = listOf(created)))
+            closeInNonCancellable(CloseBatch(clients = [created]))
             throw e
         }
     }
@@ -243,7 +243,7 @@ internal class SmbConnectionPoolEngine<C : Any, S : Any>(
             val raced = entries[key]
             if (raced != null && !ops.isClientClosed(raced.client)) {
                 raced.markActive()
-                batchToClose = CloseBatch(clients = listOf(created))
+                batchToClose = CloseBatch(clients = [created])
                 ClientHandle(
                     client = raced.client,
                     reused = true,
@@ -294,7 +294,7 @@ internal class SmbConnectionPoolEngine<C : Any, S : Any>(
                 }
             }
         }
-        staleShare?.let { closeInNonCancellable(CloseBatch(shares = listOf(it))) }
+        staleShare?.let { closeInNonCancellable(CloseBatch(shares = [it])) }
         return handle
     }
 
@@ -310,7 +310,7 @@ internal class SmbConnectionPoolEngine<C : Any, S : Any>(
         return try {
             storeOrReuseShare(key, shareName, clientHandle, openedShare)
         } catch (e: CancellationException) {
-            closeInNonCancellable(CloseBatch(shares = listOf(openedShare)))
+            closeInNonCancellable(CloseBatch(shares = [openedShare]))
             throw e
         }
     }
@@ -343,7 +343,7 @@ internal class SmbConnectionPoolEngine<C : Any, S : Any>(
                 }
             }
         }
-        staleShare?.let { closeInNonCancellable(CloseBatch(shares = listOf(it))) }
+        staleShare?.let { closeInNonCancellable(CloseBatch(shares = [it])) }
         return liveHandle
     }
 
@@ -354,7 +354,7 @@ internal class SmbConnectionPoolEngine<C : Any, S : Any>(
         openedShare: S,
     ): ShareHandle<C, S> {
         val shareKey = shareName.lowercase()
-        var sharesToClose = emptyList<S>()
+        var sharesToClose: List<S> = []
         var invalidated = false
         val handle = mutex.withLock {
             val entry = entries[key]
@@ -363,12 +363,12 @@ internal class SmbConnectionPoolEngine<C : Any, S : Any>(
                 )
             ) {
                 invalidated = true
-                sharesToClose = listOf(openedShare)
+                sharesToClose = [openedShare]
                 null
             } else {
                 val concurrent = entry.shares[shareKey]
                 if (concurrent != null && !ops.isShareClosed(concurrent)) {
-                    sharesToClose = listOf(openedShare)
+                    sharesToClose = [openedShare]
                     buildShareHandle(
                         key = key,
                         entry = entry,
@@ -379,7 +379,7 @@ internal class SmbConnectionPoolEngine<C : Any, S : Any>(
                 } else {
                     val previous = entry.shares.remove(shareKey)
                     if (previous != null) {
-                        sharesToClose = listOf(previous)
+                        sharesToClose = [previous]
                     }
                     entry.shares[shareKey] = openedShare
                     buildShareHandle(
@@ -484,7 +484,7 @@ internal class SmbConnectionPoolEngine<C : Any, S : Any>(
     private fun PoolEntry<C, S>.drainToBatch(): CloseBatch<C, S> {
         val shareList = shares.values.toList()
         shares.clear()
-        return CloseBatch(shares = shareList, clients = listOf(client))
+        return CloseBatch(shares = shareList, clients = [client])
     }
 
     private suspend fun closeInNonCancellable(batch: CloseBatch<C, S>) {

@@ -19,7 +19,7 @@ interface ImageCacheRepository {
      * Deletes cached thumbnail files corresponding to the given [list] of cache keys,
      * or all thumbnails if [list] is empty.
      */
-    suspend fun deleteThumbnails(list: List<String> = emptyList())
+    suspend fun deleteThumbnails(list: List<String> = [])
 
     /**
      * Clears all cached images across all bookshelves and temporary caches.

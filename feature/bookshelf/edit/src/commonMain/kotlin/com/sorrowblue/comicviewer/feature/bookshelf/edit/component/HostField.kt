@@ -40,7 +40,7 @@ internal fun HostField(
         validator = FieldValidator {
             notBlank { notBlankMessage }
         },
-        dependsOn = setOf(PortField),
+        dependsOn = [PortField],
         enabled = enabled,
     ) { field ->
         OutlinedTextField(

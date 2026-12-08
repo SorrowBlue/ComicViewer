@@ -80,7 +80,7 @@ class NavigationState(
      */
     @Composable
     fun toDecoratedEntries(
-        entryDecorators: List<NavEntryDecorator<NavKey>> = emptyList(),
+        entryDecorators: List<NavEntryDecorator<NavKey>> = [],
         entryProvider: (NavKey) -> NavEntry<NavKey>,
     ): List<NavEntry<NavKey>> {
         // For each back stack, create a `SaveableStateHolder` decorator and use it to decorate
@@ -110,8 +110,8 @@ class NavigationState(
      * @return the current top level routes that are in use.
      */
     private fun getTopLevelRoutesInUse(): List<NavKey> = if (topLevelRoute == startRoute) {
-        listOf(startRoute)
+        [startRoute]
     } else {
-        listOf(startRoute, topLevelRoute)
+        [startRoute, topLevelRoute]
     }
 }

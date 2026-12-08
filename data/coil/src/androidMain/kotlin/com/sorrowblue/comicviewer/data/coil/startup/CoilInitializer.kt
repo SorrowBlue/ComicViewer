@@ -29,8 +29,7 @@ internal class CoilInitializer :
         bitmapConfig(Bitmap.Config.ARGB_8888)
     }
 
-    override fun dependencies(): List<Class<out Initializer<*>>> =
-        listOf(LogcatInitializer::class.java)
+    override fun dependencies(): List<Class<out Initializer<*>>> = [LogcatInitializer::class.java]
 }
 
 @ContributesTo(AppScope::class)

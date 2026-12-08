@@ -92,10 +92,10 @@ private fun BookshelfInfoScreenPreview(
     ) bookshelfFolder: BookshelfFolder,
 ) {
     val scaffoldNavigator = rememberSupportingPaneScaffoldNavigator(
-        initialDestinationHistory = listOf(
+        initialDestinationHistory = [
             ThreePaneScaffoldDestinationItem(SupportingPaneScaffoldRole.Main),
             ThreePaneScaffoldDestinationItem(SupportingPaneScaffoldRole.Extra, ""),
-        ),
+        ],
     )
     PreviewTheme(showDeviceUi = true) {
         SupportingPaneScaffold(

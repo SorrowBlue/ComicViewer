@@ -206,7 +206,11 @@ internal class RegisteredField<T : Any, V>(
         get() {
             val manual = formState.manualErrors[name]
             val shouldValidate = isEnabled && (isEdited || isBlurred || formState.isSubmitAttempted)
-            val messages = if (shouldValidate) validator?.invoke(value).orEmpty() else emptyList()
+            val messages: List<String> = if (shouldValidate) {
+                validator?.invoke(value).orEmpty()
+            } else {
+                []
+            }
             return when {
                 manual != null && manual.messages.isNotEmpty() -> manual
                 messages.isNotEmpty() -> FieldError(messages)

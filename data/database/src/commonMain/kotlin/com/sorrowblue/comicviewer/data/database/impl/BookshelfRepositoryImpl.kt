@@ -58,10 +58,10 @@ internal class BookshelfRepositoryImpl(
                     fileDao.findRootFile(bookshelf.id.value)
                 }
                 val isRootPathChanged = currentRoot != null && currentRoot.path != rootFolder.path
-                val removedCacheKeys = if (isRootPathChanged) {
+                val removedCacheKeys: List<String> = if (isRootPathChanged) {
                     fileDao.cacheKeyList(bookshelf.id.value).filter(String::isNotEmpty)
                 } else {
-                    emptyList()
+                    []
                 }
                 val savedBookshelf = persistBookshelfEntity(entity, bookshelf.id)
                     ?: return@immediateTransaction null

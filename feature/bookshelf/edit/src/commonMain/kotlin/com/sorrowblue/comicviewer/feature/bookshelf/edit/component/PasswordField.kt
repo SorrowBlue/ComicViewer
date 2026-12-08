@@ -49,7 +49,7 @@ internal fun PasswordField(
         validator = FieldValidator {
             notBlank { notBlankMessage }
         },
-        dependsOn = setOf(AuthField),
+        dependsOn = [AuthField],
         enabled = enabled,
     ) { field ->
         OutlinedSecureTextField(

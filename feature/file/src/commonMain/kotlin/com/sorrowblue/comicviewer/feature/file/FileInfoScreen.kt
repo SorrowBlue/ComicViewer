@@ -146,10 +146,10 @@ private fun FileInfoScreenPreview(
     @PreviewParameter(FileParameter::class) data: Pair<File, Flow<PagingData<BookThumbnail>>?>,
 ) {
     val scaffoldNavigator = rememberSupportingPaneScaffoldNavigator(
-        initialDestinationHistory = listOf(
+        initialDestinationHistory = [
             ThreePaneScaffoldDestinationItem(SupportingPaneScaffoldRole.Main),
             ThreePaneScaffoldDestinationItem(SupportingPaneScaffoldRole.Extra, ""),
-        ),
+        ],
     )
     PreviewTheme {
         SupportingPaneScaffold(

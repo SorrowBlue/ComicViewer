@@ -81,12 +81,12 @@ private fun LicenseScreenPreview() = PreviewTheme {
                         name = "Library $it",
                         description = "Description $it",
                         website = "https://example.com/$it",
-                        developers = listOf(
+                        developers = [
                             Developer(
                                 name = "Developer $it",
                                 organisationUrl = "https://example.com/developer/$it",
                             ),
-                        ),
+                        ],
                         organization = Organization(
                             name = "Organization $it",
                             url = "https://example.com/organization/$it",
@@ -98,7 +98,7 @@ private fun LicenseScreenPreview() = PreviewTheme {
                         ),
                     )
                 },
-                licenses = emptySet(),
+                licenses = [],
             ),
         ),
         onBackClick = {},

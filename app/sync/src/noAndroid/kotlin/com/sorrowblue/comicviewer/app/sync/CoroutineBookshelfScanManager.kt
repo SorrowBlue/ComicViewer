@@ -29,8 +29,8 @@ internal class CoroutineBookshelfScanManager(
     ),
 ) : BookshelfScanManager {
 
-    private val scanningFiles = MutableStateFlow<Set<BookshelfId>>(emptySet())
-    private val scanningThumbnails = MutableStateFlow<Set<BookshelfId>>(emptySet())
+    private val scanningFiles = MutableStateFlow<Set<BookshelfId>>([])
+    private val scanningThumbnails = MutableStateFlow<Set<BookshelfId>>([])
 
     override fun isScanningFile(bookshelfId: BookshelfId): Flow<Boolean> =
         scanningFiles.map { bookshelfId in it }

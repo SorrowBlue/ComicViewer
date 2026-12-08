@@ -19,5 +19,5 @@ internal class CoilInitializer :
         initialize()
     }
 
-    override fun dependencies(): List<KClass<out Initializer<*>>> = listOf(LogcatInitializer::class)
+    override fun dependencies(): List<KClass<out Initializer<*>>> = [LogcatInitializer::class]
 }

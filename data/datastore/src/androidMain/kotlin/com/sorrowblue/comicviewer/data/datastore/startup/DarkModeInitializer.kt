@@ -38,10 +38,10 @@ class DarkModeInitializer : Initializer<Unit> {
         logcat(LogPriority.INFO) { "Initialized nightMode. $darkMode." }
     }
 
-    override fun dependencies() = listOf(
+    override fun dependencies(): List<Class<out Initializer<*>>> = [
         LogcatInitializer::class.java,
         FileKitInitializer::class.java,
-    )
+    ]
 }
 
 @ContributesTo(AppScope::class)
