@@ -65,11 +65,11 @@ val fake = object : AppLocaleIso() {
     private var _current: Locale? = null
     override val current: Locale?
         @Composable get() = _current
-    override val locales: List<Locale> = listOf(
+    override val locales: List<Locale> = [
         Locale("en"),
         Locale("ja"),
         Locale("fr"),
-    )
+    ]
 
     override fun set(locale: Locale?) {
         _current = locale

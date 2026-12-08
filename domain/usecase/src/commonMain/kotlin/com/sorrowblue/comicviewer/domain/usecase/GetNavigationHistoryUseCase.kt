@@ -81,13 +81,13 @@ internal class GetNavigationHistoryUseCaseImpl(
         var parent: String? = path
         while (!parent.isNullOrEmpty()) {
             if (!visited.add(parent)) {
-                return emptyList()
+                return []
             }
             getFolder(bookshelf, parent)?.let {
                 list.addFirst(it)
                 parent = it.parent
             } ?: kotlin.run {
-                return emptyList()
+                return []
             }
         }
         return list.toList()

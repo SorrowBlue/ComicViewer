@@ -17,11 +17,11 @@ typealias FieldName = String
  * @property messages The list of validation error messages.
  */
 @Immutable
-data class FieldError(val messages: List<String> = emptyList()) {
+data class FieldError(val messages: List<String> = []) {
     /**
      * Creates a [FieldError] with a single error [message].
      */
-    constructor(message: String) : this(listOf(message))
+    constructor(message: String) : this([message])
 
     companion object {
         /**

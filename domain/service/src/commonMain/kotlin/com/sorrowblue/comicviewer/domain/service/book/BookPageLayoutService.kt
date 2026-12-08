@@ -44,7 +44,7 @@ internal class BookPageLayoutServiceImpl : BookPageLayoutService {
         isCompactWindow: Boolean,
         aspectRatios: Map<Int, PageAspectRatio>,
     ): List<BookPage> {
-        if (totalPageCount <= 0) return emptyList()
+        if (totalPageCount <= 0) return []
 
         val effectiveFormat = when (pageFormat) {
             BookSettings.PageFormat.Auto if isCompactWindow -> BookSettings.PageFormat.Split

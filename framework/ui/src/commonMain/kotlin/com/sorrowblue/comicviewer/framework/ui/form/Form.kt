@@ -94,7 +94,7 @@ fun <T : Any, V> Form<T>.rememberField(
     selector: (T) -> V,
     updater: T.(V) -> T,
     validator: ((V) -> List<String>)? = null,
-    dependsOn: Set<FieldName> = emptySet(),
+    dependsOn: Set<FieldName> = [],
     enabled: Boolean = true,
 ): FormField<V> = rememberRegisteredField(
     name = name,
@@ -164,7 +164,7 @@ fun <T : Any, V> Form<T>.Field(
     selector: (T) -> V,
     updater: T.(V) -> T,
     validator: ((V) -> List<String>)? = null,
-    dependsOn: Set<FieldName> = emptySet(),
+    dependsOn: Set<FieldName> = [],
     enabled: Boolean = true,
     content: @Composable (FormField<V>) -> Unit,
 ) {
@@ -197,7 +197,7 @@ fun <T : Any> Form<T>.TextField(
     selector: (T) -> String,
     updater: T.(String) -> T,
     validator: ((String) -> List<String>)? = null,
-    dependsOn: Set<FieldName> = emptySet(),
+    dependsOn: Set<FieldName> = [],
     enabled: Boolean = true,
     content: @Composable (TextFormField<String>) -> Unit,
 ) {
@@ -239,7 +239,7 @@ fun <T : Any> Form<T>.IntTextField(
     selector: (T) -> Int,
     updater: T.(Int) -> T,
     validator: ((Int) -> List<String>)? = null,
-    dependsOn: Set<FieldName> = emptySet(),
+    dependsOn: Set<FieldName> = [],
     enabled: Boolean = true,
     invalidValue: Int = -1,
     content: @Composable (TextFormField<Int>) -> Unit,
