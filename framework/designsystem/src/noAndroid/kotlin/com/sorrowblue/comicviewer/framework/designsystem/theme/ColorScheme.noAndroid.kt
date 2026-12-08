@@ -16,12 +16,12 @@ val LocalDarkMode = staticCompositionLocalOf { DarkMode.DEVICE }
 @Composable
 internal actual fun colorScheme(darkTheme: Boolean, dynamicColor: Boolean): ColorScheme =
     when (LocalDarkMode.current) {
-        DarkMode.DEVICE -> when {
+        DEVICE -> when {
             darkTheme -> darkScheme
             else -> lightScheme
         }
 
-        DarkMode.DARK -> darkScheme
+        DARK -> darkScheme
 
-        DarkMode.LIGHT -> lightScheme
+        LIGHT -> lightScheme
     }

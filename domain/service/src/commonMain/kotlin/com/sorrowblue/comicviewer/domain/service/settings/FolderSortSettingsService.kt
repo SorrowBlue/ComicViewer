@@ -84,7 +84,7 @@ internal class FolderSortSettingsServiceImpl : FolderSortSettingsService {
         val previousSortType = settings.currentSortType(bookshelfId, path)
         val currentScope = settings.currentSortScope(bookshelfId, path)
         val newSettings = when (currentScope) {
-            FolderSortScope.Global -> {
+            Global -> {
                 val updatedList = settings.folderScopeOnlyList.map {
                     if (it.useGlobal) {
                         it.copy(sortType = sortType)
@@ -98,7 +98,7 @@ internal class FolderSortSettingsServiceImpl : FolderSortSettingsService {
                 )
             }
 
-            FolderSortScope.FolderOnly -> {
+            FolderOnly -> {
                 val updatedList = upsertScopeEntry(
                     list = settings.folderScopeOnlyList,
                     entry = FolderScopeOnly(
@@ -112,7 +112,7 @@ internal class FolderSortSettingsServiceImpl : FolderSortSettingsService {
                 settings.copy(folderScopeOnlyList = updatedList)
             }
 
-            FolderSortScope.Subfolders -> {
+            Subfolders -> {
                 val existingSelf = settings.folderScopeOnlyList.find {
                     it.bookshelfId == bookshelfId && isSameFolderPath(
                         it.path,
@@ -158,7 +158,7 @@ internal class FolderSortSettingsServiceImpl : FolderSortSettingsService {
     ): FolderSortSettingsService.UpdateResult {
         val previousSortType = settings.currentSortType(bookshelfId, path)
         val newList = when (scope) {
-            FolderSortScope.Global -> {
+            Global -> {
                 val hasSubfoldersAncestor = settings.folderScopeOnlyList.any {
                     it.bookshelfId == bookshelfId &&
                         !it.useGlobal &&
@@ -184,7 +184,7 @@ internal class FolderSortSettingsServiceImpl : FolderSortSettingsService {
                 cleanupOrphanUseGlobalEntries(updated, bookshelfId)
             }
 
-            FolderSortScope.FolderOnly -> {
+            FolderOnly -> {
                 val updated = upsertScopeEntry(
                     list = settings.folderScopeOnlyList,
                     entry = FolderScopeOnly(
@@ -198,7 +198,7 @@ internal class FolderSortSettingsServiceImpl : FolderSortSettingsService {
                 cleanupOrphanUseGlobalEntries(updated, bookshelfId)
             }
 
-            FolderSortScope.Subfolders -> {
+            Subfolders -> {
                 val withoutDescendants = settings.folderScopeOnlyList.filterNot {
                     it.bookshelfId == bookshelfId &&
                         isSubfolderPath(parent = path, child = it.path)

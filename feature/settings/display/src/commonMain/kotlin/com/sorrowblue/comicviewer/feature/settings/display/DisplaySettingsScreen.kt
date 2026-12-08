@@ -75,9 +75,9 @@ internal fun DisplaySettingsScreen(
 internal val DarkMode.label
     @Composable
     get() = when (this) {
-        DarkMode.DEVICE -> Res.string.settings_display_label_theme_system
-        DarkMode.DARK -> Res.string.settings_display_label_theme_dark
-        DarkMode.LIGHT -> Res.string.settings_display_label_theme_light
+        DEVICE -> Res.string.settings_display_label_theme_system
+        DARK -> Res.string.settings_display_label_theme_dark
+        LIGHT -> Res.string.settings_display_label_theme_light
     }.let {
         stringResource(it)
     }

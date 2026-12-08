@@ -25,8 +25,8 @@ internal actual fun resizeImage(
 }
 
 private fun ImageFormat.toCompressFormat() = when (this) {
-    ImageFormat.WEBP -> Bitmap.CompressFormat.WEBP_LOSSY
-    ImageFormat.JPEG -> Bitmap.CompressFormat.JPEG
-    ImageFormat.PNG -> Bitmap.CompressFormat.PNG
-    ImageFormat.ORIGINAL -> Bitmap.CompressFormat.WEBP_LOSSY
+    WEBP -> Bitmap.CompressFormat.WEBP_LOSSY
+    JPEG -> Bitmap.CompressFormat.JPEG
+    PNG -> Bitmap.CompressFormat.PNG
+    ORIGINAL -> Bitmap.CompressFormat.WEBP_LOSSY
 }

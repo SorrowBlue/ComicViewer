@@ -236,12 +236,12 @@ private class BookScreenStateImpl(
     }
 
     private fun mapPageScale(pageScale: BookSettings.PageScale): PageScale = when (pageScale) {
-        BookSettings.PageScale.Fit -> PageScale.Fit
-        BookSettings.PageScale.FillWidth -> PageScale.FillWidth
-        BookSettings.PageScale.FillHeight -> PageScale.FillHeight
-        BookSettings.PageScale.Inside -> PageScale.Inside
-        BookSettings.PageScale.None -> PageScale.None
-        BookSettings.PageScale.FillBounds -> PageScale.FillBounds
+        Fit -> PageScale.Fit
+        FillWidth -> PageScale.FillWidth
+        FillHeight -> PageScale.FillHeight
+        Inside -> PageScale.Inside
+        None -> PageScale.None
+        FillBounds -> PageScale.FillBounds
     }
 
     override fun toggleTooltip() {

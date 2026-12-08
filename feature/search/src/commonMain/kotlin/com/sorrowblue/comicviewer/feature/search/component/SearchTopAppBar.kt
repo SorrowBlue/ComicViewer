@@ -170,10 +170,10 @@ internal fun SearchTopAppBar(
 
 private val SearchCondition.Period.displayText
     get() = when (this) {
-        SearchCondition.Period.None -> Res.string.search_label_none
-        SearchCondition.Period.Hour24 -> Res.string.search_label_hour24
-        SearchCondition.Period.Week1 -> Res.string.search_label_week1
-        SearchCondition.Period.Month1 -> Res.string.search_label_month1
+        None -> Res.string.search_label_none
+        Hour24 -> Res.string.search_label_hour24
+        Week1 -> Res.string.search_label_week1
+        Month1 -> Res.string.search_label_month1
     }
 
 private val SearchCondition.Range.displayText

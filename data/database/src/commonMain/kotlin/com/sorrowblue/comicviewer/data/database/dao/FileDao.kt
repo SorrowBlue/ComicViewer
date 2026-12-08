@@ -416,17 +416,17 @@ private fun MutableList<String>.addSearchConditionClauses(
     }
 
     when (searchCondition.period) {
-        SearchCondition.Period.None -> Unit
+        None -> Unit
 
-        SearchCondition.Period.Hour24 -> add(
+        Hour24 -> add(
             "last_modified > strftime('%s000', datetime('now', '-24 hours'))",
         )
 
-        SearchCondition.Period.Week1 -> add(
+        Week1 -> add(
             "last_modified > strftime('%s000', datetime('now', '-7 days'))",
         )
 
-        SearchCondition.Period.Month1 -> add(
+        Month1 -> add(
             "last_modified > strftime('%s000', datetime('now', '-1 months'))",
         )
     }

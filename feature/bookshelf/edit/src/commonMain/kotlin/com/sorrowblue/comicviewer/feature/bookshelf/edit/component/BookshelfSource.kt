@@ -46,8 +46,8 @@ internal fun BookshelfSource(
         ) {
             Image(
                 imageVector = when (type) {
-                    BookshelfType.DEVICE -> ComicIcons.UndrawBookshelves
-                    BookshelfType.SMB -> ComicIcons.UndrawServer
+                    DEVICE -> ComicIcons.UndrawBookshelves
+                    SMB -> ComicIcons.UndrawServer
                 },
                 contentDescription = null,
                 modifier = Modifier.size(100.dp),
@@ -61,8 +61,8 @@ internal fun BookshelfSource(
                 Text(
                     text = stringResource(
                         when (type) {
-                            BookshelfType.DEVICE -> Res.string.bookshelf_edit_selection_label_device
-                            BookshelfType.SMB -> Res.string.bookshelf_edit_selection_label_smb
+                            DEVICE -> Res.string.bookshelf_edit_selection_label_device
+                            SMB -> Res.string.bookshelf_edit_selection_label_smb
                         },
                     ),
                     style = ComicTheme.typography.bodyLarge,
@@ -70,8 +70,8 @@ internal fun BookshelfSource(
                 Text(
                     text = stringResource(
                         when (type) {
-                            BookshelfType.DEVICE -> Res.string.bookshelf_edit_selection_label_device_detail
-                            BookshelfType.SMB -> Res.string.bookshelf_edit_selection_label_smb_detail
+                            DEVICE -> Res.string.bookshelf_edit_selection_label_device_detail
+                            SMB -> Res.string.bookshelf_edit_selection_label_smb_detail
                         },
                     ),
                     style = ComicTheme.typography.bodyMedium,

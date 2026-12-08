@@ -69,10 +69,10 @@ internal fun ThumbnailFormatScreen(
 internal val ImageFormat.displayName
     @Composable
     get() = when (this) {
-        ImageFormat.WEBP -> Res.string.settings_folder_thumbnail_format_label_webp
-        ImageFormat.JPEG -> Res.string.settings_folder_thumbnail_format_label_jpeg
-        ImageFormat.PNG -> Res.string.settings_folder_thumbnail_format_label_png
-        ImageFormat.ORIGINAL -> Res.string.settings_folder_thumbnail_format_label_original
+        WEBP -> Res.string.settings_folder_thumbnail_format_label_webp
+        JPEG -> Res.string.settings_folder_thumbnail_format_label_jpeg
+        PNG -> Res.string.settings_folder_thumbnail_format_label_png
+        ORIGINAL -> Res.string.settings_folder_thumbnail_format_label_original
     }.let {
         stringResource(it)
     }
@@ -80,10 +80,10 @@ internal val ImageFormat.displayName
 private val ImageFormat.explanatoryText
     @Composable
     get() = when (this) {
-        ImageFormat.WEBP -> Res.string.settings_folder_thumbnail_format_summary_webp
-        ImageFormat.JPEG -> Res.string.settings_folder_thumbnail_format_summary_jpeg
-        ImageFormat.PNG -> Res.string.settings_folder_thumbnail_format_summary_png
-        ImageFormat.ORIGINAL -> Res.string.settings_folder_thumbnail_format_summary_original
+        WEBP -> Res.string.settings_folder_thumbnail_format_summary_webp
+        JPEG -> Res.string.settings_folder_thumbnail_format_summary_jpeg
+        PNG -> Res.string.settings_folder_thumbnail_format_summary_png
+        ORIGINAL -> Res.string.settings_folder_thumbnail_format_summary_original
     }.let {
         stringResource(it)
     }

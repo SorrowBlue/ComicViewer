@@ -371,19 +371,19 @@ internal class FileRepositoryImpl(
         folderThumbnailOrder: FolderThumbnailOrder,
     ): List<String> = withContext(dispatcher) {
         when (folderThumbnailOrder) {
-            FolderThumbnailOrder.NAME -> dao.findCacheKeyOrderSortIndex(
+            NAME -> dao.findCacheKeyOrderSortIndex(
                 bookshelfId.value,
                 "$parent%",
                 limit,
             )
 
-            FolderThumbnailOrder.MODIFIED -> dao.findCacheKeyOrderLastModified(
+            MODIFIED -> dao.findCacheKeyOrderLastModified(
                 bookshelfId.value,
                 "$parent%",
                 limit,
             )
 
-            FolderThumbnailOrder.LAST_READ -> dao.findCacheKeysOrderLastRead(
+            LAST_READ -> dao.findCacheKeysOrderLastRead(
                 bookshelfId.value,
                 "$parent%",
                 limit,

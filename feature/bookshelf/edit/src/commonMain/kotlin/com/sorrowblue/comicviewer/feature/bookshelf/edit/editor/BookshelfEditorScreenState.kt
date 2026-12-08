@@ -14,7 +14,6 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.flowWithLifecycle
-import com.sorrowblue.comicviewer.domain.model.bookshelf.BookshelfType
 import com.sorrowblue.comicviewer.domain.usecase.bookshelf.RegisterBookshelfUseCase
 import com.sorrowblue.comicviewer.feature.bookshelf.edit.BookshelfEditType
 import com.sorrowblue.comicviewer.feature.bookshelf.edit.component.AuthField
@@ -61,7 +60,7 @@ internal fun rememberBookshelfEditorScreenState(
     val coroutineScope = rememberCoroutineScope()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val state = when (editType.bookshelfType) {
-        BookshelfType.SMB -> {
+        SMB -> {
             val formState = rememberFormState(SmbEditorForm(), kSerializableSaver())
             rememberSaveable(
                 saver = SmbEditorScreenStateImpl.saver(
@@ -88,7 +87,7 @@ internal fun rememberBookshelfEditorScreenState(
             }
         }
 
-        BookshelfType.DEVICE -> {
+        DEVICE -> {
             val formState = rememberFormState(DeviceEditorForm(), kSerializableSaver())
 
             rememberSaveable(

@@ -107,9 +107,9 @@ internal fun SortTypeItem(
 }
 
 private fun FolderSortScope.displayText() = when (this) {
-    FolderSortScope.Global -> Res.string.folder_sorttype_label_apply_to_all
-    FolderSortScope.FolderOnly -> Res.string.folder_sorttype_label_apply_to_folder_only
-    FolderSortScope.Subfolders -> Res.string.folder_sorttype_label_include_subfolders
+    Global -> Res.string.folder_sorttype_label_apply_to_all
+    FolderOnly -> Res.string.folder_sorttype_label_apply_to_folder_only
+    Subfolders -> Res.string.folder_sorttype_label_include_subfolders
 }
 
 private fun SortType.displayText() = when (this) {

@@ -65,10 +65,10 @@ internal fun FilterQualityScreen(
 
 internal val ImageFilterQuality.displayText
     get() = when (this) {
-        ImageFilterQuality.None -> Res.string.settings_folder_filterquality_label_none
-        ImageFilterQuality.Low -> Res.string.settings_folder_filterquality_label_low
-        ImageFilterQuality.Medium -> Res.string.settings_folder_filterquality_label_medium
-        ImageFilterQuality.High -> Res.string.settings_folder_filterquality_label_high
+        None -> Res.string.settings_folder_filterquality_label_none
+        Low -> Res.string.settings_folder_filterquality_label_low
+        Medium -> Res.string.settings_folder_filterquality_label_medium
+        High -> Res.string.settings_folder_filterquality_label_high
     }
 
 @NavPreview(ImageFilterQualityNavKey::class, primary = true)

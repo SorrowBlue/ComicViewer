@@ -164,8 +164,8 @@ private fun BookshelfTypeChip(type: BookshelfType) {
             Text(
                 stringResource(
                     when (type) {
-                        BookshelfType.SMB -> Res.string.bookshelf_label_smb
-                        BookshelfType.DEVICE -> Res.string.bookshelf_label_device
+                        SMB -> Res.string.bookshelf_label_smb
+                        DEVICE -> Res.string.bookshelf_label_device
                     },
                 ),
             )

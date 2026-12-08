@@ -56,9 +56,9 @@ internal fun ReadingDirectionScreen(
                 headlineContent = {
                     Text(BindingDirection.RTL.displayName)
                 },
-                selected = bindingDirection == BindingDirection.RTL,
+                selected = bindingDirection == RTL,
                 onCheckedChange = {
-                    onBindingDirectionChange(BindingDirection.RTL)
+                    onBindingDirectionChange(RTL)
                 },
             )
             ListItemRadioButton(
@@ -66,9 +66,9 @@ internal fun ReadingDirectionScreen(
                 headlineContent = {
                     Text(BindingDirection.LTR.displayName)
                 },
-                selected = bindingDirection == BindingDirection.LTR,
+                selected = bindingDirection == LTR,
                 onCheckedChange = {
-                    onBindingDirectionChange(BindingDirection.LTR)
+                    onBindingDirectionChange(LTR)
                 },
             )
         }
@@ -78,11 +78,11 @@ internal fun ReadingDirectionScreen(
 internal val BindingDirection.displayName: String
     @Composable
     get() = when (this) {
-        BindingDirection.LTR -> stringResource(
+        LTR -> stringResource(
             Res.string.settings_viewer_reading_direction_label_ltr,
         )
 
-        BindingDirection.RTL -> stringResource(
+        RTL -> stringResource(
             Res.string.settings_viewer_reading_direction_label_rtl,
         )
     }

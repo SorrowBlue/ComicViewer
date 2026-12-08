@@ -63,18 +63,18 @@ private class BookMenuScreenStateImpl(
             .onEach {
                 uiState = uiState.copy(
                     pageFormat2 = when (it.pageFormat) {
-                        PageFormat.Default -> PageFormat2.Default
-                        PageFormat.Spread -> PageFormat2.Spread
-                        PageFormat.Split -> PageFormat2.Split
-                        PageFormat.Auto -> PageFormat2.SplitSpread
+                        Default -> PageFormat2.Default
+                        Spread -> PageFormat2.Spread
+                        Split -> PageFormat2.Split
+                        Auto -> PageFormat2.SplitSpread
                     },
                     pageScale = when (it.pageScale) {
-                        BookSettings.PageScale.Fit -> PageScale.Fit
-                        BookSettings.PageScale.FillWidth -> PageScale.FillWidth
-                        BookSettings.PageScale.FillHeight -> PageScale.FillHeight
-                        BookSettings.PageScale.Inside -> PageScale.Inside
-                        BookSettings.PageScale.None -> PageScale.None
-                        BookSettings.PageScale.FillBounds -> PageScale.FillBounds
+                        Fit -> PageScale.Fit
+                        FillWidth -> PageScale.FillWidth
+                        FillHeight -> PageScale.FillHeight
+                        Inside -> PageScale.Inside
+                        None -> PageScale.None
+                        FillBounds -> PageScale.FillBounds
                     },
                 )
             }.launchIn(coroutineScope)
@@ -84,10 +84,10 @@ private class BookMenuScreenStateImpl(
         updateBookSettings(
             bookSettingsFlow.replayCache.first().copy(
                 pageFormat = when (pageFormat2) {
-                    PageFormat2.Default -> PageFormat.Default
-                    PageFormat2.Split -> PageFormat.Split
-                    PageFormat2.Spread -> PageFormat.Spread
-                    PageFormat2.SplitSpread -> PageFormat.Auto
+                    Default -> PageFormat.Default
+                    Split -> PageFormat.Split
+                    Spread -> PageFormat.Spread
+                    SplitSpread -> PageFormat.Auto
                 },
             ),
         )
@@ -97,12 +97,12 @@ private class BookMenuScreenStateImpl(
         updateBookSettings(
             bookSettingsFlow.replayCache.first().copy(
                 pageScale = when (pageScale) {
-                    PageScale.Fit -> BookSettings.PageScale.Fit
-                    PageScale.FillHeight -> BookSettings.PageScale.FillHeight
-                    PageScale.FillWidth -> BookSettings.PageScale.FillWidth
-                    PageScale.Inside -> BookSettings.PageScale.Inside
-                    PageScale.None -> BookSettings.PageScale.None
-                    PageScale.FillBounds -> BookSettings.PageScale.FillBounds
+                    Fit -> BookSettings.PageScale.Fit
+                    FillHeight -> BookSettings.PageScale.FillHeight
+                    FillWidth -> BookSettings.PageScale.FillWidth
+                    Inside -> BookSettings.PageScale.Inside
+                    None -> BookSettings.PageScale.None
+                    FillBounds -> BookSettings.PageScale.FillBounds
                 },
             ),
         )

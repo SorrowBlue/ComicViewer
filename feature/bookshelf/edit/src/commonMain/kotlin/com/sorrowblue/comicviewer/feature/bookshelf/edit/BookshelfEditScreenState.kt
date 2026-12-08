@@ -144,13 +144,13 @@ private class BookshelfEditScreenStateImpl(
             return
         }
         val editPage = when (type) {
-            BookshelfType.SMB -> BookshelfEditPage.WizardEdit(
+            SMB -> BookshelfEditPage.WizardEdit(
                 BookshelfEditType.Register(
                     BookshelfType.SMB,
                 ),
             )
 
-            BookshelfType.DEVICE -> BookshelfEditPage.WizardEdit(
+            DEVICE -> BookshelfEditPage.WizardEdit(
                 BookshelfEditType.Register(
                     BookshelfType.DEVICE,
                 ),
@@ -176,6 +176,6 @@ private class BookshelfEditScreenStateImpl(
 }
 
 suspend fun BookshelfType.displayName() = when (this) {
-    BookshelfType.SMB -> getString(Res.string.bookshelf_edit_selection_label_smb)
-    BookshelfType.DEVICE -> getString(Res.string.bookshelf_edit_selection_label_device)
+    SMB -> getString(Res.string.bookshelf_edit_selection_label_smb)
+    DEVICE -> getString(Res.string.bookshelf_edit_selection_label_device)
 }

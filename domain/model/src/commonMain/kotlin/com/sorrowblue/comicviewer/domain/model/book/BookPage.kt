@@ -99,8 +99,8 @@ sealed interface BookPage : PageItem {
     data class Split(override val index: Int, val part: SplitPart) : BookPage {
         override val key: String
             get() = when (part) {
-                SplitPart.Right -> "page:$index"
-                SplitPart.Left -> "page:$index:left"
+                Right -> "page:$index"
+                Left -> "page:$index:left"
             }
     }
 }

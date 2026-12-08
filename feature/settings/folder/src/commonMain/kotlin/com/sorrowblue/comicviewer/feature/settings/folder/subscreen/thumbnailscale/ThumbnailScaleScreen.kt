@@ -57,8 +57,8 @@ internal fun ThumbnailScaleScreen(
 internal val ImageScale.displayText
     @Composable
     get() = when (this) {
-        ImageScale.Crop -> Res.string.settings_folder_thumbnail_scale_label_crop
-        ImageScale.Fit -> Res.string.settings_folder_thumbnail_scale_label_fit
+        Crop -> Res.string.settings_folder_thumbnail_scale_label_crop
+        Fit -> Res.string.settings_folder_thumbnail_scale_label_fit
     }.let {
         stringResource(it)
     }

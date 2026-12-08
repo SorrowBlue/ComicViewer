@@ -15,7 +15,6 @@ import com.sorrowblue.comicviewer.domain.model.common.dataOrNull
 import com.sorrowblue.comicviewer.domain.model.file.File
 import com.sorrowblue.comicviewer.domain.model.settings.folder.FileListDisplay
 import com.sorrowblue.comicviewer.domain.model.settings.folder.FolderSortScope
-import com.sorrowblue.comicviewer.domain.model.settings.folder.GridColumnSize
 import com.sorrowblue.comicviewer.domain.model.settings.folder.SortType
 import com.sorrowblue.comicviewer.domain.usecase.bookshelf.GetBookshelfInfoUseCase
 import com.sorrowblue.comicviewer.domain.usecase.file.GetFileUseCase
@@ -150,8 +149,8 @@ internal class FolderViewModel(
             folderDisplaySettingsUseCase.edit {
                 it.copy(
                     gridColumnSize = when (it.gridColumnSize) {
-                        GridColumnSize.Medium -> GridColumnSize.Large
-                        GridColumnSize.Large -> GridColumnSize.Medium
+                        Medium -> Large
+                        Large -> Medium
                     },
                 )
             }

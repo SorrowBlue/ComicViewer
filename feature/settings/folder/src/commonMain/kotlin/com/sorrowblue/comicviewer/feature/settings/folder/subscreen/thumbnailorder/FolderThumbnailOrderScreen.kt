@@ -58,9 +58,9 @@ internal fun FolderThumbnailOrderScreen(
 internal val FolderThumbnailOrder.displayText
     @Composable
     get() = when (this) {
-        FolderThumbnailOrder.NAME -> Res.string.settings_folder_thumbnail_order_label_name
-        FolderThumbnailOrder.MODIFIED -> Res.string.settings_folder_thumbnail_order_label_modified
-        FolderThumbnailOrder.LAST_READ -> Res.string.settings_folder_thumbnail_order_label_last_read
+        NAME -> Res.string.settings_folder_thumbnail_order_label_name
+        MODIFIED -> Res.string.settings_folder_thumbnail_order_label_modified
+        LAST_READ -> Res.string.settings_folder_thumbnail_order_label_last_read
     }.let { stringResource(it) }
 
 @NavPreview(FolderThumbnailOrderNavKey::class, primary = true)

@@ -11,7 +11,6 @@ import androidx.paging.cachedIn
 import com.sorrowblue.comicviewer.domain.model.collection.CollectionId
 import com.sorrowblue.comicviewer.domain.model.common.dataOrNull
 import com.sorrowblue.comicviewer.domain.model.settings.folder.FileListDisplay
-import com.sorrowblue.comicviewer.domain.model.settings.folder.GridColumnSize
 import com.sorrowblue.comicviewer.domain.usecase.collection.GetCollectionUseCase
 import com.sorrowblue.comicviewer.domain.usecase.collection.PagingCollectionFileUseCase
 import com.sorrowblue.comicviewer.domain.usecase.settings.ManageFolderDisplaySettingsUseCase
@@ -90,8 +89,8 @@ internal class CollectionViewModel(
             folderDisplaySettingsUseCase.edit {
                 it.copy(
                     gridColumnSize = when (it.gridColumnSize) {
-                        GridColumnSize.Medium -> GridColumnSize.Large
-                        GridColumnSize.Large -> GridColumnSize.Medium
+                        Medium -> Large
+                        Large -> Medium
                     },
                 )
             }

@@ -7,7 +7,6 @@ package com.sorrowblue.comicviewer.data.datastore.startup
 import android.content.Context
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.startup.Initializer
-import com.sorrowblue.comicviewer.domain.model.settings.DarkMode
 import com.sorrowblue.comicviewer.domain.repository.SettingsRepository
 import com.sorrowblue.comicviewer.framework.common.appGraph
 import com.sorrowblue.comicviewer.framework.startup.LogcatInitializer
@@ -31,9 +30,9 @@ class DarkModeInitializer : Initializer<Unit> {
         context.appGraph<DarkModeInitializerInjector>().inject(this)
         val darkMode = runBlocking { settingsRepository.displaySettings.first() }.darkMode
         when (darkMode) {
-            DarkMode.DEVICE -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
-            DarkMode.DARK -> AppCompatDelegate.MODE_NIGHT_YES
-            DarkMode.LIGHT -> AppCompatDelegate.MODE_NIGHT_NO
+            DEVICE -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+            DARK -> AppCompatDelegate.MODE_NIGHT_YES
+            LIGHT -> AppCompatDelegate.MODE_NIGHT_NO
         }.let(AppCompatDelegate::setDefaultNightMode)
         logcat(LogPriority.INFO) { "Initialized nightMode. $darkMode." }
     }

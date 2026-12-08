@@ -27,7 +27,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.paging.compose.LazyPagingItems
 import com.sorrowblue.comicviewer.domain.model.bookshelf.BookshelfFolder
-import com.sorrowblue.comicviewer.domain.model.bookshelf.BookshelfType
 import com.sorrowblue.comicviewer.domain.model.bookshelf.DeviceStorage
 import com.sorrowblue.comicviewer.domain.model.bookshelf.ShareContents
 import com.sorrowblue.comicviewer.domain.model.bookshelf.SmbServer
@@ -136,7 +135,7 @@ internal fun BookshelfInfoContents(
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     when (uiState.bookshelf.type) {
-                        BookshelfType.SMB -> {
+                        SMB -> {
                             Icon(ComicIcons.Lan, null)
                             Spacer(Modifier.size(ButtonDefaults.IconSpacing))
                             Text(
@@ -145,7 +144,7 @@ internal fun BookshelfInfoContents(
                             )
                         }
 
-                        BookshelfType.DEVICE -> {
+                        DEVICE -> {
                             Icon(ComicIcons.SdStorage, null)
                             Spacer(Modifier.size(ButtonDefaults.IconSpacing))
                             Text(

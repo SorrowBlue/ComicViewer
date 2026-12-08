@@ -49,8 +49,8 @@ internal const val PeriodField = "PeriodField"
 
 private val SearchCondition.Period.displayText: StringResource
     get() = when (this) {
-        SearchCondition.Period.None -> Res.string.collection_editor_label_period_none
-        SearchCondition.Period.Hour24 -> Res.string.collection_editor_label_period_hour24
-        SearchCondition.Period.Week1 -> Res.string.collection_editor_label_period_week1
-        SearchCondition.Period.Month1 -> Res.string.collection_editor_label_period_month1
+        None -> Res.string.collection_editor_label_period_none
+        Hour24 -> Res.string.collection_editor_label_period_hour24
+        Week1 -> Res.string.collection_editor_label_period_week1
+        Month1 -> Res.string.collection_editor_label_period_month1
     }
