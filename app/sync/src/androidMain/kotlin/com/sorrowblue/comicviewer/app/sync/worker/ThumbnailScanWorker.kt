@@ -41,6 +41,8 @@ import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -105,14 +107,16 @@ internal class ThumbnailScanWorker(
     }
 
     private suspend fun innerWork(bookshelfInfo: BookshelfFolder): Result {
-        var lastUpdateTime = 0L
+        var lastUpdateMark: TimeMark? = null
         val useCaseRequest =
             RegenerateThumbnailsUseCase.Request(
                 bookshelfInfo.bookshelf.id,
             ) { bookshelf, progress, max ->
-                val currentTime = System.currentTimeMillis()
-                if (progress == 1L || progress == max || currentTime - lastUpdateTime >= 500) {
-                    lastUpdateTime = currentTime
+                val mark = lastUpdateMark
+                if (progress == 1L || progress == max || mark == null ||
+                    mark.elapsedNow() >= 500.milliseconds
+                ) {
+                    lastUpdateMark = TimeSource.Monotonic.markNow()
                     setForeground(createForegroundInfo(bookshelf.displayName, progress, max))
                 }
             }

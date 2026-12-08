@@ -16,6 +16,8 @@ import io.github.vinceglb.filekit.FileKit
 import io.github.vinceglb.filekit.manualFileKitCoreInitialization
 import java.net.DatagramSocket
 import java.net.InetAddress
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeSource
 
 private const val NETWORK_WAIT_TIMEOUT_MS = 30_000L
 private const val NETWORK_POLL_INTERVAL_MS = 250L
@@ -36,8 +38,8 @@ private fun waitForNetworkAvailable(context: Context) {
     val connectivityManager = context.getSystemService(ConnectivityManager::class.java) ?: return
     val targetHost = BuildConfig.SMB_HOST.ifEmpty { "10.0.2.2" }
     val targetPort = if (BuildConfig.SMB_PORT > 0) BuildConfig.SMB_PORT else DEFAULT_SMB_PORT
-    val deadline = System.currentTimeMillis() + NETWORK_WAIT_TIMEOUT_MS
-    while (System.currentTimeMillis() < deadline) {
+    val deadline = TimeSource.Monotonic.markNow() + NETWORK_WAIT_TIMEOUT_MS.milliseconds
+    while (deadline.hasNotPassedNow()) {
         val network = connectivityManager.activeNetwork
         val capabilities = network?.let(connectivityManager::getNetworkCapabilities)
         val linkProperties = network?.let(connectivityManager::getLinkProperties)

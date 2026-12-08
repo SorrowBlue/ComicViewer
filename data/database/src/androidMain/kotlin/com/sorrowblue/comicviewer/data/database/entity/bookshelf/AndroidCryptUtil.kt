@@ -6,17 +6,19 @@ package com.sorrowblue.comicviewer.data.database.entity.bookshelf
 
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
-import android.util.Base64
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import java.security.KeyPairGenerator
 import java.security.KeyStore
 import javax.crypto.Cipher
+import kotlin.io.encoding.Base64
 
 private const val PROVIDER = "AndroidKeyStore"
 
 private const val CiperTransformation =
     "${KeyProperties.KEY_ALGORITHM_RSA}/${KeyProperties.BLOCK_MODE_ECB}/${KeyProperties.ENCRYPTION_PADDING_RSA_PKCS1}"
+
+private val UrlSafeBase64 = Base64.UrlSafe.withPadding(Base64.PaddingOption.PRESENT_OPTIONAL)
 
 @ContributesBinding(AppScope::class)
 internal class AndroidCryptUtil : CryptUtil {
@@ -29,7 +31,7 @@ internal class AndroidCryptUtil : CryptUtil {
         return runCatching {
             val cipher = Cipher.getInstance(CiperTransformation)
             cipher.init(Cipher.DECRYPT_MODE, keyStore.getKey(alias, null))
-            val bytes = Base64.decode(encryptedText, Base64.URL_SAFE)
+            val bytes = UrlSafeBase64.decode(encryptedText.filterNot(Char::isWhitespace))
             val b = cipher.doFinal(bytes)
             b.decodeToString()
         }.getOrNull()
@@ -47,7 +49,7 @@ internal class AndroidCryptUtil : CryptUtil {
         val cipher = Cipher.getInstance(CiperTransformation)
         cipher.init(Cipher.ENCRYPT_MODE, keyStore.getCertificate(alias).publicKey)
         val bytes = cipher.doFinal(text.toByteArray(Charsets.UTF_8))
-        return Base64.encodeToString(bytes, Base64.URL_SAFE)
+        return UrlSafeBase64.encode(bytes)
     }
 
     private fun createKeyPairGeneratorSpec(alias: String): KeyGenParameterSpec = KeyGenParameterSpec
