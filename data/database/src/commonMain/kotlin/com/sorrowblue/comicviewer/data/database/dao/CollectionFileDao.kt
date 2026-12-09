@@ -91,12 +91,12 @@ internal fun CollectionFileDao.pagingSource(
     sortType: SortType,
 ): PagingSource<Int, FileEntity> {
     val orderBy = when (sortType) {
-        is SortType.Name if sortType.isAsc -> "file_type_order, sort_index"
-        is SortType.Name -> "file_type_order DESC, sort_index DESC"
-        is SortType.Date if sortType.isAsc -> "file_type_order, last_modified, sort_index"
-        is SortType.Date -> "file_type_order DESC, last_modified DESC, sort_index DESC"
-        is SortType.Size if sortType.isAsc -> "file_type_order, size, sort_index"
-        is SortType.Size -> "file_type_order DESC, size DESC, sort_index DESC"
+        is Name if sortType.isAsc -> "file_type_order, sort_index"
+        is Name -> "file_type_order DESC, sort_index DESC"
+        is Date if sortType.isAsc -> "file_type_order, last_modified, sort_index"
+        is Date -> "file_type_order DESC, last_modified DESC, sort_index DESC"
+        is Size if sortType.isAsc -> "file_type_order, size, sort_index"
+        is Size -> "file_type_order DESC, size DESC, sort_index DESC"
     }
     return pagingSource(
         RoomRawQuery(
@@ -128,9 +128,9 @@ internal fun CollectionFileDao.flowPrevNextCollectionFile(
     sortType: SortType,
 ): Flow<List<FileEntity>> {
     val column = when (sortType) {
-        is SortType.Name -> "sort_index"
-        is SortType.Date -> "last_modified"
-        is SortType.Size -> "size"
+        is Name -> "sort_index"
+        is Date -> "last_modified"
+        is Size -> "size"
     }
 
     val op =

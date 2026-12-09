@@ -124,9 +124,9 @@ private class SearchScreenStateImpl(
         updateSearchCondition(
             searchConditionFlow.value.copy(
                 range = when (range) {
-                    SearchCondition.Range.Bookshelf -> SearchCondition.Range.Bookshelf
-                    is SearchCondition.Range.InFolder -> SearchCondition.Range.InFolder(path)
-                    is SearchCondition.Range.SubFolder -> SearchCondition.Range.SubFolder(path)
+                    Bookshelf -> Bookshelf
+                    is InFolder -> SearchCondition.Range.InFolder(path)
+                    is SubFolder -> SearchCondition.Range.SubFolder(path)
                 },
             ),
         )

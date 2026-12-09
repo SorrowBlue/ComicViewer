@@ -446,9 +446,9 @@ internal class FileRepositoryImpl(
         sortType: SortType,
     ): Flow<List<FileEntity>> {
         val column = when (sortType) {
-            is SortType.Name -> "sort_index"
-            is SortType.Date -> "last_modified"
-            is SortType.Size -> "size"
+            is Name -> "sort_index"
+            is Date -> "last_modified"
+            is Size -> "size"
         }
 
         val op =

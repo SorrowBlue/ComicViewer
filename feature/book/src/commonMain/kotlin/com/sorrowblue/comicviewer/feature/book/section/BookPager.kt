@@ -45,7 +45,7 @@ internal fun BookPage(
     modifier: Modifier = Modifier,
 ) {
     when (page) {
-        is BookPage.Single -> {
+        is Single -> {
             val pageImage = rememberPageImage(book = book, pageIndex = page.index)
             BookPageAsyncImage(
                 pageImage = pageImage,
@@ -59,7 +59,7 @@ internal fun BookPage(
             )
         }
 
-        is BookPage.Split -> {
+        is Split -> {
             val pageImage = rememberPageImage(book = book, pageIndex = page.index)
             BookPageAsyncImage(
                 pageImage = pageImage,
@@ -72,7 +72,7 @@ internal fun BookPage(
             )
         }
 
-        is BookPage.Spread -> Row(
+        is Spread -> Row(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
             modifier = modifier.fillMaxSize(),

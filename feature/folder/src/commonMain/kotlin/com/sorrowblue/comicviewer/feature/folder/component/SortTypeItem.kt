@@ -113,16 +113,16 @@ private fun FolderSortScope.displayText() = when (this) {
 }
 
 private fun SortType.displayText() = when (this) {
-    is SortType.Date -> Res.string.folder_label_update_date
-    is SortType.Name -> Res.string.folder_label_name
-    is SortType.Size -> Res.string.folder_label_file_size
+    is Date -> Res.string.folder_label_update_date
+    is Name -> Res.string.folder_label_name
+    is Size -> Res.string.folder_label_file_size
 }
 
 private fun SortType.menuText() = when (this) {
-    is SortType.Name if isAsc -> Res.string.folder_sorttype_label_name_asc
-    is SortType.Name -> Res.string.folder_sorttype_label_name_desc
-    is SortType.Date if isAsc -> Res.string.folder_sorttype_label_date_asc
-    is SortType.Date -> Res.string.folder_sorttype_label_date_desc
-    is SortType.Size if isAsc -> Res.string.folder_sorttype_label_size_asc
-    is SortType.Size -> Res.string.folder_sorttype_label_size_desc
+    is Name if isAsc -> Res.string.folder_sorttype_label_name_asc
+    is Name -> Res.string.folder_sorttype_label_name_desc
+    is Date if isAsc -> Res.string.folder_sorttype_label_date_asc
+    is Date -> Res.string.folder_sorttype_label_date_desc
+    is Size if isAsc -> Res.string.folder_sorttype_label_size_asc
+    is Size -> Res.string.folder_sorttype_label_size_desc
 }

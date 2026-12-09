@@ -32,21 +32,21 @@ internal data class SearchConditionEntity(
     fun toModel(): SearchCondition = SearchCondition(
         query = query,
         range = when (range) {
-            Range.Bookshelf -> SearchCondition.Range.Bookshelf
-            Range.InFolder -> SearchCondition.Range.InFolder(rangeParent)
-            Range.SubFolder -> SearchCondition.Range.SubFolder(rangeParent)
+            Bookshelf -> SearchCondition.Range.Bookshelf
+            InFolder -> SearchCondition.Range.InFolder(rangeParent)
+            SubFolder -> SearchCondition.Range.SubFolder(rangeParent)
         },
         period = period,
         sortType = when (sortType) {
-            SortType.Name -> SortTypeModel.Name(
+            Name -> SortTypeModel.Name(
                 sortTypeAsc,
             )
 
-            SortType.Date -> SortTypeModel.Date(
+            Date -> SortTypeModel.Date(
                 sortTypeAsc,
             )
 
-            SortType.Size -> SortTypeModel.Size(
+            Size -> SortTypeModel.Size(
                 sortTypeAsc,
             )
         },
@@ -57,20 +57,20 @@ internal data class SearchConditionEntity(
         fun fromModel(model: SearchCondition): SearchConditionEntity = SearchConditionEntity(
             query = model.query,
             range = when (model.range) {
-                SearchCondition.Range.Bookshelf -> Range.Bookshelf
-                is SearchCondition.Range.InFolder -> Range.InFolder
-                is SearchCondition.Range.SubFolder -> Range.SubFolder
+                Bookshelf -> Range.Bookshelf
+                is InFolder -> Range.InFolder
+                is SubFolder -> Range.SubFolder
             },
             rangeParent = when (val range = model.range) {
-                SearchCondition.Range.Bookshelf -> ""
-                is SearchCondition.Range.InFolder -> range.parent
-                is SearchCondition.Range.SubFolder -> range.parent
+                Bookshelf -> ""
+                is InFolder -> range.parent
+                is SubFolder -> range.parent
             },
             period = model.period,
             sortType = when (model.sortType) {
-                is SortTypeModel.Name -> SortType.Name
-                is SortTypeModel.Date -> SortType.Date
-                is SortTypeModel.Size -> SortType.Size
+                is Name -> SortType.Name
+                is Date -> SortType.Date
+                is Size -> SortType.Size
             },
             sortTypeAsc = model.sortType.isAsc,
             showHidden = model.showHidden,

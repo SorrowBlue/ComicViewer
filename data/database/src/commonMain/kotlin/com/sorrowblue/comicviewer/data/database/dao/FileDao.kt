@@ -334,9 +334,9 @@ internal fun FileDao.flowPrevNextFile(
     sortType: SortType,
 ): Flow<List<FileEntity>> {
     val column = when (sortType) {
-        is SortType.Name -> "sort_index"
-        is SortType.Date -> "last_modified"
-        is SortType.Size -> "size"
+        is Name -> "sort_index"
+        is Date -> "last_modified"
+        is Size -> "size"
     }
 
     val op =
@@ -395,17 +395,17 @@ private fun MutableList<String>.addSearchConditionClauses(
     }
 
     when (val range = searchCondition.range) {
-        is SearchCondition.Range.InFolder -> {
+        is InFolder -> {
             add("parent = :parent")
             bindArgs += range.parent
         }
 
-        is SearchCondition.Range.SubFolder -> {
+        is SubFolder -> {
             add("parent LIKE :parent")
             bindArgs += "${range.parent}%"
         }
 
-        SearchCondition.Range.Bookshelf -> {
+        Bookshelf -> {
             add("parent != ''")
         }
     }
@@ -435,9 +435,9 @@ private fun MutableList<String>.addSearchConditionClauses(
 private fun SortType.toOrderByClause(): String {
     val sortStr = if (isAsc) "ASC" else "DESC"
     return when (this) {
-        is SortType.Name -> "file_type_order $sortStr, sort_index $sortStr"
-        is SortType.Date -> "file_type_order $sortStr, last_modified $sortStr, sort_index $sortStr"
-        is SortType.Size -> "file_type_order $sortStr, size $sortStr, sort_index $sortStr"
+        is Name -> "file_type_order $sortStr, sort_index $sortStr"
+        is Date -> "file_type_order $sortStr, last_modified $sortStr, sort_index $sortStr"
+        is Size -> "file_type_order $sortStr, size $sortStr, sort_index $sortStr"
     }
 }
 

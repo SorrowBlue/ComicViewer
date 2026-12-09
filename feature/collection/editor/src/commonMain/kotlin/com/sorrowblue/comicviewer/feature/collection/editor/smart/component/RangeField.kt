@@ -46,7 +46,7 @@ internal const val RangeField = "RangeField"
 
 private val SearchCondition.Range.displayText: StringResource
     get() = when (this) {
-        SearchCondition.Range.Bookshelf -> Res.string.collection_editor_label_range_bookshelf
-        is SearchCondition.Range.InFolder -> Res.string.collection_editor_label_range_in_folder
-        is SearchCondition.Range.SubFolder -> Res.string.collection_editor_label_range_sub_folder
+        Bookshelf -> Res.string.collection_editor_label_range_bookshelf
+        is InFolder -> Res.string.collection_editor_label_range_in_folder
+        is SubFolder -> Res.string.collection_editor_label_range_sub_folder
     }

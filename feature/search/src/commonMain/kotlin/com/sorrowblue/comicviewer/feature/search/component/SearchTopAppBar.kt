@@ -178,17 +178,17 @@ private val SearchCondition.Period.displayText
 
 private val SearchCondition.Range.displayText
     get() = when (this) {
-        SearchCondition.Range.Bookshelf -> Res.string.search_label_bookshelf
-        is SearchCondition.Range.InFolder -> Res.string.search_label_in_folder
-        is SearchCondition.Range.SubFolder -> Res.string.search_label_sub_folder
+        Bookshelf -> Res.string.search_label_bookshelf
+        is InFolder -> Res.string.search_label_in_folder
+        is SubFolder -> Res.string.search_label_sub_folder
     }
 
 private val SortType.displayText
     get() = when (this) {
-        is SortType.Date if isAsc -> Res.string.search_sorttype_label_date_asc
-        is SortType.Date -> Res.string.search_sorttype_label_date_desc
-        is SortType.Name if isAsc -> Res.string.search_sorttype_label_name_asc
-        is SortType.Name -> Res.string.search_sorttype_label_name_desc
-        is SortType.Size if isAsc -> Res.string.search_sorttype_label_size_asc
-        is SortType.Size -> Res.string.search_sorttype_label_size_desc
+        is Date if isAsc -> Res.string.search_sorttype_label_date_asc
+        is Date -> Res.string.search_sorttype_label_date_desc
+        is Name if isAsc -> Res.string.search_sorttype_label_name_asc
+        is Name -> Res.string.search_sorttype_label_name_desc
+        is Size if isAsc -> Res.string.search_sorttype_label_size_asc
+        is Size -> Res.string.search_sorttype_label_size_desc
     }
