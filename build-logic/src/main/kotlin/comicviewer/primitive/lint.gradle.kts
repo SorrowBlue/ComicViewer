@@ -39,5 +39,5 @@ private fun Lint.configure() {
         "GradleDependency",
         "AppLinksAutoVerify",
     )
-    baseline = isolated.rootProject.projectDirectory.file("config/lint-baseline.xml").asFile
+    lintConfig = isolated.rootProject.projectDirectory.file("config/lint.xml").asFile
 }

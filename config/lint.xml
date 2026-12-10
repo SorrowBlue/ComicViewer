@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+    <!-- Ktor JVM guards java.lang.management usage at runtime for Android compatibility -->
+    <issue id="InvalidPackage">
+        <ignore regexp="java\.lang\.management.*io\.ktor\.util\.debug\.IntellijIdeaDebugDetector" />
+    </issue>
+</lint>
