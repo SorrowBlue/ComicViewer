@@ -2,10 +2,21 @@ name: Setup Java and Gradle
 runs:
   using: "composite"
   steps:
-    - name: Setup JDK 21
+    - name: Read JDK version from gradle-daemon-jvm.properties
+      id: jdk
+      shell: bash
+      run: |
+        set -euo pipefail
+        JAVA_VERSION=$(awk -F'=' '/^toolchainVersion=/{gsub(/[[:space:]\r]/, "", $2); print $2; exit}' gradle/gradle-daemon-jvm.properties)
+        if [ -z "$JAVA_VERSION" ]; then
+          echo "::error::Failed to read toolchainVersion from gradle/gradle-daemon-jvm.properties"
+          exit 1
+        fi
+        echo "version=${JAVA_VERSION}" >> "$GITHUB_OUTPUT"
+    - name: Setup JDK ${{ steps.jdk.outputs.version }}
       uses: actions/setup-java@v6.3.0
       with:
-        java-version: '21'
+        java-version: ${{ steps.jdk.outputs.version }}
         distribution: 'temurin'
     - name: Run chmod to make gradlew executable
       shell: bash
