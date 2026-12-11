@@ -14,7 +14,6 @@ plugins {
     org.jetbrains.kotlin.multiplatform
     com.android.kotlin.multiplatform.library
     com.autonomousapps.`dependency-analysis`
-    id("comicviewer.primitive.aboutlibraries")
     id("comicviewer.primitive.detekt")
     id("comicviewer.primitive.dokka")
     id("comicviewer.primitive.lint")

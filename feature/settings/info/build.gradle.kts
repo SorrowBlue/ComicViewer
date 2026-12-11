@@ -22,19 +22,38 @@ kotlin {
     }
 }
 
-val gitTagProvider: Provider<String>
-    get() = providers.of(GitTagValueSource::class) {}
+val useDynamicVersion = providers.environmentVariable("CI")
+    .map(String::toBoolean)
+    .orElse(false)
+    .zip(
+        providers.gradleProperty("useGitVersion")
+            .map(String::toBoolean)
+            .orElse(false),
+    ) { isCi, useGitVersion -> isCi || useGitVersion }
 
-val gitCommitTimestampProvider: Provider<Long>
-    get() = providers.exec {
-        commandLine("git", "log", "-1", "--format=%ct")
-        isIgnoreExitValue = true
-    }.standardOutput.asText.map { output ->
-        output.trim().toLongOrNull()?.times(1000L) ?: 0L
+val versionNameProvider: Provider<String> = useDynamicVersion.flatMap { enabled ->
+    if (enabled) {
+        providers.of(GitTagValueSource::class) {}
+    } else {
+        providers.provider { "0.0.0-dev" }
     }
+}
+
+val buildTimestampProvider: Provider<Long> = useDynamicVersion.flatMap { enabled ->
+    if (enabled) {
+        providers.exec {
+            commandLine("git", "log", "-1", "--format=%ct")
+            isIgnoreExitValue = true
+        }.standardOutput.asText.map { output ->
+            output.trim().toLongOrNull()?.times(1000L) ?: 0L
+        }
+    } else {
+        providers.provider { 0L }
+    }
+}
 
 buildConfig {
     packageName = "com.sorrowblue.comicviewer.feature.settings"
-    buildConfigField("VERSION_NAME", gitTagProvider)
-    buildConfigField("TIMESTAMP", gitCommitTimestampProvider)
+    buildConfigField("VERSION_NAME", versionNameProvider)
+    buildConfigField("TIMESTAMP", buildTimestampProvider)
 }

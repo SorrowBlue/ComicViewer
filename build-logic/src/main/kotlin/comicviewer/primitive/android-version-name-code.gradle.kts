@@ -18,8 +18,13 @@ val gitVersionNameProvider = providers.of(GitPlaneTagValueSource::class) {}
 androidComponents {
     onVariants(selector().all()) { variant ->
         variant.outputs.forEach { output ->
-            output.versionName.set(gitVersionNameProvider)
-            output.versionCode.set(gitVersionCodeProvider)
+            if (variant.buildType == "debug") {
+                output.versionName.set("0.0.0-debug")
+                output.versionCode.set(1)
+            } else {
+                output.versionName.set(gitVersionNameProvider)
+                output.versionCode.set(gitVersionCodeProvider)
+            }
         }
     }
 }

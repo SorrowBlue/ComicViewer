@@ -46,9 +46,7 @@ composeCompiler {
     val stabilityConfigFile = isolated.rootProject.projectDirectory.file(
         "config/compose/compose_compiler_config.conf",
     )
-    if (stabilityConfigFile.asFile.exists()) {
-        stabilityConfigurationFiles.add(stabilityConfigFile)
-    }
+    stabilityConfigurationFiles.add(stabilityConfigFile)
 }
 
 dependencies {

@@ -4,7 +4,22 @@ enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 pluginManagement {
     includeBuild("build-logic")
     repositories {
-        google()
+        exclusiveContent {
+            forRepository {
+                google()
+            }
+            filter {
+                includeGroupByRegex("com\\.android.*")
+                includeGroupByRegex("androidx.*")
+                includeGroupByRegex("com\\.google\\.android.*")
+                includeGroupByRegex("com\\.google\\.testing.*")
+            }
+        }
+        google {
+            content {
+                includeGroupByRegex("com\\.google.*")
+            }
+        }
         mavenCentral()
         gradlePluginPortal()
     }
@@ -30,7 +45,6 @@ android {
 
 kover {
     // -Pkover
-    enableCoverage()
 
     reports {
         // -Pkover.classes.excludes=classes.to.include.*
@@ -49,11 +63,20 @@ kover {
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
+        exclusiveContent {
+            forRepository {
+                google()
+            }
+            filter {
+                includeGroupByRegex("com\\.android.*")
+                includeGroupByRegex("androidx.*")
+                includeGroupByRegex("com\\.google\\.android.*")
+                includeGroupByRegex("com\\.google\\.testing.*")
+            }
+        }
         google {
             content {
-                includeGroupByRegex("com\\.android.*")
                 includeGroupByRegex("com\\.google.*")
-                includeGroupByRegex("androidx.*")
             }
         }
         mavenCentral()
@@ -61,11 +84,18 @@ dependencyResolutionManagement {
             name = "Central Portal Snapshots"
             url = uri("https://central.sonatype.com/repository/maven-snapshots/")
 
+            mavenContent {
+                snapshotsOnly()
+            }
             content {
-                includeGroupByRegex("com.sorrowblue.*")
+                includeGroupByRegex("com\\.sorrowblue.*")
             }
         }
-        mavenLocal()
+        mavenLocal {
+            content {
+                includeGroupByRegex("com\\.sorrowblue.*")
+            }
+        }
     }
 }
 

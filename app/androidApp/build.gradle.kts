@@ -47,6 +47,7 @@ android {
             signingConfig = signingConfigs.findByName("debug")
             matchingFallbacks += listOf("release")
             isDebuggable = false
+            isCrunchPngs = false
         }
     }
     packaging {
