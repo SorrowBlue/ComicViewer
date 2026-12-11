@@ -23,6 +23,47 @@
   "platformAutomerge": true,
   "packageRules": [
     {
+      "description": "Use Google Maven Central mirror by default for Maven dependencies to avoid rate limiting",
+      "matchDatasources": [
+        "maven"
+      ],
+      "registryUrls": [
+        "https://maven-central.storage-download.googleapis.com/maven2/"
+      ]
+    },
+    {
+      "description": "Restrict Android and AndroidX Maven dependencies to Google Maven",
+      "matchDatasources": [
+        "maven"
+      ],
+      "matchPackageNames": [
+        "/^com\\.android\\./",
+        "/^androidx\\./",
+        "/^com\\.google\\.android\\./",
+        "/^com\\.google\\.testing\\./"
+      ],
+      "registryUrls": [
+        "https://dl.google.com/dl/android/maven2/"
+      ]
+    },
+    {
+      "description": "Use Gradle Plugin Portal for plugins hosted exclusively there",
+      "matchDatasources": [
+        "maven"
+      ],
+      "matchPackageNames": [
+        "com.mikepenz.aboutlibraries.plugin:com.mikepenz.aboutlibraries.plugin.gradle.plugin",
+        "dev.hydraulic.conveyor:dev.hydraulic.conveyor.gradle.plugin",
+        "dev.iurysouza.modulegraph.settings:dev.iurysouza.modulegraph.settings.gradle.plugin",
+        "io.github.baole.konture:io.github.baole.konture.gradle.plugin",
+        "io.github.pemistahl.version-catalog-linter:io.github.pemistahl.version-catalog-linter.gradle.plugin",
+        "org.gradle.toolchains.foojay-resolver-convention:org.gradle.toolchains.foojay-resolver-convention.gradle.plugin"
+      ],
+      "registryUrls": [
+        "https://plugins.gradle.org/m2/"
+      ]
+    },
+    {
       "description": "Automerge patch, pin, and digest updates",
       "matchUpdateTypes": [
         "patch",
