@@ -98,8 +98,8 @@ tasks.named<Delete>("clean") {
 }
 
 konture {
-    excludeConfigurations("dokka", "kover", "baselineProfile")
-    excludeModules(":framework:common", ":", ":app:androidBenchmark")
+    excludeConfigurations("test*", "benchmark*", "testedapks", "dokka", "kover", "baselineProfile")
+    excludeModules(":", ":app:androidBenchmark")
 }
 
 versionCatalogUpdate {
