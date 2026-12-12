@@ -8,12 +8,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingConfig
 import androidx.paging.cachedIn
+import com.sorrowblue.comicviewer.domain.model.common.Resource
 import com.sorrowblue.comicviewer.domain.model.common.dataOrNull
 import com.sorrowblue.comicviewer.domain.model.file.Book
 import com.sorrowblue.comicviewer.domain.model.file.BookFile
 import com.sorrowblue.comicviewer.domain.model.file.BookFolder
 import com.sorrowblue.comicviewer.domain.model.file.File
 import com.sorrowblue.comicviewer.domain.model.file.Folder
+import com.sorrowblue.comicviewer.domain.usecase.ClearImageCacheUseCase
 import com.sorrowblue.comicviewer.domain.usecase.file.GetFileAttributeUseCase
 import com.sorrowblue.comicviewer.domain.usecase.file.GetFileSizeUseCase
 import com.sorrowblue.comicviewer.domain.usecase.file.PagingFolderBookThumbnailsUseCase
@@ -21,6 +23,7 @@ import com.sorrowblue.comicviewer.domain.usecase.readlater.AddReadLaterUseCase
 import com.sorrowblue.comicviewer.domain.usecase.readlater.DeleteReadLaterUseCase
 import com.sorrowblue.comicviewer.domain.usecase.readlater.ExistsReadLaterUseCase
 import com.sorrowblue.comicviewer.feature.file.section.FileInfoButtonsUiState
+import com.sorrowblue.comicviewer.framework.ui.EventFlow
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
@@ -31,12 +34,17 @@ import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+
+internal sealed interface FileInfoEvent {
+    data class ClearImageCacheResult(val isSuccess: Boolean) : FileInfoEvent
+}
 
 @AssistedInject
 internal class FileInfoViewModel(
@@ -48,10 +56,15 @@ internal class FileInfoViewModel(
     pagingFolderBookThumbnailsUseCase: PagingFolderBookThumbnailsUseCase,
     private val addReadLaterUseCase: AddReadLaterUseCase,
     private val deleteReadLaterUseCase: DeleteReadLaterUseCase,
+    private val clearImageCacheUseCase: ClearImageCacheUseCase,
 ) : ViewModel() {
+
+    val events: SharedFlow<FileInfoEvent>
+        field = EventFlow()
 
     private val fileFlow = MutableStateFlow(file)
     private val readLaterLoadingFlow = MutableStateFlow(false)
+    private val clearImageCacheLoadingFlow = MutableStateFlow(false)
     private val fileAttributeFlow =
         getFileAttributeUseCase(GetFileAttributeUseCase.Request(file.bookshelfId, file.path))
             .map { it.dataOrNull() }
@@ -67,13 +80,25 @@ internal class FileInfoViewModel(
             .map { it.dataOrNull() ?: -1L }
             .shareIn(viewModelScope, SharingStarted.Eagerly, 1)
 
+    private val buttonsUiStateFlow = combine(
+        isReadLaterFlow,
+        readLaterLoadingFlow,
+        clearImageCacheLoadingFlow,
+    ) { isReadLater, readLaterLoading, clearImageCacheLoading ->
+        FileInfoButtonsUiState(
+            readLaterChecked = isReadLater,
+            readLaterLoading = readLaterLoading,
+            isOpenFolderEnabled = isOpenFolderEnabled,
+            clearImageCacheLoading = clearImageCacheLoading,
+        )
+    }
+
     val uiState = combine(
         fileFlow,
-        isReadLaterFlow,
         fileSizeFlow,
         fileAttributeFlow,
-        readLaterLoadingFlow,
-    ) { currentFile, isReadLater, fileSize, fileAttribute, readLaterLoading ->
+        buttonsUiStateFlow,
+    ) { currentFile, fileSize, fileAttribute, buttonsUiState ->
         val resolvedSize = if (0 <= fileSize) fileSize else currentFile.size
         FileInfoScreenUiState(
             file = when (currentFile) {
@@ -82,11 +107,7 @@ internal class FileInfoViewModel(
                 is Folder -> currentFile.copy(size = resolvedSize)
             },
             attribute = fileAttribute,
-            fileInfoButtonsUiState = FileInfoButtonsUiState(
-                readLaterChecked = isReadLater,
-                readLaterLoading = readLaterLoading,
-                isOpenFolderEnabled = isOpenFolderEnabled,
-            ),
+            fileInfoButtonsUiState = buttonsUiState,
         )
     }.stateIn(
         viewModelScope,
@@ -125,6 +146,46 @@ internal class FileInfoViewModel(
                 addReadLaterUseCase(AddReadLaterUseCase.Request(file.bookshelfId, file.path))
             }
             readLaterLoadingFlow.value = false
+        }
+    }
+
+    fun clearBookImageCache() {
+        if (clearImageCacheLoadingFlow.value) return
+        clearImageCacheLoadingFlow.value = true
+        viewModelScope.launch {
+            val result = try {
+                val currentFile = fileFlow.value
+                clearImageCacheUseCase(
+                    ClearImageCacheUseCase.BookRequest(
+                        bookshelfId = currentFile.bookshelfId,
+                        path = currentFile.path,
+                        totalPageCount = (currentFile as? Book)?.totalPageCount ?: 0,
+                    ),
+                )
+            } finally {
+                clearImageCacheLoadingFlow.value = false
+            }
+            events.tryEmit(FileInfoEvent.ClearImageCacheResult(result is Resource.Success))
+        }
+    }
+
+    fun clearFolderImageCache(includeSubfolders: Boolean) {
+        if (clearImageCacheLoadingFlow.value) return
+        clearImageCacheLoadingFlow.value = true
+        viewModelScope.launch {
+            val result = try {
+                val currentFile = fileFlow.value
+                clearImageCacheUseCase(
+                    ClearImageCacheUseCase.FolderRequest(
+                        bookshelfId = currentFile.bookshelfId,
+                        path = currentFile.path,
+                        includeSubfolders = includeSubfolders,
+                    ),
+                )
+            } finally {
+                clearImageCacheLoadingFlow.value = false
+            }
+            events.tryEmit(FileInfoEvent.ClearImageCacheResult(result is Resource.Success))
         }
     }
 

@@ -48,6 +48,7 @@ import com.sorrowblue.comicviewer.framework.ui.material3.CloseIconButton
  * @param onCloseClick Callback invoked when the close icon button is clicked.
  * @param modifier The [Modifier] to be applied to the scaffold.
  * @param actions The composable displayed in the bottom bar slot (e.g. action buttons).
+ * @param snackbarHost The composable displayed in the snackbar host slot.
  * @param scaffoldDirective The [PaneScaffoldDirective] specifying pane layout configuration,
  * defaults to calculating from [currentWindowAdaptiveInfoV2].
  * @param scrollState The [ScrollState] of the inner content, used in multi-pane mode to display
@@ -60,6 +61,7 @@ fun ExtraPaneScaffold(
     onCloseClick: () -> Unit,
     modifier: Modifier = Modifier,
     actions: @Composable () -> Unit = {},
+    snackbarHost: @Composable () -> Unit = {},
     scaffoldDirective: PaneScaffoldDirective =
         calculatePaneScaffoldDirective(currentWindowAdaptiveInfoV2()),
     scrollState: ScrollState? = null,
@@ -120,6 +122,7 @@ fun ExtraPaneScaffold(
                 ).clip(ComicTheme.shapes.large)
         },
         bottomBar = actions,
+        snackbarHost = snackbarHost,
         content = content,
     )
 }

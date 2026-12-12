@@ -251,4 +251,33 @@ interface FileRepository {
         bookshelf: Bookshelf,
         path: String,
     ): Resource<Long, FileRepositoryQueryError>
+
+    /**
+     * Returns all [Book] items under [parent] in [bookshelfId].
+     *
+     * @param includeSubfolders If `true`, includes books in nested subfolders recursively;
+     *   otherwise only direct child books are returned.
+     */
+    suspend fun findBooksInFolder(
+        bookshelfId: BookshelfId,
+        parent: String,
+        includeSubfolders: Boolean,
+    ): List<Book>
+
+    /**
+     * Clears the persisted thumbnail cache key for the file at [path] in [bookshelfId].
+     */
+    suspend fun clearCacheKey(bookshelfId: BookshelfId, path: String)
+
+    /**
+     * Clears persisted thumbnail cache keys for books under [parent] in [bookshelfId].
+     *
+     * @param includeSubfolders If `true`, clears keys in nested subfolders recursively;
+     *   otherwise only direct child books are cleared.
+     */
+    suspend fun clearCacheKeysInFolder(
+        bookshelfId: BookshelfId,
+        parent: String,
+        includeSubfolders: Boolean,
+    )
 }

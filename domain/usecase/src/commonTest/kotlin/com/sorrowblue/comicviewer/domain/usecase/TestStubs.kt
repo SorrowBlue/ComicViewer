@@ -10,6 +10,7 @@ import com.sorrowblue.comicviewer.domain.model.book.BookPageSession
 import com.sorrowblue.comicviewer.domain.model.bookshelf.Bookshelf
 import com.sorrowblue.comicviewer.domain.model.bookshelf.BookshelfFolder
 import com.sorrowblue.comicviewer.domain.model.bookshelf.BookshelfId
+import com.sorrowblue.comicviewer.domain.model.cache.BookImageCacheTarget
 import com.sorrowblue.comicviewer.domain.model.cache.BookshelfImageCacheInfo
 import com.sorrowblue.comicviewer.domain.model.cache.ImageCache
 import com.sorrowblue.comicviewer.domain.model.cache.OtherImageCache
@@ -57,6 +58,11 @@ internal open class StubImageCacheRepository : ImageCacheRepository {
     override suspend fun clearImageCache(
         bookshelfId: BookshelfId,
         imageCache: ImageCache,
+    ): Resource<Unit, Resource.SystemError> = Resource.Success(Unit)
+
+    override suspend fun clearBookImageCache(
+        bookshelfId: BookshelfId,
+        targets: List<BookImageCacheTarget>,
     ): Resource<Unit, Resource.SystemError> = Resource.Success(Unit)
 
     override fun getBookshelfImageCacheInfo(
@@ -192,6 +198,20 @@ internal open class StubFileRepository : FileRepository {
         bookshelf: Bookshelf,
         path: String,
     ): Resource<Long, FileRepositoryQueryError> = TODO()
+
+    override suspend fun findBooksInFolder(
+        bookshelfId: BookshelfId,
+        parent: String,
+        includeSubfolders: Boolean,
+    ): List<Book> = TODO()
+
+    override suspend fun clearCacheKey(bookshelfId: BookshelfId, path: String): Unit = TODO()
+
+    override suspend fun clearCacheKeysInFolder(
+        bookshelfId: BookshelfId,
+        parent: String,
+        includeSubfolders: Boolean,
+    ): Unit = TODO()
 }
 
 internal open class StubRemoteStorageClient : RemoteStorageClient {

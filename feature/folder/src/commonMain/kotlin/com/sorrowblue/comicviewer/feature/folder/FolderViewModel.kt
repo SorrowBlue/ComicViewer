@@ -16,6 +16,7 @@ import com.sorrowblue.comicviewer.domain.model.file.File
 import com.sorrowblue.comicviewer.domain.model.settings.folder.FileListDisplay
 import com.sorrowblue.comicviewer.domain.model.settings.folder.FolderSortScope
 import com.sorrowblue.comicviewer.domain.model.settings.folder.SortType
+import com.sorrowblue.comicviewer.domain.usecase.ClearImageCacheUseCase
 import com.sorrowblue.comicviewer.domain.usecase.bookshelf.GetBookshelfInfoUseCase
 import com.sorrowblue.comicviewer.domain.usecase.file.GetFileUseCase
 import com.sorrowblue.comicviewer.domain.usecase.file.PagingFileUseCase
@@ -45,6 +46,8 @@ import kotlinx.coroutines.launch
 
 internal sealed interface FolderScreenUiEvent {
     data object Reload : FolderScreenUiEvent
+
+    data class ClearImageCacheResult(val isSuccess: Boolean) : FolderScreenUiEvent
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -58,7 +61,10 @@ internal class FolderViewModel(
     private val pagingFileUseCase: PagingFileUseCase,
     getFileUseCase: GetFileUseCase,
     private val folderDisplaySettingsUseCase: ManageFolderDisplaySettingsUseCase,
+    private val clearImageCacheUseCase: ClearImageCacheUseCase,
 ) : ViewModel() {
+
+    private var isClearingImageCache = false
 
     val events: SharedFlow<FolderScreenUiEvent>
         field = EventFlow()
@@ -167,6 +173,25 @@ internal class FolderViewModel(
             if (isChanged) {
                 events.tryEmit(FolderScreenUiEvent.Reload)
             }
+        }
+    }
+
+    fun onClearImageCacheConfirm(includeSubfolders: Boolean) {
+        if (isClearingImageCache) return
+        isClearingImageCache = true
+        viewModelScope.launch {
+            val result = try {
+                clearImageCacheUseCase(
+                    ClearImageCacheUseCase.FolderRequest(
+                        bookshelfId = bookshelfId,
+                        path = path,
+                        includeSubfolders = includeSubfolders,
+                    ),
+                )
+            } finally {
+                isClearingImageCache = false
+            }
+            events.tryEmit(FolderScreenUiEvent.ClearImageCacheResult(result is Resource.Success))
         }
     }
 

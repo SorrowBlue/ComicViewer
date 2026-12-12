@@ -16,6 +16,7 @@ import com.github.skydoves.navgraph.annotations.NavDestination
 import com.github.skydoves.navgraph.annotations.NavEdge
 import com.github.skydoves.navgraph.annotations.NavPreview
 import com.sorrowblue.comicviewer.domain.model.collection.CollectionId
+import com.sorrowblue.comicviewer.domain.model.file.Book
 import com.sorrowblue.comicviewer.feature.book.BookScreen
 import com.sorrowblue.comicviewer.feature.book.BookScreenUiState
 import com.sorrowblue.comicviewer.feature.book.navigation.BookMenuNavKey
@@ -35,7 +36,7 @@ internal fun ReceiveBookScreenRoot(
     uri: String,
     onBackClick: () -> Unit,
     onSettingsClick: () -> Unit = {},
-    onContainerLongClick: () -> Unit = {},
+    onContainerLongClick: (Book) -> Unit = {},
 ) {
     val viewModel = assistedMetroViewModel<ReceiveBookViewModel, ReceiveBookViewModel.Factory> {
         create(uri = uri)
@@ -59,7 +60,7 @@ internal fun ReceiveBookScreenRoot(
                     onBackClick = onBackClick,
                     onNextBookClick = {},
                     onContainerClick = state::toggleTooltip,
-                    onContainerLongClick = onContainerLongClick,
+                    onContainerLongClick = { onContainerLongClick(state.uiState.book) },
                     onPageChange = state::onPageChange,
                     onPageMeasure = state::onPageMeasure,
                     onSettingsClick = onSettingsClick,

@@ -338,4 +338,19 @@ private open class StubFileRepositoryForThumbnailTest : FileRepository {
         bookshelf: Bookshelf,
         path: String,
     ): Resource<Long, FileRepositoryQueryError> = error("Unused")
+
+    override suspend fun findBooksInFolder(
+        bookshelfId: BookshelfId,
+        parent: String,
+        includeSubfolders: Boolean,
+    ): List<Book> = error("Unused")
+
+    override suspend fun clearCacheKey(bookshelfId: BookshelfId, path: String): Unit =
+        error("Unused")
+
+    override suspend fun clearCacheKeysInFolder(
+        bookshelfId: BookshelfId,
+        parent: String,
+        includeSubfolders: Boolean,
+    ): Unit = error("Unused")
 }

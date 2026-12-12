@@ -13,12 +13,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.sorrowblue.comicviewer.framework.designsystem.icon.ComicIcons
+import com.sorrowblue.comicviewer.framework.ui.FrameworkResString
 import com.sorrowblue.comicviewer.framework.ui.component.file.ActionButton
 import comicviewer.feature.file.generated.resources.Res
 import comicviewer.feature.file.generated.resources.file_info_label_add_collection
 import comicviewer.feature.file.generated.resources.file_info_label_add_read_later
 import comicviewer.feature.file.generated.resources.file_info_label_open_folder
 import comicviewer.feature.file.generated.resources.file_info_label_remove_read_later
+import comicviewer.framework.ui.generated.resources.action_clear_image_cache
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -27,6 +29,7 @@ internal fun FileInfoButtons(
     onReadLaterClick: () -> Unit,
     onCollectionClick: () -> Unit,
     onOpenFolderClick: () -> Unit,
+    onClearImageCacheClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     FlowRow(
@@ -65,14 +68,15 @@ internal fun FileInfoButtons(
                 },
             )
         }
-//        ActionButton(
-//            modifier = Modifier.testTag("RefreshButton").fillMaxWidth(),
-//            onClick = {},
-//            icon = ComicIcons.Refresh,
-//            text = {
-//                Text(text = "Regenerate Thumbnail")
-//            },
-//            enabled = false,
-//        )
+        ActionButton(
+            modifier = Modifier.testTag("ClearImageCacheButton").fillMaxWidth(),
+            onClick = onClearImageCacheClick,
+            icon = ComicIcons.Delete,
+            text = {
+                Text(text = stringResource(FrameworkResString.action_clear_image_cache))
+            },
+            enabled = !uiState.clearImageCacheLoading,
+            loading = uiState.clearImageCacheLoading,
+        )
     }
 }

@@ -24,6 +24,7 @@ import com.sorrowblue.comicviewer.domain.model.settings.folder.FolderSortScope
 import com.sorrowblue.comicviewer.domain.model.settings.folder.SortType
 import com.sorrowblue.comicviewer.feature.folder.component.SortTypeItem
 import com.sorrowblue.comicviewer.framework.designsystem.icon.ComicIcons
+import com.sorrowblue.comicviewer.framework.ui.FrameworkResString
 import com.sorrowblue.comicviewer.framework.ui.adaptive.AdaptiveAppBar
 import com.sorrowblue.comicviewer.framework.ui.component.file.FileListDisplayItem
 import com.sorrowblue.comicviewer.framework.ui.component.file.GridSizeItem
@@ -34,6 +35,7 @@ import com.sorrowblue.comicviewer.framework.ui.material3.settingsItem
 import com.sorrowblue.comicviewer.framework.ui.preview.PreviewTheme
 import comicviewer.feature.folder.generated.resources.Res
 import comicviewer.feature.folder.generated.resources.folder_label_search
+import comicviewer.framework.ui.generated.resources.action_clear_image_cache
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -47,6 +49,7 @@ internal fun FolderAppBar(
     onGridSizeClick: () -> Unit,
     onHiddenFilesChange: (Boolean) -> Unit,
     onFileListDisplayChange: (FileListDisplay) -> Unit,
+    onClearImageCacheClick: () -> Unit,
     modifier: Modifier = Modifier,
     scrollBehavior: TopAppBarScrollBehavior? = null,
     scrollBehavior2: TopAppBarScrollBehavior? = null,
@@ -77,6 +80,17 @@ internal fun FolderAppBar(
                     HiddenFilesToggleableItem(
                         checked = uiState.showHiddenFiles,
                         onCheckedChange = onHiddenFilesChange,
+                    )
+                    clickableItem(
+                        onClick = onClearImageCacheClick,
+                        icon = {
+                            Icon(
+                                ComicIcons.Delete,
+                                stringResource(FrameworkResString.action_clear_image_cache),
+                            )
+                        },
+                        label = { stringResource(FrameworkResString.action_clear_image_cache) },
+                        testTag = "ClearImageCacheButton",
                     )
                     settingsItem(onClick = onSettingsClick)
                 }
@@ -128,6 +142,7 @@ private fun FolderAppBarPreview() {
             onGridSizeClick = {},
             onHiddenFilesChange = {},
             onFileListDisplayChange = {},
+            onClearImageCacheClick = {},
         )
     }
 }

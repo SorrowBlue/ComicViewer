@@ -411,6 +411,45 @@ internal class FileRepositoryImpl(
         }
     }
 
+    override suspend fun findBooksInFolder(
+        bookshelfId: BookshelfId,
+        parent: String,
+        includeSubfolders: Boolean,
+    ): List<Book> = withContext(dispatcher) {
+        val entities = if (includeSubfolders) {
+            dao.findBooksRecursively(bookshelfId = bookshelfId.value, parent = parent)
+        } else {
+            dao.findBooksByParent(bookshelfId = bookshelfId.value, parent = parent)
+        }
+        entities.mapNotNull { it.toModel() as? Book }
+    }
+
+    override suspend fun clearCacheKey(bookshelfId: BookshelfId, path: String) {
+        withContext(dispatcher) {
+            dao.updateCacheKeyToEmpty(bookshelfId = bookshelfId.value, path = path)
+        }
+    }
+
+    override suspend fun clearCacheKeysInFolder(
+        bookshelfId: BookshelfId,
+        parent: String,
+        includeSubfolders: Boolean,
+    ) {
+        withContext(dispatcher) {
+            if (includeSubfolders) {
+                dao.updateCacheKeysToEmptyRecursively(
+                    bookshelfId = bookshelfId.value,
+                    parent = parent,
+                )
+            } else {
+                dao.updateCacheKeysToEmptyByParent(
+                    bookshelfId = bookshelfId.value,
+                    parent = parent,
+                )
+            }
+        }
+    }
+
     override suspend fun deleteAllHistory() {
         withContext(dispatcher) {
             dao.deleteAllHistory()

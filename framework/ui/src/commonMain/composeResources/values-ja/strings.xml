@@ -8,6 +8,14 @@
     <string name="file_desc_open_file_info">ファイル情報を見る</string>
     <string name="file_action_change_grid_size">グリッドサイズ</string>
     <string name="file_action_show_hidden">隠しファイルを表示</string>
+    <string name="action_clear_image_cache">画像キャッシュを削除</string>
+    <string name="dialog_clear_folder_image_cache_title">画像キャッシュを削除</string>
+    <string name="dialog_clear_folder_image_cache_message">削除する範囲を選択してください（サムネイルとページ画像が削除されます）。</string>
+    <string name="dialog_clear_folder_image_cache_this_folder_only">このフォルダのみ</string>
+    <string name="dialog_clear_folder_image_cache_include_subfolders">サブフォルダを含む</string>
+    <string name="dialog_clear_folder_image_cache_confirm">削除</string>
+    <string name="msg_clear_image_cache_completed">画像キャッシュを削除しました</string>
+    <string name="msg_clear_image_cache_failed">画像キャッシュの削除に失敗しました</string>
     <string name="file_label_folder">フォルダ</string>
     <string name="file_label_read_completed">読了</string>
     <string name="file_label_read_percent">%1$d% 既読</string>

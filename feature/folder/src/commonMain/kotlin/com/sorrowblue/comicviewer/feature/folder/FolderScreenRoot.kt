@@ -6,13 +6,21 @@ package com.sorrowblue.comicviewer.feature.folder
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sorrowblue.comicviewer.domain.model.bookshelf.BookshelfId
 import com.sorrowblue.comicviewer.domain.model.file.File
 import com.sorrowblue.comicviewer.framework.ui.EventEffect
+import com.sorrowblue.comicviewer.framework.ui.FrameworkResString
+import com.sorrowblue.comicviewer.framework.ui.component.file.ClearFolderImageCacheDialog
+import comicviewer.framework.ui.generated.resources.msg_clear_image_cache_completed
+import comicviewer.framework.ui.generated.resources.msg_clear_image_cache_failed
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
+import org.jetbrains.compose.resources.getString
 
 @Composable
 fun FolderScreenRoot(
@@ -38,6 +46,7 @@ fun FolderScreenRoot(
         restorePath = restorePath,
         showSearch = showSearch,
     )
+    var showClearFolderCacheDialog by remember { mutableStateOf(false) }
     FolderScreen(
         uiState = uiState,
         lazyPagingItems = state.lazyPagingItems,
@@ -53,9 +62,20 @@ fun FolderScreenRoot(
         onGridSizeClick = viewModel::onGridSizeClick,
         onHiddenFilesChange = viewModel::onHiddenFilesChange,
         onFileListDisplayChange = viewModel::onFileListDisplayChange,
+        onClearImageCacheClick = { showClearFolderCacheDialog = true },
         onRefresh = state::onRefresh,
         modifier = modifier.testTag("FolderScreenRoot"),
     )
+
+    if (showClearFolderCacheDialog) {
+        ClearFolderImageCacheDialog(
+            onDismissRequest = { showClearFolderCacheDialog = false },
+            onConfirmClick = { includeSubfolders ->
+                showClearFolderCacheDialog = false
+                viewModel.onClearImageCacheConfirm(includeSubfolders)
+            },
+        )
+    }
 
     EventEffect(state.events) {
         when (it) {
@@ -66,6 +86,17 @@ fun FolderScreenRoot(
         when (it) {
             FolderScreenUiEvent.Reload -> {
                 state.onRefresh()
+            }
+
+            is FolderScreenUiEvent.ClearImageCacheResult -> {
+                val message = getString(
+                    if (it.isSuccess) {
+                        FrameworkResString.msg_clear_image_cache_completed
+                    } else {
+                        FrameworkResString.msg_clear_image_cache_failed
+                    },
+                )
+                state.snackbarHostState.showSnackbar(message)
             }
         }
     }

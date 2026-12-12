@@ -10,4 +10,5 @@ import com.sorrowblue.comicviewer.feature.book.section.PageScale
 internal data class BookMenuScreenUiState(
     val pageFormat2: PageFormat2 = PageFormat2.Default,
     val pageScale: PageScale = PageScale.Fit,
+    val isClearingImageCache: Boolean = false,
 )

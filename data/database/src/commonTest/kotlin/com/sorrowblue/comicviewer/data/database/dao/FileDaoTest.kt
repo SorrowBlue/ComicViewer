@@ -324,4 +324,160 @@ internal class FileDaoTest : DatabaseTest() {
         assertEquals("", updated?.info?.cacheKey)
         assertEquals(0, updated?.info?.totalPageCount)
     }
+
+    @Test
+    fun findBooksAndClearCacheKeysInFolder_handlesDirectAndRecursiveScopesWithoutPrefixCollision() =
+        runTest {
+            val bookshelfEntity = factory.createBookshelfEntity().let { entity ->
+                dao.upsert(entity).let {
+                    entity.copy(id = BookshelfId(it.toInt()))
+                }
+            }
+            val targetFolder = factory.createFileEntity(
+                index = 0,
+                bookshelfId = bookshelfEntity.id,
+                parent = "/",
+            ).copy(
+                path = "/comic",
+                name = "comic",
+                fileType = FileEntity.Type.FOLDER,
+                fileTypeOrder = FileEntity.Type.FOLDER.order,
+            )
+            val subFolder = factory.createFileEntity(
+                index = 1,
+                bookshelfId = bookshelfEntity.id,
+                parent = "/comic",
+            ).copy(
+                path = "/comic/sub",
+                name = "sub",
+                fileType = FileEntity.Type.FOLDER,
+                fileTypeOrder = FileEntity.Type.FOLDER.order,
+            )
+            val siblingSimilarPrefixFolder = factory.createFileEntity(
+                index = 2,
+                bookshelfId = bookshelfEntity.id,
+                parent = "/",
+            ).copy(
+                path = "/comic2",
+                name = "comic2",
+                fileType = FileEntity.Type.FOLDER,
+                fileTypeOrder = FileEntity.Type.FOLDER.order,
+            )
+            val directBook = factory.createFileEntity(
+                index = 3,
+                bookshelfId = bookshelfEntity.id,
+                parent = "/comic",
+            ).copy(
+                path = "/comic/direct.cbz",
+                name = "direct.cbz",
+                fileType = FileEntity.Type.FILE,
+                fileTypeOrder = FileEntity.Type.FILE.order,
+                info = EmbeddedFileInfoEntity(cacheKey = "key_direct", totalPageCount = 10),
+            )
+            val nestedBook = factory.createFileEntity(
+                index = 4,
+                bookshelfId = bookshelfEntity.id,
+                parent = "/comic/sub",
+            ).copy(
+                path = "/comic/sub/nested.cbz",
+                name = "nested.cbz",
+                fileType = FileEntity.Type.FILE,
+                fileTypeOrder = FileEntity.Type.FILE.order,
+                info = EmbeddedFileInfoEntity(cacheKey = "key_nested", totalPageCount = 20),
+            )
+            val imageFolderBook = factory.createFileEntity(
+                index = 5,
+                bookshelfId = bookshelfEntity.id,
+                parent = "/comic/sub",
+            ).copy(
+                path = "/comic/sub/img_book",
+                name = "img_book",
+                fileType = FileEntity.Type.IMAGE_FOLDER,
+                fileTypeOrder = FileEntity.Type.IMAGE_FOLDER.order,
+                info = EmbeddedFileInfoEntity(cacheKey = "key_img_book", totalPageCount = 5),
+            )
+            val unrelatedBook = factory.createFileEntity(
+                index = 6,
+                bookshelfId = bookshelfEntity.id,
+                parent = "/comic2",
+            ).copy(
+                path = "/comic2/other.cbz",
+                name = "other.cbz",
+                fileType = FileEntity.Type.FILE,
+                fileTypeOrder = FileEntity.Type.FILE.order,
+                info = EmbeddedFileInfoEntity(cacheKey = "key_other", totalPageCount = 15),
+            )
+            val fileDao = database.fileDao()
+            fileDao.upsertAll(
+                listOf(
+                    targetFolder,
+                    subFolder,
+                    siblingSimilarPrefixFolder,
+                    directBook,
+                    nestedBook,
+                    imageFolderBook,
+                    unrelatedBook,
+                ),
+            )
+
+            // Direct children only
+            val directBooks = fileDao.findBooksByParent(bookshelfEntity.id.value, "/comic")
+            assertEquals(listOf(directBook.path), directBooks.map { it.path })
+
+            // Recursive (direct + nested, excluding sibling "/comic2")
+            val recursiveBooks = fileDao.findBooksRecursively(bookshelfEntity.id.value, "/comic")
+            assertEquals(
+                setOf(directBook.path, nestedBook.path, imageFolderBook.path),
+                recursiveBooks.map { it.path }.toSet(),
+            )
+
+            // Clear single book cache key
+            fileDao.updateCacheKeyToEmpty(bookshelfEntity.id.value, directBook.path)
+            assertEquals(
+                "",
+                fileDao.find(bookshelfEntity.id.value, directBook.path)?.fileEntity?.info?.cacheKey,
+            )
+            assertEquals(
+                "key_nested",
+                fileDao.find(bookshelfEntity.id.value, nestedBook.path)?.fileEntity?.info?.cacheKey,
+            )
+
+            // Re-populate direct book cache key and test clear by parent (direct only)
+            fileDao.upsert(directBook)
+            fileDao.updateCacheKeysToEmptyByParent(bookshelfEntity.id.value, "/comic")
+            assertEquals(
+                "",
+                fileDao.find(bookshelfEntity.id.value, directBook.path)?.fileEntity?.info?.cacheKey,
+            )
+            assertEquals(
+                "key_nested",
+                fileDao.find(bookshelfEntity.id.value, nestedBook.path)?.fileEntity?.info?.cacheKey,
+            )
+
+            // Re-populate and test recursive clear
+            fileDao.upsert(directBook)
+            fileDao.updateCacheKeysToEmptyRecursively(bookshelfEntity.id.value, "/comic")
+            assertEquals(
+                "",
+                fileDao.find(bookshelfEntity.id.value, directBook.path)?.fileEntity?.info?.cacheKey,
+            )
+            assertEquals(
+                "",
+                fileDao.find(bookshelfEntity.id.value, nestedBook.path)?.fileEntity?.info?.cacheKey,
+            )
+            assertEquals(
+                "",
+                fileDao.find(
+                    bookshelfEntity.id.value,
+                    imageFolderBook.path,
+                )?.fileEntity?.info?.cacheKey,
+            )
+            assertEquals(
+                "key_other",
+                fileDao.find(
+                    bookshelfEntity.id.value,
+                    unrelatedBook.path,
+                )?.fileEntity?.info?.cacheKey,
+            )
+        }
 }

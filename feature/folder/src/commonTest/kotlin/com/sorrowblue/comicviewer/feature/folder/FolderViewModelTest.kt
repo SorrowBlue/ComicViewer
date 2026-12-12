@@ -17,6 +17,7 @@ import com.sorrowblue.comicviewer.domain.model.settings.folder.FolderSortScope
 import com.sorrowblue.comicviewer.domain.model.settings.folder.SortType
 import com.sorrowblue.comicviewer.domain.model.settings.folder.isSameFolderPath
 import com.sorrowblue.comicviewer.domain.model.settings.folder.isSubfolderPath
+import com.sorrowblue.comicviewer.domain.usecase.ClearImageCacheUseCase
 import com.sorrowblue.comicviewer.domain.usecase.bookshelf.GetBookshelfInfoUseCase
 import com.sorrowblue.comicviewer.domain.usecase.file.GetFileUseCase
 import com.sorrowblue.comicviewer.domain.usecase.file.PagingFileUseCase
@@ -259,9 +260,57 @@ class FolderViewModelTest {
         assertEquals(listOf<FolderScreenUiEvent>(FolderScreenUiEvent.Reload), emittedEvents)
     }
 
+    @Test
+    fun onClearImageCacheConfirm_emitsResultWithExpectedRequest() = runTest(testDispatcher) {
+        val capturedRequests = mutableListOf<ClearImageCacheUseCase.Request>()
+        var nextResult: Resource<Unit, Unit> = Resource.Success(Unit)
+        val fakeClearUseCase = object : ClearImageCacheUseCase() {
+            override suspend fun run(request: Request): Resource<Unit, Unit> {
+                capturedRequests.add(request)
+                return nextResult
+            }
+        }
+        val viewModel = createViewModel(
+            path = folderPath,
+            settingsUseCase = FakeManageFolderDisplaySettingsUseCase(),
+            clearImageCacheUseCase = fakeClearUseCase,
+        )
+        val emittedEvents = mutableListOf<FolderScreenUiEvent>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.events.collect { emittedEvents.add(it) }
+        }
+        advanceUntilIdle()
+
+        viewModel.onClearImageCacheConfirm(includeSubfolders = false)
+        advanceUntilIdle()
+
+        nextResult = Resource.Error(Unit)
+        viewModel.onClearImageCacheConfirm(includeSubfolders = true)
+        advanceUntilIdle()
+
+        assertEquals(
+            listOf<ClearImageCacheUseCase.Request>(
+                ClearImageCacheUseCase.FolderRequest(bookshelfId, folderPath, false),
+                ClearImageCacheUseCase.FolderRequest(bookshelfId, folderPath, true),
+            ),
+            capturedRequests,
+        )
+        assertEquals(
+            listOf<FolderScreenUiEvent>(
+                FolderScreenUiEvent.ClearImageCacheResult(true),
+                FolderScreenUiEvent.ClearImageCacheResult(false),
+            ),
+            emittedEvents,
+        )
+    }
+
     private fun TestScope.createViewModel(
         path: String,
         settingsUseCase: ManageFolderDisplaySettingsUseCase,
+        clearImageCacheUseCase: ClearImageCacheUseCase = object : ClearImageCacheUseCase() {
+            override suspend fun run(request: Request): Resource<Unit, Unit> =
+                Resource.Success(Unit)
+        },
     ): FolderViewModel {
         val fakeBookshelfInfoUseCase = object : GetBookshelfInfoUseCase() {
             override fun run(request: BookshelfId): Flow<Resource<BookshelfFolder, Error>> =
@@ -292,6 +341,7 @@ class FolderViewModelTest {
             pagingFileUseCase = fakePagingFileUseCase,
             getFileUseCase = fakeGetFileUseCase,
             folderDisplaySettingsUseCase = settingsUseCase,
+            clearImageCacheUseCase = clearImageCacheUseCase,
         )
     }
 }

@@ -213,6 +213,66 @@ internal interface FileDao {
     @Query("UPDATE file SET cache_key = '' WHERE bookshelf_id = :bookshelfId AND cache_key != ''")
     suspend fun updateCacheKeyToEmpty(bookshelfId: Int)
 
+    @Query(
+        "UPDATE file SET cache_key = '' WHERE bookshelf_id = :bookshelfId AND path = :path AND cache_key != ''",
+    )
+    suspend fun updateCacheKeyToEmpty(bookshelfId: Int, path: String)
+
+    @Query(
+        "UPDATE file SET cache_key = '' WHERE bookshelf_id = :bookshelfId AND parent = :parent AND file_type != 'FOLDER' AND cache_key != ''",
+    )
+    suspend fun updateCacheKeysToEmptyByParent(bookshelfId: Int, parent: String)
+
+    @Query(
+        "UPDATE file SET cache_key = '' WHERE bookshelf_id = :bookshelfId AND parent IN (:parents) AND file_type != 'FOLDER' AND cache_key != ''",
+    )
+    suspend fun updateCacheKeysToEmptyByParents(bookshelfId: Int, parents: List<String>)
+
+    @Query(
+        "SELECT * FROM file WHERE bookshelf_id = :bookshelfId AND parent = :parent AND file_type != 'FOLDER'",
+    )
+    suspend fun findBooksByParent(bookshelfId: Int, parent: String): List<FileEntity>
+
+    @Query(
+        """
+        WITH RECURSIVE folder_tree(path) AS (
+          SELECT :parent
+          UNION
+          SELECT f.path FROM file f
+          INNER JOIN folder_tree ft ON f.parent = ft.path
+          WHERE f.bookshelf_id = :bookshelfId AND f.file_type = 'FOLDER'
+        )
+        SELECT * FROM file
+        WHERE bookshelf_id = :bookshelfId
+          AND file_type != 'FOLDER'
+          AND parent IN (SELECT path FROM folder_tree)
+        """,
+    )
+    suspend fun findBooksRecursively(bookshelfId: Int, parent: String): List<FileEntity>
+
+    @Query(
+        """
+        WITH RECURSIVE folder_tree(path) AS (
+          SELECT :parent
+          UNION
+          SELECT f.path FROM file f
+          INNER JOIN folder_tree ft ON f.parent = ft.path
+          WHERE f.bookshelf_id = :bookshelfId AND f.file_type = 'FOLDER'
+        )
+        SELECT path FROM folder_tree
+        """,
+    )
+    suspend fun findDescendantFolderPaths(bookshelfId: Int, parent: String): List<String>
+
+    @Transaction
+    suspend fun updateCacheKeysToEmptyRecursively(bookshelfId: Int, parent: String) {
+        findDescendantFolderPaths(bookshelfId, parent)
+            .chunked(SqlBindChunkSize)
+            .forEach { parents ->
+                updateCacheKeysToEmptyByParents(bookshelfId, parents)
+            }
+    }
+
     @Query("SELECT * FROM file WHERE bookshelf_id = :bookshelfId AND parent = ''")
     suspend fun findRootFile(bookshelfId: Int): FileEntity?
 
@@ -452,3 +512,5 @@ private fun roomRawQuery(sql: String, bindArgs: List<Any>): RoomRawQuery =
             }
         }
     }
+
+private const val SqlBindChunkSize = 500

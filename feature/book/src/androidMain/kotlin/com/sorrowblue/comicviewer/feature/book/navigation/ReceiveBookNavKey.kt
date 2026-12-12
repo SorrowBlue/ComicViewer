@@ -25,7 +25,15 @@ internal fun receiveBookNavEntry(navigator: Navigator) {
             uri = it.uri,
             onBackClick = navigator::goBack,
             onSettingsClick = { navigator.navigate(SettingsNavKey) },
-            onContainerLongClick = { navigator.navigate(BookMenuNavKey) },
+            onContainerLongClick = { book ->
+                navigator.navigate(
+                    BookMenuNavKey(
+                        bookshelfId = book.bookshelfId,
+                        path = book.path,
+                        totalPageCount = book.totalPageCount,
+                    ),
+                )
+            },
         )
     }
 }

@@ -43,8 +43,14 @@ internal fun bookNavEntry(navigator: Navigator) {
                     ),
                 )
             },
-            onContainerLongClick = {
-                navigator.navigate(BookMenuNavKey)
+            onContainerLongClick = { book ->
+                navigator.navigate(
+                    BookMenuNavKey(
+                        bookshelfId = book.bookshelfId,
+                        path = book.path,
+                        totalPageCount = book.totalPageCount,
+                    ),
+                )
             },
         )
     }

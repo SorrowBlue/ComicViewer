@@ -5,6 +5,7 @@
 package com.sorrowblue.comicviewer.domain.model.cache
 
 import com.sorrowblue.comicviewer.domain.model.bookshelf.Bookshelf
+import com.sorrowblue.comicviewer.domain.model.bookshelf.BookshelfId
 
 /**
  * Represents image cache usage information.
@@ -52,4 +53,19 @@ data class BookshelfImageCacheInfo(
     val bookshelf: Bookshelf,
     val thumbnailImageCache: ThumbnailImageCache,
     val bookPageImageCache: BookPageImageCache,
+)
+
+/**
+ * Identifies a book whose cached thumbnail and page images should be cleared.
+ *
+ * @property bookshelfId The identifier of the bookshelf containing the book.
+ * @property path The path of the book within the bookshelf.
+ * @property cacheKey The persisted thumbnail cache key, if known.
+ * @property totalPageCount The total number of pages in the book.
+ */
+data class BookImageCacheTarget(
+    val bookshelfId: BookshelfId,
+    val path: String,
+    val cacheKey: String = "",
+    val totalPageCount: Int = 0,
 )

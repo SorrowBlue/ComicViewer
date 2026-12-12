@@ -8,4 +8,5 @@ internal data class FileInfoButtonsUiState(
     val readLaterChecked: Boolean = false,
     val readLaterLoading: Boolean = false,
     val isOpenFolderEnabled: Boolean = false,
+    val clearImageCacheLoading: Boolean = false,
 )

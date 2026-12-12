@@ -58,6 +58,7 @@ internal fun FolderScreen(
     onGridSizeClick: () -> Unit,
     onHiddenFilesChange: (Boolean) -> Unit,
     onFileListDisplayChange: (FileListDisplay) -> Unit,
+    onClearImageCacheClick: () -> Unit,
     onRefresh: () -> Unit,
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
@@ -76,6 +77,7 @@ internal fun FolderScreen(
                 onGridSizeClick = onGridSizeClick,
                 onHiddenFilesChange = onHiddenFilesChange,
                 onFileListDisplayChange = onFileListDisplayChange,
+                onClearImageCacheClick = onClearImageCacheClick,
                 scrollBehavior = scrollBehavior,
                 scrollBehavior2 = scrollBehavior2,
             )
@@ -123,6 +125,7 @@ private fun FolderScreenPreview() = PreviewTheme {
         onGridSizeClick = {},
         onHiddenFilesChange = {},
         onFileListDisplayChange = {},
+        onClearImageCacheClick = {},
         onRefresh = {},
         snackbarHostState = SnackbarHostState(),
     )

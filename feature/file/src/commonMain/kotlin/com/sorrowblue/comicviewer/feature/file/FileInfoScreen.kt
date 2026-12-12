@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.layout.SupportingPaneScaffold
 import androidx.compose.material3.adaptive.layout.SupportingPaneScaffoldRole
@@ -22,6 +24,7 @@ import androidx.compose.material3.adaptive.layout.ThreePaneScaffoldDestinationIt
 import androidx.compose.material3.adaptive.navigation.rememberSupportingPaneScaffoldNavigator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.NonRestartableComposable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -74,10 +77,12 @@ internal fun LoadingContents() {
 internal fun FileInfoScreen(
     uiState: FileInfoScreenUiState,
     lazyPagingItems: LazyPagingItems<BookThumbnail>?,
+    snackbarHostState: SnackbarHostState,
     onBackClick: () -> Unit,
     onReadLaterClick: () -> Unit,
     onCollectionClick: () -> Unit,
     onOpenFolderClick: () -> Unit,
+    onClearImageCacheClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scrollState = rememberScrollState()
@@ -85,6 +90,7 @@ internal fun FileInfoScreen(
     ExtraPaneScaffold(
         title = { Text(text = "Book Details") },
         onCloseClick = onBackClick,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         modifier = modifier,
     ) { contentPadding ->
         Column(
@@ -107,6 +113,7 @@ internal fun FileInfoScreen(
                 onReadLaterClick = onReadLaterClick,
                 onCollectionClick = onCollectionClick,
                 onOpenFolderClick = onOpenFolderClick,
+                onClearImageCacheClick = onClearImageCacheClick,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(contentPadding.only(PaddingValuesSides.Horizontal))
@@ -179,10 +186,12 @@ private fun FileInfoScreenPreview(
                         fileInfoButtonsUiState = FileInfoButtonsUiState(isOpenFolderEnabled = true),
                     ),
                     lazyPagingItems = data.second?.collectAsLazyPagingItems(),
+                    snackbarHostState = remember { SnackbarHostState() },
                     onBackClick = {},
                     onReadLaterClick = {},
                     onCollectionClick = {},
                     onOpenFolderClick = {},
+                    onClearImageCacheClick = {},
                 )
             },
         )

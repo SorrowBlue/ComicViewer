@@ -6,6 +6,7 @@ package com.sorrowblue.comicviewer.domain.repository
 
 import com.sorrowblue.comicviewer.domain.model.bookshelf.Bookshelf
 import com.sorrowblue.comicviewer.domain.model.bookshelf.BookshelfId
+import com.sorrowblue.comicviewer.domain.model.cache.BookImageCacheTarget
 import com.sorrowblue.comicviewer.domain.model.cache.BookshelfImageCacheInfo
 import com.sorrowblue.comicviewer.domain.model.cache.ImageCache
 import com.sorrowblue.comicviewer.domain.model.cache.OtherImageCache
@@ -44,5 +45,14 @@ interface ImageCacheRepository {
     suspend fun clearImageCache(
         bookshelfId: BookshelfId,
         imageCache: ImageCache,
+    ): Resource<Unit, Resource.SystemError>
+
+    /**
+     * Clears thumbnail and page image caches (disk and memory) for the specified [targets]
+     * in [bookshelfId].
+     */
+    suspend fun clearBookImageCache(
+        bookshelfId: BookshelfId,
+        targets: List<BookImageCacheTarget>,
     ): Resource<Unit, Resource.SystemError>
 }

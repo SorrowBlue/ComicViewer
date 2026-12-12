@@ -19,7 +19,7 @@ internal fun BookScreenRoot(
     onBackClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onNextBookClick: (BookFile, CollectionId) -> Unit,
-    onContainerLongClick: () -> Unit,
+    onContainerLongClick: (BookFile) -> Unit,
 ) {
     BookScreenWrapper(
         bookshelfId = bookshelfId,
@@ -36,7 +36,7 @@ internal fun BookScreenRoot(
             onBackClick = onBackClick,
             onNextBookClick = { onNextBookClick(it, collectionId) },
             onContainerClick = state::toggleTooltip,
-            onContainerLongClick = onContainerLongClick,
+            onContainerLongClick = { onContainerLongClick(state.uiState.book) },
             onPageChange = state::onPageChange,
             onPageMeasure = state::onPageMeasure,
             onSettingsClick = onSettingsClick,
