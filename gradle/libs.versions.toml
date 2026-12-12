@@ -38,7 +38,6 @@ dokka = "2.3.1"
 edge2edgePreview = "0.10.1"
 filekit = "0.17.1"
 java = "21"
-jcifs = "3.0.6"
 junit = "4.13.2"
 kioarch = "0.4.0"
 kmcifs = "0.2.0"
@@ -118,7 +117,6 @@ detekt-ktlintWrapper = { group = "dev.detekt", name = "detekt-rules-ktlint-wrapp
 dokka-gradlePlugin = { group = "org.jetbrains.dokka", name = "dokka-gradle-plugin", version.ref = "dokka" }
 filekit-compose = { group = "io.github.vinceglb", name = "filekit-dialogs-compose", version.ref = "filekit" }
 filekit-core = { group = "io.github.vinceglb", name = "filekit-core", version.ref = "filekit" }
-jcifs = { group = "org.codelibs", name = "jcifs", version.ref = "jcifs" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 kioarch = { group = "com.sorrowblue.kioarch", name = "kioarch", version.ref = "kioarch" }
 kmcifs = { group = "com.sorrowblue.kmcifs", name = "kmcifs-client", version.ref = "kmcifs" }
