@@ -13,6 +13,7 @@ import com.sorrowblue.comicviewer.domain.model.bookshelf.DeviceStorage
 import com.sorrowblue.comicviewer.domain.model.common.InternalDataApi
 import com.sorrowblue.comicviewer.domain.model.common.Resource
 import com.sorrowblue.comicviewer.domain.repository.bookshelf.BookshelfScanManager
+import com.sorrowblue.comicviewer.domain.usecase.StubBookPageRepository
 import com.sorrowblue.comicviewer.domain.usecase.StubBookshelfRepository
 import com.sorrowblue.comicviewer.domain.usecase.StubStorageConnectionManager
 import com.sorrowblue.comicviewer.domain.usecase.invoke
@@ -222,15 +223,70 @@ class BookshelfUseCasesTest {
     }
 
     @Test
-    fun closeIdleStorageConnections_delegatesToStorageConnectionManager() = runTest {
-        val connectionManager = StubStorageConnectionManager()
-        val useCase = CloseIdleStorageConnectionsUseCaseImpl(connectionManager)
+    fun closeIdleStorageConnections_closesIdleReadersBeforeStorageConnections() = runTest {
+        val events = mutableListOf<String>()
+        val bookPageRepository = object : StubBookPageRepository() {
+            override suspend fun closeIdleReaders() {
+                super.closeIdleReaders()
+                events += "closeIdleReaders"
+            }
+        }
+        val connectionManager = object : StubStorageConnectionManager() {
+            override suspend fun closeIdleConnections() {
+                super.closeIdleConnections()
+                events += "closeIdleConnections"
+            }
+        }
+        val useCase = CloseIdleStorageConnectionsUseCaseImpl(
+            bookPageRepository = bookPageRepository,
+            storageConnectionManager = connectionManager,
+        )
 
         val result = useCase()
 
         assertEquals(Resource.Success(Unit), result)
+        assertEquals(1, bookPageRepository.closeIdleReadersCallCount)
         assertEquals(1, connectionManager.closeIdleCallCount)
+        assertEquals(listOf("closeIdleReaders", "closeIdleConnections"), events)
     }
+
+    @Test
+    fun closeIdleStorageConnections_whenBookPageRepositoryThrows_returnsError() = runTest {
+        val bookPageRepository = object : StubBookPageRepository() {
+            override suspend fun closeIdleReaders() {
+                error("Close idle readers failed")
+            }
+        }
+        val connectionManager = StubStorageConnectionManager()
+        val useCase = CloseIdleStorageConnectionsUseCaseImpl(
+            bookPageRepository = bookPageRepository,
+            storageConnectionManager = connectionManager,
+        )
+
+        val result = useCase()
+
+        assertEquals(Resource.Error(Unit), result)
+        assertEquals(0, connectionManager.closeIdleCallCount)
+    }
+
+    @Test
+    fun closeIdleStorageConnections_whenBookPageRepositoryCancelled_rethrowsCancellation() =
+        runTest {
+            val bookPageRepository = object : StubBookPageRepository() {
+                override suspend fun closeIdleReaders(): Unit =
+                    throw CancellationException("Cancelled")
+            }
+            val connectionManager = StubStorageConnectionManager()
+            val useCase = CloseIdleStorageConnectionsUseCaseImpl(
+                bookPageRepository = bookPageRepository,
+                storageConnectionManager = connectionManager,
+            )
+
+            assertFailsWith<CancellationException> {
+                useCase()
+            }
+            assertEquals(0, connectionManager.closeIdleCallCount)
+        }
 
     @Test
     fun closeIdleStorageConnections_whenManagerThrows_returnsError() = runTest {
@@ -239,7 +295,10 @@ class BookshelfUseCasesTest {
                 error("Close idle failed")
             }
         }
-        val useCase = CloseIdleStorageConnectionsUseCaseImpl(connectionManager)
+        val useCase = CloseIdleStorageConnectionsUseCaseImpl(
+            bookPageRepository = StubBookPageRepository(),
+            storageConnectionManager = connectionManager,
+        )
 
         val result = useCase()
 
@@ -252,7 +311,10 @@ class BookshelfUseCasesTest {
             override suspend fun closeIdleConnections(): Unit =
                 throw CancellationException("Cancelled")
         }
-        val useCase = CloseIdleStorageConnectionsUseCaseImpl(connectionManager)
+        val useCase = CloseIdleStorageConnectionsUseCaseImpl(
+            bookPageRepository = StubBookPageRepository(),
+            storageConnectionManager = connectionManager,
+        )
 
         assertFailsWith<CancellationException> {
             useCase()

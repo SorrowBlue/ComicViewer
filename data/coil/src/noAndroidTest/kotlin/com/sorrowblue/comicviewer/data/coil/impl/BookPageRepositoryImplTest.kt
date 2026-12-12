@@ -38,6 +38,7 @@ import com.sorrowblue.comicviewer.domain.repository.BookshelfRepository
 import com.sorrowblue.comicviewer.domain.repository.SettingsRepository
 import com.sorrowblue.comicviewer.domain.repository.file.BookFileReader
 import com.sorrowblue.comicviewer.domain.repository.storage.RemoteStorageClient
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -60,6 +61,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.Buffer
+import kotlinx.io.IOException
 import kotlinx.io.Sink
 import kotlinx.io.Source
 import okio.FileSystem as OkioFileSystem
@@ -369,6 +371,232 @@ class BookPageRepositoryImplTest {
 
         assertContentEquals(byteArrayOf(10, 20, 0), bytes)
         assertEquals(ShareContents, capturedBookshelf)
+    }
+
+    @Test
+    fun closeIdleReadersClosesIdleReaderWhilePreservingScreenLeaseForSubsequentPages() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        var readerOpenCount = 0
+        var readerCloseCount = 0
+        val pool = createPool(
+            dispatcher = dispatcher,
+            onCreateReader = {
+                readerOpenCount++
+                FakePageReader(onClose = { readerCloseCount++ })
+            },
+        )
+        val repo = BookPageRepositoryImpl(pool)
+
+        val session = repo.openSession(book)
+        assertContentEquals(byteArrayOf(10, 20, 0), fetchPageBytes(pool, book, 0))
+        assertEquals(1, readerOpenCount)
+        assertEquals(0, readerCloseCount)
+
+        // Simulates ON_STOP while BookScreen stays open
+        repo.closeIdleReaders()
+        assertEquals(1, readerCloseCount)
+
+        // Returning to foreground and loading another uncached page reopens a fresh reader
+        assertContentEquals(byteArrayOf(10, 20, 1), fetchPageBytes(pool, book, 1))
+        assertEquals(2, readerOpenCount)
+        assertEquals(1, readerCloseCount)
+
+        // Active screen lease is preserved, so the next page reuses the reopened reader
+        assertContentEquals(byteArrayOf(10, 20, 2), fetchPageBytes(pool, book, 2))
+        assertEquals(2, readerOpenCount)
+        assertEquals(1, readerCloseCount)
+
+        session.close()
+        advanceUntilIdle()
+        assertEquals(2, readerCloseCount)
+    }
+
+    @Test
+    fun closeIdleReadersDefersClosingActiveReaderUntilBorrowCompletes() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val enteredExtract = CompletableDeferred<Unit>()
+        val allowFinishExtract = CompletableDeferred<Unit>()
+        var readerOpenCount = 0
+        var readerCloseCount = 0
+        val pool = createPool(
+            dispatcher = dispatcher,
+            onCreateReader = {
+                val id = ++readerOpenCount
+                object : BookFileReader {
+                    override suspend fun pageCount(): Int = 2
+                    override suspend fun fileSize(pageIndex: Int): Long = 3L
+                    override suspend fun fileName(pageIndex: Int): String = "$pageIndex.jpg"
+                    override suspend fun source(pageIndex: Int): Source = Buffer()
+                    override suspend fun extractTo(pageIndex: Int, sink: Sink) {
+                        if (id == 1) {
+                            enteredExtract.complete(Unit)
+                            allowFinishExtract.await()
+                        }
+                        sink.write(byteArrayOf(id.toByte(), pageIndex.toByte()), 0, 2)
+                    }
+
+                    override fun close() {
+                        readerCloseCount++
+                    }
+                }
+            },
+        )
+        val repo = BookPageRepositoryImpl(pool)
+        val session = repo.openSession(book)
+
+        val activeFetch = async { fetchPageBytes(pool, book, 0) }
+        enteredExtract.await()
+
+        repo.closeIdleReaders()
+        assertEquals(0, readerCloseCount)
+
+        allowFinishExtract.complete(Unit)
+        assertContentEquals(byteArrayOf(1, 0), activeFetch.await())
+        assertEquals(1, readerCloseCount)
+
+        assertContentEquals(byteArrayOf(2, 1), fetchPageBytes(pool, book, 1))
+        assertEquals(2, readerOpenCount)
+
+        session.close()
+        advanceUntilIdle()
+        assertEquals(2, readerCloseCount)
+    }
+
+    @Test
+    fun staleReusedReaderFailureClosesOldReaderAndRetriesOnceWithFreshReader() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        var readerOpenCount = 0
+        var readerCloseCount = 0
+        val pool = createPool(
+            dispatcher = dispatcher,
+            onCreateReader = {
+                val id = ++readerOpenCount
+                object : BookFileReader {
+                    override suspend fun pageCount(): Int = 2
+                    override suspend fun fileSize(pageIndex: Int): Long = 3L
+                    override suspend fun fileName(pageIndex: Int): String = "$pageIndex.jpg"
+                    override suspend fun source(pageIndex: Int): Source = Buffer()
+                    override suspend fun extractTo(pageIndex: Int, sink: Sink) {
+                        if (id == 1 && pageIndex == 1) {
+                            // Simulate partial write before connection drop failure
+                            sink.write(byteArrayOf(99, 98), 0, 2)
+                            throw IOException("Connection reset by peer")
+                        }
+                        sink.write(byteArrayOf(id.toByte(), pageIndex.toByte(), 7), 0, 3)
+                    }
+
+                    override fun close() {
+                        readerCloseCount++
+                    }
+                }
+            },
+        )
+        val repo = BookPageRepositoryImpl(pool)
+        val session = repo.openSession(book)
+
+        assertContentEquals(byteArrayOf(1, 0, 7), fetchPageBytes(pool, book, 0))
+        assertEquals(1, readerOpenCount)
+        assertEquals(0, readerCloseCount)
+
+        // Reused reader #1 fails mid-write on page 1; pool closes #1 and retries once with #2
+        val page1Bytes = fetchPageBytes(pool, book, 1)
+        assertContentEquals(byteArrayOf(2, 1, 7), page1Bytes)
+        assertEquals(2, readerOpenCount)
+        assertEquals(1, readerCloseCount)
+
+        session.close()
+        advanceUntilIdle()
+        assertEquals(2, readerCloseCount)
+    }
+
+    @Test
+    fun freshReaderFailureClosesBrokenReaderWithoutRetryingAndAllowsSubsequentReload() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        var readerOpenCount = 0
+        var readerCloseCount = 0
+        val pool = createPool(
+            dispatcher = dispatcher,
+            onCreateReader = {
+                val id = ++readerOpenCount
+                object : BookFileReader {
+                    override suspend fun pageCount(): Int = 1
+                    override suspend fun fileSize(pageIndex: Int): Long = 3L
+                    override suspend fun fileName(pageIndex: Int): String = "$pageIndex.jpg"
+                    override suspend fun source(pageIndex: Int): Source = Buffer()
+                    override suspend fun extractTo(pageIndex: Int, sink: Sink) {
+                        if (id == 1) {
+                            throw IOException("Transient read error on fresh reader")
+                        }
+                        sink.write(byteArrayOf(5, 6, 7), 0, 3)
+                    }
+
+                    override fun close() {
+                        readerCloseCount++
+                    }
+                }
+            },
+        )
+        val repo = BookPageRepositoryImpl(pool)
+        val session = repo.openSession(book)
+
+        assertFailsWith<IOException> {
+            fetchPageBytes(pool, book, 0)
+        }
+        assertEquals(1, readerOpenCount)
+        assertEquals(1, readerCloseCount)
+
+        // Manual reload opens a new reader and succeeds
+        assertContentEquals(byteArrayOf(5, 6, 7), fetchPageBytes(pool, book, 0))
+        assertEquals(2, readerOpenCount)
+
+        session.close()
+        advanceUntilIdle()
+        assertEquals(2, readerCloseCount)
+    }
+
+    @Test
+    fun cancellationDuringReadDoesNotClosePooledReader() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        var readerOpenCount = 0
+        var readerCloseCount = 0
+        val pool = createPool(
+            dispatcher = dispatcher,
+            onCreateReader = {
+                readerOpenCount++
+                object : BookFileReader {
+                    override suspend fun pageCount(): Int = 2
+                    override suspend fun fileSize(pageIndex: Int): Long = 3L
+                    override suspend fun fileName(pageIndex: Int): String = "$pageIndex.jpg"
+                    override suspend fun source(pageIndex: Int): Source = Buffer()
+                    override suspend fun extractTo(pageIndex: Int, sink: Sink) {
+                        if (pageIndex == 0) {
+                            throw CancellationException("Page swipe cancelled")
+                        }
+                        sink.write(byteArrayOf(10, 20, pageIndex.toByte()), 0, 3)
+                    }
+
+                    override fun close() {
+                        readerCloseCount++
+                    }
+                }
+            },
+        )
+        val repo = BookPageRepositoryImpl(pool)
+        val session = repo.openSession(book)
+
+        assertFailsWith<CancellationException> {
+            fetchPageBytes(pool, book, 0)
+        }
+        assertEquals(1, readerOpenCount)
+        assertEquals(0, readerCloseCount)
+
+        assertContentEquals(byteArrayOf(10, 20, 1), fetchPageBytes(pool, book, 1))
+        assertEquals(1, readerOpenCount)
+        assertEquals(0, readerCloseCount)
+
+        session.close()
+        advanceUntilIdle()
+        assertEquals(1, readerCloseCount)
     }
 
     private suspend fun fetchPageBytes(

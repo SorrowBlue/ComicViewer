@@ -15,10 +15,11 @@ import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.withContext
 
 @SingleIn(AppScope::class)
 @Inject
-internal class SmbConnectionPool(@IoDispatcher dispatcher: CoroutineDispatcher) {
+internal class SmbConnectionPool(@IoDispatcher private val dispatcher: CoroutineDispatcher) {
     private val poolScope = CoroutineScope(SupervisorJob() + dispatcher)
     private val engine = SmbConnectionPoolEngine(
         scope = poolScope,
@@ -48,12 +49,16 @@ internal class SmbConnectionPool(@IoDispatcher dispatcher: CoroutineDispatcher) 
 
     suspend fun disconnect(bookshelf: Bookshelf) {
         if (bookshelf is SmbServer) {
-            engine.disconnect(SmbConnectionKey.from(bookshelf))
+            withContext(dispatcher) {
+                engine.disconnect(SmbConnectionKey.from(bookshelf))
+            }
         }
     }
 
     suspend fun closeIdleConnections() {
-        engine.closeIdleConnections()
+        withContext(dispatcher) {
+            engine.closeIdleConnections()
+        }
     }
 
     private object SmbResourceOps : SmbConnectionPoolEngine.ResourceOps<SmbClient, SmbShare> {

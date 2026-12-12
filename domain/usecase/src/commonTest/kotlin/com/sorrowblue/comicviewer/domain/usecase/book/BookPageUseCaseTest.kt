@@ -129,6 +129,8 @@ class BookPageUseCaseTest {
                     capturedBook = book
                     return expectedSession
                 }
+
+                override suspend fun closeIdleReaders() = Unit
             },
         )
 
@@ -154,6 +156,8 @@ class BookPageUseCaseTest {
         val useCase = OpenBookPageSessionUseCaseImpl(
             bookPageRepository = object : BookPageRepository {
                 override suspend fun openSession(book: Book): BookPageSession = error("Open failed")
+
+                override suspend fun closeIdleReaders() = Unit
             },
         )
 
@@ -178,6 +182,8 @@ class BookPageUseCaseTest {
             bookPageRepository = object : BookPageRepository {
                 override suspend fun openSession(book: Book): BookPageSession =
                     throw CancellationException("Cancelled")
+
+                override suspend fun closeIdleReaders() = Unit
             },
         )
 

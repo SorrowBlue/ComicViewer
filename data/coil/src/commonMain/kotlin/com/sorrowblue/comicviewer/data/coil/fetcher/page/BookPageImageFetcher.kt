@@ -57,21 +57,25 @@ internal class BookPageImageFetcher(
                 snapshot = null
                 semaphore.withPermit {
                     bookPageReaderPool.withPageReader(data) { readerScope ->
-                        snapshot = readFromDiskCache()
-                        val secondCheck = fastPath(snapshot)
-                        if (secondCheck != null) {
-                            secondCheck
-                        } else {
-                            val viewerSettings = settingsRepository.viewerSettings.first()
-                            val currentSnapshot = snapshot
-                            snapshot = null
-                            fetchAndCachePage(
-                                existingSnapshot = currentSnapshot,
-                                readerScope = readerScope,
-                                compressFormat = viewerSettings.imageFormat,
-                                quality = viewerSettings.imageQuality,
-                            )
-                        }
+                        var innerSnapshot = readFromDiskCache()
+                        runCatching {
+                            val secondCheck = fastPath(innerSnapshot)
+                            if (secondCheck != null) {
+                                secondCheck
+                            } else {
+                                val viewerSettings = settingsRepository.viewerSettings.first()
+                                val currentSnapshot = innerSnapshot
+                                innerSnapshot = null
+                                fetchAndCachePage(
+                                    existingSnapshot = currentSnapshot,
+                                    readerScope = readerScope,
+                                    compressFormat = viewerSettings.imageFormat,
+                                    quality = viewerSettings.imageQuality,
+                                )
+                            }
+                        }.onFailure {
+                            innerSnapshot?.closeQuietly()
+                        }.getOrThrow()
                     }
                 }
             }

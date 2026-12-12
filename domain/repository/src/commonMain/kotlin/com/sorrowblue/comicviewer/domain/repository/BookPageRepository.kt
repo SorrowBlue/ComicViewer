@@ -19,4 +19,10 @@ interface BookPageRepository {
      * @return A [BookPageSession] that must be closed when reading finishes.
      */
     suspend fun openSession(book: Book): BookPageSession
+
+    /**
+     * Closes currently idle page readers while keeping active screen sessions alive so readers
+     * reopen cleanly on the next page request.
+     */
+    suspend fun closeIdleReaders()
 }

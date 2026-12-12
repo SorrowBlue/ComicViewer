@@ -26,11 +26,14 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -52,6 +55,8 @@ internal class BookPageRepositoryImpl(private val bookPageReaderPool: BookPageRe
 
     override suspend fun openSession(book: Book): BookPageSession =
         bookPageReaderPool.acquireLease(book)
+
+    override suspend fun closeIdleReaders() = bookPageReaderPool.closeIdleReaders()
 }
 
 /**
@@ -67,7 +72,7 @@ internal class BookPageRepositoryImpl(private val bookPageReaderPool: BookPageRe
 internal class BookPageReaderPool(
     private val remoteStorageClientFactory: RemoteStorageClient.Factory,
     private val bookshelfRepository: BookshelfRepository,
-    @IoDispatcher ioDispatcher: CoroutineDispatcher,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
     private val poolMutex = Mutex()
     private val entries = mutableMapOf<PoolKey, PooledEntry>()
@@ -110,6 +115,22 @@ internal class BookPageReaderPool(
         }
     }
 
+    suspend fun closeIdleReaders() {
+        val idleEntries = poolMutex.withLock {
+            val toClose = mutableListOf<PooledEntry>()
+            entries.values.forEach { entry ->
+                if (entry.activeBorrowCount <= 0) {
+                    entry.closeReaderWhenIdle = false
+                    toClose += entry
+                } else {
+                    entry.closeReaderWhenIdle = true
+                }
+            }
+            toClose
+        }
+        idleEntries.forEach { it.closeReader() }
+    }
+
     suspend fun closeAll() {
         val idleEntries = poolMutex.withLock {
             val allEntries = entries.values.toList()
@@ -135,7 +156,12 @@ internal class BookPageReaderPool(
     private suspend fun releaseBorrow(key: PoolKey, entry: PooledEntry) {
         val shouldClose = poolMutex.withLock {
             entry.activeBorrowCount -= 1
-            detachIfUnusedLocked(key, entry)
+            val detached = detachIfUnusedLocked(key, entry)
+            val pendingClose = entry.activeBorrowCount <= 0 && entry.closeReaderWhenIdle
+            if (pendingClose) {
+                entry.closeReaderWhenIdle = false
+            }
+            detached || pendingClose
         }
         if (shouldClose) {
             entry.closeReader()
@@ -197,30 +223,79 @@ internal class BookPageReaderPool(
 
         var leaseCount: Int = 0
         var activeBorrowCount: Int = 0
+        var closeReaderWhenIdle: Boolean = false
 
         suspend fun <T> withSerializedScope(block: suspend (BookPageReaderScope) -> T): T =
             ioMutex.withLock {
-                block(ScopeImpl())
+                executeWithReaderRecovery(allowRetry = true, block = block)
             }
 
         suspend fun closeReader() {
-            ioMutex.withLock {
-                activeReader?.closeQuietly()
-                activeReader = null
+            val readerToClose = ioMutex.withLock {
+                activeReader.also { activeReader = null }
+            }
+            if (readerToClose != null) {
+                withContext(NonCancellable + ioDispatcher) {
+                    readerToClose.closeQuietly()
+                }
             }
         }
 
-        private suspend fun getOrOpenReader(): BookFileReader =
-            activeReader ?: openFileReader(descriptor).also { activeReader = it }
+        private suspend fun <T> executeWithReaderRecovery(
+            allowRetry: Boolean,
+            block: suspend (BookPageReaderScope) -> T,
+        ): T {
+            val scope = ScopeImpl()
+            val outcome = runCatching { block(scope) }
+            val error = outcome.exceptionOrNull() ?: return outcome.getOrThrow()
+            if (error is CancellationException) {
+                throw error
+            }
+            if (scope.usedReader) {
+                closeActiveReader()
+            }
+            if (allowRetry && scope.reusedExistingReader && currentCoroutineContext().isActive) {
+                return executeWithReaderRecovery(allowRetry = false, block = block)
+            }
+            throw error
+        }
+
+        private suspend fun closeActiveReader() {
+            val readerToClose = activeReader.also { activeReader = null }
+            if (readerToClose != null) {
+                withContext(NonCancellable + ioDispatcher) {
+                    readerToClose.closeQuietly()
+                }
+            }
+        }
+
+        private suspend fun getOrOpenReader(): Pair<BookFileReader, Boolean> {
+            val existing = activeReader
+            if (existing != null) {
+                return existing to true
+            }
+            val opened = openFileReader(descriptor)
+            activeReader = opened
+            return opened to false
+        }
 
         private inner class ScopeImpl : BookPageReaderScope {
+            var usedReader: Boolean = false
+                private set
+            var reusedExistingReader: Boolean = false
+                private set
+
             override suspend fun writePage(
                 pageIndex: Int,
                 compressFormat: ImageFormat,
                 quality: Int,
                 sink: Sink,
             ) {
-                val fileReader = getOrOpenReader()
+                val (fileReader, reused) = getOrOpenReader()
+                usedReader = true
+                if (reused) {
+                    reusedExistingReader = true
+                }
                 if (compressFormat == ImageFormat.ORIGINAL) {
                     fileReader.extractTo(pageIndex, sink)
                 } else {

@@ -6,6 +6,7 @@ package com.sorrowblue.comicviewer.domain.usecase
 
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
+import com.sorrowblue.comicviewer.domain.model.book.BookPageSession
 import com.sorrowblue.comicviewer.domain.model.bookshelf.Bookshelf
 import com.sorrowblue.comicviewer.domain.model.bookshelf.BookshelfFolder
 import com.sorrowblue.comicviewer.domain.model.bookshelf.BookshelfId
@@ -36,6 +37,7 @@ import com.sorrowblue.comicviewer.domain.model.settings.ViewerSettings
 import com.sorrowblue.comicviewer.domain.model.settings.folder.FolderDisplaySettings
 import com.sorrowblue.comicviewer.domain.model.settings.folder.FolderThumbnailOrder
 import com.sorrowblue.comicviewer.domain.model.settings.folder.SortType
+import com.sorrowblue.comicviewer.domain.repository.BookPageRepository
 import com.sorrowblue.comicviewer.domain.repository.BookshelfRepository
 import com.sorrowblue.comicviewer.domain.repository.CollectionFileRepository
 import com.sorrowblue.comicviewer.domain.repository.CollectionRepository
@@ -313,5 +315,16 @@ internal open class StubStorageConnectionManager : StorageConnectionManager {
 
     override suspend fun closeIdleConnections() {
         closeIdleCallCount++
+    }
+}
+
+internal open class StubBookPageRepository : BookPageRepository {
+    var closeIdleReadersCallCount: Int = 0
+        private set
+
+    override suspend fun openSession(book: Book): BookPageSession = TODO()
+
+    override suspend fun closeIdleReaders() {
+        closeIdleReadersCallCount++
     }
 }
