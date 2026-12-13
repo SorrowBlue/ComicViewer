@@ -16,6 +16,13 @@ pluginManagement {
                 includeGroupByRegex("com\\.google.*")
             }
         }
+        maven {
+            name = "Google Maven Central Mirror"
+            url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
+            mavenContent {
+                releasesOnly()
+            }
+        }
         mavenCentral()
         gradlePluginPortal()
     }
@@ -41,6 +48,13 @@ dependencyResolutionManagement {
         google {
             content {
                 includeGroupByRegex("com\\.google.*")
+            }
+        }
+        maven {
+            name = "Google Maven Central Mirror"
+            url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
+            mavenContent {
+                releasesOnly()
             }
         }
         mavenCentral()
