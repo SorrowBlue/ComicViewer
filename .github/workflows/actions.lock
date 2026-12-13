@@ -42,14 +42,14 @@ workflows:
         - 'ruby/setup-ruby@v1.349.0'
     '.github/workflows/internal-release.yml':
         - 'actions/checkout@v7.0.1'
-        - 'sarisia/actions-status-discord@v1.16.2'
+        - 'sarisia/actions-status-discord@v1.17.0'
     '.github/workflows/jvm-publish.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-java@v6.3.0'
         - 'actions/upload-artifact@v7.0.2'
         - 'gradle/actions@v6.5.0'
         - 'hydraulic-software/conveyor@v22.4'
-        - 'softprops/action-gh-release@v3.0.5'
+        - 'softprops/action-gh-release@v3.0.6'
     '.github/workflows/labeler.yml':
         - 'release-drafter/release-drafter@v7.11.0'
     '.github/workflows/lint-test-build.yml':
@@ -66,7 +66,7 @@ workflows:
         - 'release-drafter/release-drafter@v7.11.0'
     '.github/workflows/release.yml':
         - 'actions/checkout@v7.0.1'
-        - 'sarisia/actions-status-discord@v1.16.2'
+        - 'sarisia/actions-status-discord@v1.17.0'
     '.github/workflows/sync-labels.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-node@v7.2.0'
@@ -209,14 +209,14 @@ dependencies:
         commit: 'sha1-d04e0ade5751d863a3a446549819cebffb0a6973'
         owner_id: 210414
         repo_id: 231208785
-    'sarisia/actions-status-discord@v1.16.2':
-        ref: 'v1.16.2'
-        commit: 'sha1-b80126106271d3a17647371ded5879bdd5b73a7f'
+    'sarisia/actions-status-discord@v1.17.0':
+        ref: 'v1.17.0'
+        commit: 'sha1-485f8b89deae0f74947707ce06b866d96b11cbe9'
         owner_id: 33576079
         repo_id: 223527028
-    'softprops/action-gh-release@v3.0.5':
-        ref: 'v3.0.5'
-        commit: 'sha1-88b783939ccdbabad21b9a37510aed7fad5f2e60'
+    'softprops/action-gh-release@v3.0.6':
+        ref: 'v3.0.6'
+        commit: 'sha1-76df9a0d4636bcedaa4271df5a97749b18adabf5'
         owner_id: 2242
         repo_id: 204253808
     'timheuer/base64-to-file@v2.0.0':
