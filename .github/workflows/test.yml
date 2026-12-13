@@ -124,15 +124,13 @@ jobs:
     if: ${{ inputs.full-check || inputs.run-db-device-test }}
     runs-on: ubuntu-latest
 
+    env:
+      ANDROID_CLI_APKSIM: "1"
+
     services:
       samba: *samba_settings
 
     steps:
-      - name: Enable KVM group perms
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
       - name: Checkout
         uses: actions/checkout@v7.0.1
       - name: Setup samba
@@ -140,20 +138,69 @@ jobs:
         uses: $/.github/actions/setup_samba
       - name: Setup Java and Gradle
         uses: $/.github/actions/setup-java-gradle
-      - name: Run Instrumentation tests (Full)
+      - name: Install Android CLI
+        id: android-cli
+        run: |
+          curl -fsSL https://dl.google.com/android/cli/latest/linux_x86_64/install.sh | bash
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          version="$("$HOME/.local/bin/android" --version | tail -n 1 | tr -d '\r')"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+      - name: Cache apksim pack
+        uses: actions/cache@v6.1.0
+        with:
+          path: ~/.android/cli/packs
+          key: apksim-pack-${{ runner.os }}-${{ steps.android-cli.outputs.version }}
+      - name: Prepare apksim pack
+        run: android apksim -- version
+      - name: Build Instrumentation Test APKs (Full)
         if: ${{ inputs.full-check }}
-        timeout-minutes: 20
         run: >
-          ./gradlew pixel7pro35AndroidDeviceTest --continue
-          -PsmbHost=10.0.2.2
+          ./gradlew :data:database:packageAndroidDeviceTest :app:share:packageAndroidDeviceTest
+          -PsmbHost=localhost
           -PsmbPort=445
           -PsmbUsername=testuser
           -PsmbPassword=testpass
           -PsmbPath="/testshare/testfolder/"
+      - name: Run Instrumentation tests (Full)
+        if: ${{ inputs.full-check }}
+        timeout-minutes: 15
+        run: |
+          set +e
+          status=0
+          python3 .github/scripts/run-apksim-tests.py \
+            --apk data/database/build/outputs/apk/androidTest/database-androidTest.apk \
+            --package com.sorrowblue.comicviewer.data.database.test \
+            --runner androidx.test.runner.AndroidJUnitRunner \
+            --instance ci-database \
+            --junit-xml data/database/build/outputs/androidTest-results/apksim/TEST-apksim.xml \
+            --log-dir data/database/build/outputs/androidTest-results/apksim/logs
+          if [ $? -ne 0 ]; then status=1; fi
+
+          python3 .github/scripts/run-apksim-tests.py \
+            --apk app/share/build/outputs/apk/androidTest/share-androidTest.apk \
+            --package com.sorrowblue.comicviewer.app.test \
+            --runner com.sorrowblue.comicviewer.app.InstrumentationTestRunner \
+            --instance ci-app-share \
+            --isolate \
+            --junit-xml app/share/build/outputs/androidTest-results/apksim/TEST-apksim.xml \
+            --log-dir app/share/build/outputs/androidTest-results/apksim/logs
+          if [ $? -ne 0 ]; then status=1; fi
+
+          exit "$status"
+      - name: Build Instrumentation Test APKs (Database only)
+        if: ${{ !inputs.full-check && inputs.run-db-device-test }}
+        run: ./gradlew :data:database:packageAndroidDeviceTest
       - name: Run Instrumentation tests (Database only)
         if: ${{ !inputs.full-check && inputs.run-db-device-test }}
-        timeout-minutes: 15
-        run: ./gradlew :data:database:pixel7pro35AndroidDeviceTest --continue
+        timeout-minutes: 10
+        run: |
+          python3 .github/scripts/run-apksim-tests.py \
+            --apk data/database/build/outputs/apk/androidTest/database-androidTest.apk \
+            --package com.sorrowblue.comicviewer.data.database.test \
+            --runner androidx.test.runner.AndroidJUnitRunner \
+            --instance ci-database \
+            --junit-xml data/database/build/outputs/androidTest-results/apksim/TEST-apksim.xml \
+            --log-dir data/database/build/outputs/androidTest-results/apksim/logs
       - name: Upload Test Report
         if: cancelled() != true
         uses: dorny/test-reporter@v3.3.1
@@ -168,8 +215,7 @@ jobs:
         with:
           name: android-crash-logs
           path: |
-            **/build/outputs/androidTest-results/managedDevice/**/*.txt
-            **/build/reports/androidTests/managedDevice/**/*
+            **/build/outputs/androidTest-results/apksim/**/*
           if-no-files-found: ignore
 
   konture-test:
