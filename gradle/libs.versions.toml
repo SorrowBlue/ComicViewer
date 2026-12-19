@@ -1,7 +1,7 @@
 [versions]
 aboutlibraries = "15.3.0"
 android-gradle = "9.5.3"
-androidx-activity = "1.13.0"
+androidx-activity = "1.13.1"
 androidx-appcompat = "1.8.0"
 androidx-benchmark = "1.5.0"
 androidx-biometric = "1.4.0"
