@@ -7,7 +7,7 @@ package com.sorrowblue.comicviewer.framework.ui.preview.fake
 import com.sorrowblue.comicviewer.domain.model.collection.BasicCollection
 import com.sorrowblue.comicviewer.domain.model.collection.CollectionId
 import com.sorrowblue.comicviewer.domain.model.common.InternalDataApi
-import kotlinx.datetime.LocalDateTime
+import kotlin.time.Instant
 
 @OptIn(InternalDataApi::class)
 fun fakeBasicCollection(collectionId: Int = 0, name: String = nextLoremIpsum()) = BasicCollection(
@@ -18,5 +18,5 @@ fun fakeBasicCollection(collectionId: Int = 0, name: String = nextLoremIpsum()) 
     updatedAt = fakeUpdatedAt,
 )
 
-val fakeCreatedAt get() = LocalDateTime(1970, 1, 1, 0, 0)
-val fakeUpdatedAt get() = LocalDateTime(2261, 12, 31, 23, 59)
+val fakeCreatedAt get() = Instant.fromEpochSeconds(0)
+val fakeUpdatedAt get() = Instant.parse("2261-12-31T23:59:00Z")

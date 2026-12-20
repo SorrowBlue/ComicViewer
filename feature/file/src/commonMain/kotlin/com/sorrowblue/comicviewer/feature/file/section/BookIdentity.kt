@@ -36,6 +36,7 @@ import com.sorrowblue.comicviewer.framework.ui.component.file.FileInfoDataText
 import com.sorrowblue.comicviewer.framework.ui.platform.createClipEntry
 import com.sorrowblue.comicviewer.framework.ui.preview.PreviewTheme
 import com.sorrowblue.comicviewer.framework.ui.preview.fake.fakeBookFile
+import com.sorrowblue.comicviewer.framework.ui.rememberFormattedDateTime
 import comicviewer.feature.file.generated.resources.Res
 import comicviewer.feature.file.generated.resources.file_label_modified_date
 import comicviewer.feature.file.generated.resources.file_text_page_count
@@ -87,7 +88,7 @@ internal fun BookIdentity(book: Book, modifier: Modifier = Modifier) {
                         text = stringResource(Res.string.file_label_modified_date),
                     )
                 },
-                headlineContent = { Text(text = book.lastModifier.asDateTime) },
+                headlineContent = { Text(text = rememberFormattedDateTime(book.lastModifier)) },
             )
             Spacer(modifier = Modifier.size(8.dp))
             FlowRow(

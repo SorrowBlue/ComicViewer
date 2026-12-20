@@ -97,6 +97,7 @@ Compose:
       'LocalNavigationSuiteScaffoldState',
       'LocalFloatingActionButtonState',
       'LocalDarkMode',
+      'LocalTimeZoneContext',
     ]
   CompositionLocalNaming:
     active: true

@@ -21,6 +21,7 @@ import com.sorrowblue.comicviewer.framework.designsystem.icon.ComicIcons
 import com.sorrowblue.comicviewer.framework.designsystem.theme.ComicTheme
 import com.sorrowblue.comicviewer.framework.ui.AppState
 import com.sorrowblue.comicviewer.framework.ui.LocalAppState
+import com.sorrowblue.comicviewer.framework.ui.LocalTimeZoneContext
 import com.sorrowblue.comicviewer.framework.ui.SnackbarEvent
 import com.sorrowblue.comicviewer.framework.ui.adaptive.LocalNavigationItems
 import com.sorrowblue.comicviewer.framework.ui.adaptive.NavigationItems
@@ -31,6 +32,9 @@ import de.drick.compose.edgetoedgepreviewlib.InsetMode
 import de.drick.compose.edgetoedgepreviewlib.NavigationMode
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.datetime.ExperimentalForInheritanceTimeZoneApi
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 
 @OptIn(ExperimentalCoilApi::class)
 @Composable
@@ -47,6 +51,7 @@ fun PreviewTheme(
                     ProvidesAppState,
                     provideAsyncImagePreviewHandler,
                     ProvidesPreviewNavigationItems,
+                    ProvidesPreviewTimeZoneContext,
                     LocalSharedTransitionScope provides this,
                 ) {
                     AnimatedContent(true, modifier = modifier) {
@@ -79,6 +84,14 @@ fun PreviewTheme(
 
 private val ProvidesPreviewNavigationItems
     get() = LocalNavigationItems provides PreviewNavigationItems
+
+@OptIn(ExperimentalForInheritanceTimeZoneApi::class)
+private val PreviewTimeZoneContext = object : TimeZoneContext by TimeZoneContext.System {
+    override fun currentTimeZone(): TimeZone = TimeZone.UTC
+}
+
+private val ProvidesPreviewTimeZoneContext
+    get() = LocalTimeZoneContext provides PreviewTimeZoneContext
 
 private val PreviewNavigationItems = object : NavigationItems {
     @Composable

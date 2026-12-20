@@ -34,6 +34,7 @@ kotlin {
                 implementation(projects.domain.model)
 
                 implementation(libs.kotlinx.serializationCbor)
+                api(libs.kotlinx.datetime)
 
                 implementation(libs.androidx.lifecycleCompose)
                 implementation(libs.androidx.lifecycleViewmodelNavigation3)
