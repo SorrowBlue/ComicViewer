@@ -17,6 +17,11 @@ kotlin {
                 implementation(libs.compose.material3Adaptive)
             }
         }
+        androidMain {
+            dependencies {
+                implementation(libs.androidx.coreKtx)
+            }
+        }
         commonTest {
             dependencies {
                 implementation(libs.kotlinx.coroutinesTest)

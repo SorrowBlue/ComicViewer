@@ -26,6 +26,11 @@ kotlin {
                 implementation(libs.kotlinx.collectionsImmutable)
             }
         }
+        androidMain {
+            dependencies {
+                implementation(libs.androidx.coreKtx)
+            }
+        }
         commonTest {
             dependencies {
                 implementation(projects.framework.test)

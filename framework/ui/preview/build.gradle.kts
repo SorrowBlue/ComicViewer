@@ -22,5 +22,10 @@ kotlin {
                 implementation(libs.compose.edgeToEdgePreview)
             }
         }
+        androidMain {
+            dependencies {
+                implementation(libs.androidx.coreKtx)
+            }
+        }
     }
 }

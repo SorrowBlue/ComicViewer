@@ -17,6 +17,7 @@ kotlin {
         androidMain {
             dependencies {
                 implementation(libs.androidx.activityCompose)
+                implementation(libs.androidx.coreKtx)
                 implementation(libs.compose.ui)
             }
         }
