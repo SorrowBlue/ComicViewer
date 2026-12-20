@@ -73,17 +73,26 @@
       "automerge": true
     },
     {
-      "description": "Group and automerge non-major GitHub Actions updates",
+      "description": "Group minor GitHub Actions updates without automerge",
       "matchManagers": [
         "github-actions"
       ],
       "matchUpdateTypes": [
-        "minor",
+        "minor"
+      ],
+      "groupName": "GitHub Actions (minor)",
+      "automerge": false
+    },
+    {
+      "description": "Automerge individual patch, pin, and digest GitHub Actions updates",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchUpdateTypes": [
         "patch",
         "pin",
         "digest"
       ],
-      "groupName": "GitHub Actions",
       "automerge": true
     },
     {
