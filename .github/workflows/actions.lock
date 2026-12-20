@@ -165,7 +165,7 @@ dependencies:
         repo_id: 259445878
     'google-github-actions/auth@v3':
         ref: 'v3'
-        commit: 'sha1-7c6bc770dae815cd3e89ee6cdf493a5fab2cc093'
+        commit: 'sha1-9f7340860df7cdfaba9f643d21e26ff0024a5e77'
         owner_id: 71461757
         repo_id: 407242578
     'google-github-actions/auth@v3.1.0':
