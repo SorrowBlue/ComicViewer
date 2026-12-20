@@ -162,7 +162,7 @@ internal class FileScanWorker(
                             NotificationR.string.framework_notification_file_scan_title,
                         ),
                     )
-                    setContentText(bookshelfName)
+                    setSubText(bookshelfName)
                     setContentText(path)
                     setSmallIcon(NotificationR.drawable.ic_sync_book_24dp)
                     addAction(
