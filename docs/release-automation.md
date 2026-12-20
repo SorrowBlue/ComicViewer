@@ -18,14 +18,9 @@ layout: single
 
 ### Release Drafterワークフロー
 
-Release Drafterワークフロー（`/.github/workflows/release-drafter.yml`）は、以下のタイミングで実行されます：
+`.github/workflows/release-drafter.yml` は `main` ブランチで `Lint, Test, and Build` が成功したタイミング（`workflow_run`）に起動します。マージ済みPull RequestとPRを介さない直接コミットの両方を収集し、stable / betaのドラフトリリースと次バージョンを自動更新します。
 
-1. **自動**: mainブランチへのPush時
-2. **自動**: Pull Requestの作成・更新時
-3. **機能**:
-    - マージされたPull Requestから自動的にリリースノートを生成
-    - ドラフトリリースを作成・更新
-    - Pull Requestに適切なラベルを自動付与
+Pull Request側の自動化は2つのワークフローに分かれています。`.github/workflows/labeler.yml` はPRの作成・更新・タイトル編集時にブランチ名、タイトル、変更ファイルからラベルを同期し、`.github/workflows/check-pr.yml` は `.github/release-drafter.yml` の構文やカテゴリ分類ルールに対してPRを検証します。
 
 ### リリースワークフロー
 

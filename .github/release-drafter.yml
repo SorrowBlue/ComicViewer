@@ -1,85 +1,146 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/release-drafter/release-drafter/v8.0.0/drafter/schema.json
 name-template: 'v$RESOLVED_VERSION 🌈'
 tag-template: 'v$RESOLVED_VERSION'
 
+include-commits: true
+
 categories:
   - title: '✨ Features'
+    semver-increment: 'minor'
+    exclusive: true
     when:
-      labels:
-        - 'type: :sparkles:feature'
+      - label: 'type: :sparkles:feature'
+      - conventional:
+          type: 'feat'
   - title: '🚀 Enhancements'
+    exclusive: true
     when:
-      labels:
-        - 'type: :rocket:enhancement'
-  - title: '🐛 Bug Fixes'
-    when:
-      labels:
-        - 'type: :bug:bug'
-  - title: '♻️ Refactoring'
-    when:
-      labels:
-        - 'type: :recycle:refactor'
-  - title: '⚙️ Maintenance'
-    when:
-      labels:
-        - 'type: :gear:chore'
-  - title: '📝 Documentation'
-    when:
-      labels:
-        - 'type: :memo:documentation'
+      - label: 'type: :rocket:enhancement'
+      - conventional:
+          types:
+            - 'perf'
+            - 'enhancement'
   - title: '📦 Dependency update'
+    collapse-after: 0
+    exclusive: true
     when:
-      labels:
-        - 'type: :dependabot:dependencies'
+      - label: 'type: :dependabot:dependencies'
+      - conventional:
+          scope: 'deps'
+  - title: '🐛 Bug Fixes'
+    exclusive: true
+    when:
+      - label: 'type: :bug:bug'
+      - conventional:
+          type: 'fix'
+  - title: '♻️ Refactoring'
+    exclusive: true
+    when:
+      - label: 'type: :recycle:refactor'
+      - conventional:
+          type: 'refactor'
+  - title: '📝 Documentation'
+    exclusive: true
+    when:
+      - label: 'type: :memo:documentation'
+      - conventional:
+          type: 'docs'
+  - title: '⚙️ Maintenance'
+    exclusive: true
+    when:
+      - label: 'type: :gear:chore'
+      - conventional:
+          types:
+            - 'chore'
+            - 'build'
+            - 'ci'
+            - 'test'
+            - 'style'
+            - 'revert'
   - type: 'version-resolver'
     semver-increment: 'major'
+    exclusive: true
     when:
-      labels:
-        - 'major'
+      - label: 'major'
+      - conventional:
+          breaking: true
   - type: 'version-resolver'
     semver-increment: 'minor'
+    exclusive: true
     when:
-      labels:
-        - 'minor'
+      - label: 'minor'
   - type: 'version-resolver'
     semver-increment: 'patch'
+    exclusive: true
     when:
-      labels:
-        - 'patch'
+      - label: 'patch'
   - type: 'version-resolver'
     semver-increment: 'patch'
 
-change-template: '- $TITLE @$AUTHOR (#$NUMBER)'
+change-template: '- $CHANGE_TITLE $CHANGE_AUTHORS ($CHANGE_REFERENCE)'
+pr-template: '- $CHANGE_TITLE $CHANGE_AUTHORS ($PR_NUMBERS)'
 
 change-title-escapes: '\<*_&' # You can add # and @ to disable mentions, and add ` to disable code blocks.
+
+group-changes:
+  - pattern: '/^(?<group_prefix>(?:fix|chore)\(deps\): update (?:dependency |plugin )?)(?<group>.+?)(?<group_kind> action| digest)? to (?<to>\S+)$/'
+    title-template: '$GROUP_PREFIX$GROUP$GROUP_KIND to $LAST_TO'
+  - pattern: '/^(?<group_prefix>(?:fix|chore)\(deps\): update )(?<group>[^:\n]+)$/'
+    title-template: '$GROUP_PREFIX$GROUP'
 
 template: |
   ## Changes
 
   $CHANGES
 
+  **Full Changelog**: https://github.com/$OWNER/$REPOSITORY/compare/$PREVIOUS_TAG...$RESOLVED_TAG
+
+sync-labels: true
 autolabeler:
-  - label: 'type: :sparkles:feature'
-    branch:
-      - '/^feature[/].+/'
-  - label: 'type: :rocket:enhancement'
-    branch:
-      - '/^enhancement[/].+/'
-  - label: 'type: :recycle:refactor'
-    branch:
-      - '/^refactor[/-].+/'
-  - label: 'type: :bug:bug'
-    branch:
-      - '/^fix[/].+/'
-  - label: 'type: :memo:documentation'
-    branch:
-      - '/^doc[/-].+/'
-    files:
-      - '*.md'
-  - label: 'type: :dependabot:dependencies'
+  - labels:
+      - 'type: :dependabot:dependencies'
+    stop-on-match: true
     branch:
       - '/dependencies[/-].+/'
       - '/renovate[/-].+/'
-  - label: 'type: :gear:chore'
+    title:
+      - '/^(?:fix|chore|build)\(deps(?:-dev)?\)!?:/i'
+  - labels:
+      - 'type: :sparkles:feature'
+    branch:
+      - '/^feature[/].+/'
+    title:
+      - '/^feat(?:\(.+\))?!?:/i'
+  - labels:
+      - 'type: :rocket:enhancement'
+    branch:
+      - '/^enhancement[/].+/'
+    title:
+      - '/^(?:perf|enhancement)(?:\(.+\))?!?:/i'
+  - labels:
+      - 'type: :bug:bug'
+    branch:
+      - '/^fix[/].+/'
+    title:
+      - '/^fix(?:\(.+\))?!?:/i'
+  - labels:
+      - 'type: :recycle:refactor'
+    branch:
+      - '/^refactor[/-].+/'
+    title:
+      - '/^refactor(?:\(.+\))?!?:/i'
+  - labels:
+      - 'type: :memo:documentation'
+    branch:
+      - '/^doc[/-].+/'
+    title:
+      - '/^docs(?:\(.+\))?!?:/i'
+    files:
+      - '*.md'
+      - '**/*.md'
+  - labels:
+      - 'type: :gear:chore'
     branch:
       - '/^chore[/-].+/'
-
+    title:
+      - '/^(?:chore|build|ci|test|style|revert)(?:\(.+\))?!?:/i'

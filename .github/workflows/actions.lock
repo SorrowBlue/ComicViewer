@@ -27,6 +27,8 @@ workflows:
         - 'actions/setup-java@v6.3.0'
         - 'actions/upload-artifact@v7.0.2'
         - 'gradle/actions@v6.5.0'
+    '.github/workflows/check-pr.yml':
+        - 'release-drafter/release-drafter@v8.0.0'
     '.github/workflows/gemini-renovate.yml':
         - 'actions/checkout@v7.0.1'
         - 'google-github-actions/run-gemini-cli@v0.1.22'
@@ -51,7 +53,7 @@ workflows:
         - 'hydraulic-software/conveyor@v22.4'
         - 'softprops/action-gh-release@v3.1.0'
     '.github/workflows/labeler.yml':
-        - 'release-drafter/release-drafter@v7.11.0'
+        - 'release-drafter/release-drafter@v8.0.0'
     '.github/workflows/lint-test-build.yml':
         - 'actions/checkout@v7.0.1'
         - 'tj-actions/changed-files@v47.0.6'
@@ -63,7 +65,7 @@ workflows:
         - 'github/codeql-action@v4.39.7'
         - 'gradle/actions@v6.5.0'
     '.github/workflows/release-drafter.yml':
-        - 'release-drafter/release-drafter@v7.11.0'
+        - 'release-drafter/release-drafter@v8.0.0'
     '.github/workflows/release.yml':
         - 'actions/checkout@v7.0.1'
         - 'sarisia/actions-status-discord@v1.17.1'
@@ -205,9 +207,9 @@ dependencies:
         commit: 'sha1-e738b9dd8f2476ea806d921b64aacd24f34515a5'
         owner_id: 1237372
         repo_id: 220583833
-    'release-drafter/release-drafter@v7.11.0':
-        ref: 'v7.11.0'
-        commit: 'sha1-d1a19e60e81a7e650d00a7de9277f87e439117ea'
+    'release-drafter/release-drafter@v8.0.0':
+        ref: 'v8.0.0'
+        commit: 'sha1-219950ee989b0cc9e6515de35a006bb6686309b7'
         owner_id: 58292376
         repo_id: 139022359
     'ruby/setup-ruby@v1.349.0':

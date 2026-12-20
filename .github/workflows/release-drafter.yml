@@ -20,30 +20,28 @@ jobs:
     if: ${{ github.event.workflow_run.conclusion == 'success' }}
     permissions:
       contents: write
-      pull-requests: write
-      issues: write
-    runs-on: ubuntu-latest
+      pull-requests: read
+    runs-on: ubuntu-slim
     steps:
       - name: Update Stable Release Draft
-        uses: release-drafter/release-drafter@v7.11.0
+        uses: release-drafter/release-drafter@v8.0.0
         with:
-          config-name: release-drafter-stable.yml
+          config-name: release-drafter.yml
           commitish: main
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          prerelease: false
+          include-pre-releases: false
 
   update_prerelease_draft:
     if: ${{ github.event.workflow_run.conclusion == 'success' }}
     permissions:
       contents: write
-      pull-requests: write
-      issues: write
-    runs-on: ubuntu-latest
+      pull-requests: read
+    runs-on: ubuntu-slim
     steps:
       - name: Update Beta Release Draft
-        uses: release-drafter/release-drafter@v7.11.0
+        uses: release-drafter/release-drafter@v8.0.0
         with:
-          config-name: release-drafter-beta.yml
+          config-name: release-drafter.yml
           commitish: main
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          prerelease: true
+          prerelease-identifier: beta
