@@ -36,6 +36,7 @@ jobs:
           command: -f config/conveyor/ci.conveyor.conf -K='app.machines=[linux, mac]' make site
           signing_key: ${{ secrets.CONVEYOR_SIGNING_KEY }}
           agree_to_license: 1
+          cache_key: conveyor-jvm
 
       - name: Archive download site files for Release Assets fallback
         run: |
@@ -51,6 +52,10 @@ jobs:
           path: |
             output/**
 
+      - name: List release assets
+        if: ${{ inputs.tag-name != '' }}
+        run: find output -type f | sort
+
       - name: Upload Release Assets to GitHub Releases
         if: ${{ inputs.tag-name != '' }}
         uses: softprops/action-gh-release@v3.1.0
@@ -58,16 +63,14 @@ jobs:
           files: |
             output/**
           tag_name: ${{ inputs.tag-name }}
-
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Clean up Conveyor caches to preserve Gradle cache quota
         if: always()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          for id in $(gh cache list --json id,key --jq '.[] | select(.key | startswith("conveyor-")) | .id'); do
+          for id in $(gh cache list --json id,key --jq '.[] | select(.key | startswith("conveyor-jvm-")) | .id'); do
             echo "Deleting conveyor cache $id..."
             gh cache delete "$id" || true
           done

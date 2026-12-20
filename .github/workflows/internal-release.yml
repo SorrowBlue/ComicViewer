@@ -107,3 +107,40 @@ jobs:
           description: |
             Click [here](${{ needs.android-publish.outputs.play-url }}) to download!
           color: 0xff91a4
+
+  notify-windows:
+    needs: windows-publish
+    runs-on: ubuntu-latest
+    steps:
+      - name: Notify Discord
+        uses: sarisia/actions-status-discord@v1.17.1
+        with:
+          webhook: ${{ secrets.DISCORD_WEBHOOK }}
+          nodetail: true
+          title: ":sparkles: Uploaded Windows build to Microsoft Store test flight."
+          description: |
+            **Workflow**:
+              [View logs](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})
+          color: 0xff91a4
+
+  notify-failure:
+    needs: [ check-commit, android-publish, windows-publish ]
+    if: >-
+      always() &&
+      needs.check-commit.outputs.should-release == 'true' &&
+      (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled'))
+    runs-on: ubuntu-latest
+    steps:
+      - name: Notify Discord - Failure
+        uses: sarisia/actions-status-discord@v1.17.1
+        with:
+          webhook: ${{ secrets.DISCORD_WEBHOOK }}
+          nodetail: true
+          title: ":x: Internal release failed"
+          description: |
+            The internal release process encountered an error. Please check the
+            workflow logs.
+
+            **Workflow**:
+              [View logs](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})
+          color: 0xff0000
