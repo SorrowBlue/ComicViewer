@@ -8,9 +8,9 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
-import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
@@ -95,7 +95,7 @@ internal class ThumbnailScanWorker(
                     .setSmallIcon(NotificationR.drawable.ic_sync_cancel_24dp)
                     .setOngoing(false)
                     .build()
-            if (ActivityCompat.checkSelfPermission(
+            if (ContextCompat.checkSelfPermission(
                     applicationContext,
                     Manifest.permission.POST_NOTIFICATIONS,
                 ) == PackageManager.PERMISSION_GRANTED
@@ -133,7 +133,7 @@ internal class ThumbnailScanWorker(
                     .setSmallIcon(NotificationR.drawable.ic_sync_done_24dp)
                     .setOngoing(false)
                     .build()
-            if (ActivityCompat.checkSelfPermission(
+            if (ContextCompat.checkSelfPermission(
                     applicationContext,
                     Manifest.permission.POST_NOTIFICATIONS,
                 ) == PackageManager.PERMISSION_GRANTED

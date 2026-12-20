@@ -83,6 +83,7 @@ kotlin {
             implementation(libs.metro.android)
             implementation(libs.androidx.workRuntime)
             implementation(libs.androidx.appcompat)
+            implementation(libs.androidx.coreKtx)
             implementation(libs.androidx.coreSplashscreen)
         }
         jvmMain.dependencies {

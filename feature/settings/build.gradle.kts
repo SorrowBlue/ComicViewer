@@ -18,6 +18,7 @@ kotlin {
         androidMain {
             dependencies {
                 implementation(libs.androidx.appcompat)
+                implementation(libs.androidx.coreKtx)
             }
         }
     }
