@@ -3,7 +3,7 @@
 
 dest BookshelfInfoNavKey  args=(id: BookshelfId)
 dest BookshelfNavKey  start
-dest Edit
+dest Edit  args=(bookshelfId: BookshelfId, bookshelfType: BookshelfType)
 dest FolderNavKey  args=(bookshelfId: BookshelfId, path: String, restorePath: String? = …, showSearch: Boolean = …)
 dest Selection
 edge BookshelfNavKey -> BookshelfInfoNavKey

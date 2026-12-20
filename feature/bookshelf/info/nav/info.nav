@@ -4,7 +4,7 @@
 dest BookshelfDeleteNavKey  args=(id: BookshelfId)
 dest BookshelfInfoNavKey  args=(id: BookshelfId)
 dest BookshelfNotificationNavKey  args=(scanType: ScanType)
-dest Edit
+dest Edit  args=(bookshelfId: BookshelfId, bookshelfType: BookshelfType)
 dest LocalNetworkAccessPermissionNavKey
 edge BookshelfInfoNavKey -> BookshelfDeleteNavKey
 edge BookshelfInfoNavKey -> BookshelfNotificationNavKey
