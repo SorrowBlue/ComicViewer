@@ -40,6 +40,7 @@ jobs:
           command: -f config/conveyor/ci.conveyor.conf -K='app.machines=[windows.amd64]' make windows-msix
           signing_key: ${{ secrets.CONVEYOR_SIGNING_KEY }}
           agree_to_license: 1
+          cache_key: conveyor-windows
         env:
           MS_STORE_IDENTITY_NAME: ${{ secrets.MS_STORE_IDENTITY_NAME }}
           MS_STORE_PUBLISHER: ${{ secrets.MS_STORE_PUBLISHER }}
@@ -77,7 +78,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          for id in $(gh cache list --json id,key --jq '.[] | select(.key | startswith("conveyor-")) | .id'); do
+          for id in $(gh cache list --json id,key --jq '.[] | select(.key | startswith("conveyor-windows-")) | .id'); do
             echo "Deleting conveyor cache $id..."
             gh cache delete "$id" || true
           done
