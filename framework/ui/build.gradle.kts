@@ -3,6 +3,15 @@ plugins {
     alias(libs.plugins.comicviewer.multiplatformCompose)
 }
 
+tasks.withType<Test>().configureEach {
+    if (name.contains("AndroidHostTest")) {
+        filter {
+            isFailOnNoMatchingTests = false
+            excludeTestsMatching("*UiTest")
+        }
+    }
+}
+
 kotlin {
     android {
         namespace = "com.sorrowblue.comicviewer.framework.ui"
@@ -46,6 +55,7 @@ kotlin {
         commonTest {
             dependencies {
                 implementation(projects.framework.test)
+                implementation(libs.compose.uiTest)
                 implementation(libs.kotlin.test)
             }
         }
@@ -57,6 +67,11 @@ kotlin {
         }
         jvmMain.dependencies {
             implementation(libs.filekit.core)
+        }
+        jvmTest {
+            dependencies {
+                implementation(libs.kotlinx.coroutinesSwing)
+            }
         }
     }
 }
