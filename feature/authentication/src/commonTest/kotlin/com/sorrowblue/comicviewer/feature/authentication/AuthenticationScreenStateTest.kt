@@ -91,6 +91,7 @@ class AuthenticationScreenStateTest {
             runCurrent()
 
             assertEquals(1, fakeBiometricManager.authenticateCallCount)
+            assertEquals(true, state.uiState.loading)
             assertEquals(true, completed)
         }
 

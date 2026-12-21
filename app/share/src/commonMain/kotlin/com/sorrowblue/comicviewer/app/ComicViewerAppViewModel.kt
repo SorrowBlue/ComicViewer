@@ -6,20 +6,18 @@ package com.sorrowblue.comicviewer.app
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.sorrowblue.comicviewer.domain.model.bookshelf.BookshelfId
 import com.sorrowblue.comicviewer.domain.model.common.fold
-import com.sorrowblue.comicviewer.domain.model.file.Folder
 import com.sorrowblue.comicviewer.domain.usecase.GetNavigationHistoryUseCase
 import com.sorrowblue.comicviewer.domain.usecase.invoke
 import com.sorrowblue.comicviewer.domain.usecase.settings.ManageDisplaySettingsUseCase
 import com.sorrowblue.comicviewer.domain.usecase.storage.CloseIdleStorageConnectionsUseCase
+import com.sorrowblue.comicviewer.framework.ui.EventFlow
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -68,8 +66,8 @@ internal class ComicViewerAppViewModel(
     val isInitializedNavigation: StateFlow<Boolean>
         field = MutableStateFlow(false)
 
-    val restoreNavigation: SharedFlow<RestoreNavigation>
-        field = MutableSharedFlow<RestoreNavigation>()
+    val restoreNavigation: SharedFlow<List<RestoreNavigation>>
+        field = EventFlow<List<RestoreNavigation>>()
 
     fun completeScreenInitialize() {
         shouldKeepSplash.value = false
@@ -103,76 +101,19 @@ internal class ComicViewerAppViewModel(
 
         (val folderList, val book) = history
         val bookshelfId = folderList.first().bookshelfId
-
-        if (folderList.size == 1) {
-            navigateToSingleFolder(bookshelfId, folderList.first().path, book.path)
-        } else {
-            navigateToNestedFolders(bookshelfId, folderList, book.path)
-        }
-    }
-
-    private suspend fun navigateToSingleFolder(
-        bookshelfId: BookshelfId,
-        path: String,
-        bookPath: String,
-    ) {
-        restoreNavigation.emit(
+        val lastIndex = folderList.lastIndex
+        val routes = folderList.mapIndexed { index, folder ->
             RestoreNavigation(
                 bookshelfId = bookshelfId,
-                path = path,
-                restorePath = bookPath,
-                onRestoreComplete = ::completeNavigationRestore,
-            ),
-        )
-        logcat("RESTORE_NAVIGATION", LogPriority.INFO) {
-            "bookshelf(${bookshelfId.value}) -> folder($path)"
-        }
-    }
-
-    private suspend fun navigateToNestedFolders(
-        bookshelfId: BookshelfId,
-        folderList: List<Folder>,
-        bookPath: String,
-    ) {
-        // Navigate to first folder
-        restoreNavigation.emit(
-            RestoreNavigation(
-                bookshelfId = bookshelfId,
-                path = folderList.first().path,
-                restorePath = null,
-            ),
-        )
-        logcat("RESTORE_NAVIGATION", LogPriority.INFO) {
-            "bookshelf(${bookshelfId.value}) -> folder(${folderList.first().path})"
-        }
-
-        // Navigate through intermediate folders
-        folderList.drop(1).dropLast(1).forEach { folder ->
-
-            restoreNavigation.emit(
-                RestoreNavigation(
-                    bookshelfId = bookshelfId,
-                    path = folder.path,
-                    restorePath = null,
-                ),
+                path = folder.path,
+                restorePath = if (index == lastIndex) book.path else null,
             )
-            logcat("RESTORE_NAVIGATION", LogPriority.INFO) {
-                "-> folder(${folder.path})"
-            }
         }
-
-        // Navigate to last folder with book restoration
-
-        restoreNavigation.emit(
-            RestoreNavigation(
-                bookshelfId = bookshelfId,
-                path = folderList.last().path,
-                restorePath = bookPath,
-                onRestoreComplete = ::completeNavigationRestore,
-            ),
-        )
+        restoreNavigation.subscriptionCount.first { it > 0 }
+        restoreNavigation.emit(routes)
         logcat("RESTORE_NAVIGATION", LogPriority.INFO) {
-            "-> folder(${folderList.last().path}), $bookPath"
+            val pathChain = folderList.joinToString(" -> ") { "folder(${it.path})" }
+            "bookshelf(${bookshelfId.value}) -> $pathChain, ${book.path}"
         }
     }
 }

@@ -52,20 +52,24 @@ internal fun ComicViewerApp(
                 isInitialized = isInitialized,
                 onInitialize = viewModel::completeScreenInitialize,
             ) {
-                ComicViewerApp(navigator = navigator)
+                if (isInitialized) {
+                    ComicViewerApp(navigator = navigator)
+                }
                 SideEffect(Unit) {
                     viewModel.restore(allowNavigationRestored)
                 }
-                EventEffect(viewModel.restoreNavigation) {
-                    navigator.navigate(
-                        FolderNavKey(
-                            bookshelfId = it.bookshelfId,
-                            path = it.path,
-                            restorePath = it.restorePath,
-                            showSearch = true,
-                            onRestoreComplete = it.onRestoreComplete,
-                        ),
-                    )
+                EventEffect(viewModel.restoreNavigation) { routes ->
+                    routes.forEach {
+                        navigator.navigate(
+                            FolderNavKey(
+                                bookshelfId = it.bookshelfId,
+                                path = it.path,
+                                restorePath = it.restorePath,
+                                showSearch = true,
+                            ),
+                        )
+                    }
+                    viewModel.completeNavigationRestore()
                 }
             }
         }

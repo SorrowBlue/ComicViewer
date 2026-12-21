@@ -17,7 +17,6 @@ import com.sorrowblue.comicviewer.domain.model.settings.folder.FileListDisplay
 import com.sorrowblue.comicviewer.domain.model.settings.folder.FolderSortScope
 import com.sorrowblue.comicviewer.domain.model.settings.folder.SortType
 import com.sorrowblue.comicviewer.domain.usecase.ClearImageCacheUseCase
-import com.sorrowblue.comicviewer.domain.usecase.bookshelf.GetBookshelfInfoUseCase
 import com.sorrowblue.comicviewer.domain.usecase.file.GetFileUseCase
 import com.sorrowblue.comicviewer.domain.usecase.file.PagingFileUseCase
 import com.sorrowblue.comicviewer.domain.usecase.settings.ManageFolderDisplaySettingsUseCase
@@ -31,15 +30,12 @@ import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -50,15 +46,13 @@ internal sealed interface FolderScreenUiEvent {
     data class ClearImageCacheResult(val isSuccess: Boolean) : FolderScreenUiEvent
 }
 
-@OptIn(ExperimentalCoroutinesApi::class)
 @AssistedInject
 internal class FolderViewModel(
     @Assisted private val bookshelfId: BookshelfId,
     @Assisted private val path: String,
     @Assisted private val restorePath: String?,
     @Assisted private val showSearch: Boolean,
-    getBookshelfInfoUseCase: GetBookshelfInfoUseCase,
-    private val pagingFileUseCase: PagingFileUseCase,
+    pagingFileUseCase: PagingFileUseCase,
     getFileUseCase: GetFileUseCase,
     private val folderDisplaySettingsUseCase: ManageFolderDisplaySettingsUseCase,
     private val clearImageCacheUseCase: ClearImageCacheUseCase,
@@ -69,27 +63,18 @@ internal class FolderViewModel(
     val events: SharedFlow<FolderScreenUiEvent>
         field = EventFlow()
 
-    val pagingFlow: Flow<PagingData<File>> =
-        getBookshelfInfoUseCase(bookshelfId).map { resource ->
-            if (resource is Resource.Success) resource.data.bookshelf else null
-        }.distinctUntilChanged().flatMapLatest { bookshelf ->
-            if (bookshelf == null) {
-                emptyFlow()
-            } else {
-                pagingFileUseCase(
-                    PagingFileUseCase.Request(
-                        PagingConfig(
-                            pageSize = PageSize,
-                            prefetchDistance = PrefetchDistance,
-                            initialLoadSize = InitialLoadSize,
-                            jumpThreshold = JumpThreshold,
-                        ),
-                        bookshelfId,
-                        path,
-                    ),
-                )
-            }
-        }.cachedIn(viewModelScope)
+    val pagingFlow: Flow<PagingData<File>> = pagingFileUseCase(
+        PagingFileUseCase.Request(
+            PagingConfig(
+                pageSize = PageSize,
+                prefetchDistance = PrefetchDistance,
+                initialLoadSize = InitialLoadSize,
+                jumpThreshold = JumpThreshold,
+            ),
+            bookshelfId,
+            path,
+        ),
+    ).cachedIn(viewModelScope)
 
     val uiState: StateFlow<FolderScreenUiState> = combine(
         folderDisplaySettingsUseCase.settings.distinctUntilChanged(),

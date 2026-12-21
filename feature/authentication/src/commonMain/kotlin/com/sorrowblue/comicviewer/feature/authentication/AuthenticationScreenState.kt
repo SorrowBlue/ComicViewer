@@ -144,7 +144,13 @@ internal class AuthenticationScreenStateImpl(
             logcat { "#handleBiometricAuthentication result=$result" }
             when (result) {
                 is AuthenticationResult.Error -> snackbarHostState.showSnackbar(result.message)
-                AuthenticationResult.Success -> complete()
+
+                AuthenticationResult.Success -> {
+                    (uiState as? AuthenticationScreenUiState.Authentication)?.let {
+                        uiState = it.copy(loading = true)
+                    }
+                    complete()
+                }
             }
         }
     }

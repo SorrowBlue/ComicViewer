@@ -10,5 +10,4 @@ internal data class RestoreNavigation(
     val bookshelfId: BookshelfId,
     val path: String,
     val restorePath: String?,
-    val onRestoreComplete: (() -> Unit)? = null,
 )

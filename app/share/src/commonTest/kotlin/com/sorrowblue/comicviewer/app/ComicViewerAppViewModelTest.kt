@@ -19,6 +19,8 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -111,10 +113,10 @@ class ComicViewerAppViewModelTest {
                 closeIdleStorageConnectionsUseCase = fakeCloseIdleStorageConnectionsUseCase,
             )
 
-            val emittedPaths = mutableListOf<Pair<String, String?>>()
+            val emittedBatches = mutableListOf<List<Pair<String, String?>>>()
             backgroundScope.launch {
-                viewModel.restoreNavigation.collect {
-                    emittedPaths.add(it.path to it.restorePath)
+                viewModel.restoreNavigation.collect { routes ->
+                    emittedBatches.add(routes.map { it.path to it.restorePath })
                 }
             }
             runCurrent()
@@ -124,19 +126,173 @@ class ComicViewerAppViewModelTest {
 
             assertEquals(
                 listOf(
-                    "/root" to null,
-                    "/root/sub1" to null,
-                    "/root/sub1/sub2" to "/root/sub1/sub2/comic.cbz",
+                    listOf(
+                        "/root" to null,
+                        "/root/sub1" to null,
+                        "/root/sub1/sub2" to "/root/sub1/sub2/comic.cbz",
+                    ),
                 ),
-                emittedPaths,
+                emittedBatches,
             )
 
             // Subsequent restore calls (e.g. after returning from background lock) must be ignored
             viewModel.restore(allowNavigationRestored = true)
             runCurrent()
 
-            assertEquals(3, emittedPaths.size)
+            assertEquals(1, emittedBatches.size)
         }
+
+    @Test
+    fun `restore called before collector subscribes delivers batch once subscribed`() =
+        testScope.runTest {
+            val bookshelfId = BookshelfId(1)
+            val folders = listOf(
+                Folder(
+                    bookshelfId = bookshelfId,
+                    name = "root",
+                    parent = "",
+                    path = "/root",
+                    size = 0L,
+                    lastModifier = 0L,
+                    isHidden = false,
+                ),
+            )
+            val book = BookFile(
+                bookshelfId = bookshelfId,
+                name = "comic.cbz",
+                parent = "/root",
+                path = "/root/comic.cbz",
+                size = 100L,
+                lastModifier = 0L,
+                isHidden = false,
+            )
+            fakeDisplaySettingsUseCase.flow.value = DisplaySettings(restoreOnLaunch = true)
+            fakeGetNavigationHistoryUseCase.result = Resource.Success(
+                NavigationHistory(folders, book),
+            )
+
+            val viewModel = ComicViewerAppViewModel(
+                manageDisplaySettingsUseCase = fakeDisplaySettingsUseCase,
+                getNavigationHistoryUseCase = fakeGetNavigationHistoryUseCase,
+                closeIdleStorageConnectionsUseCase = fakeCloseIdleStorageConnectionsUseCase,
+            )
+
+            // Trigger restore before any subscriber attaches to restoreNavigation
+            viewModel.restore(allowNavigationRestored = true)
+            runCurrent()
+
+            val emittedBatches = mutableListOf<List<Pair<String, String?>>>()
+            backgroundScope.launch {
+                viewModel.restoreNavigation.collect { routes ->
+                    emittedBatches.add(routes.map { it.path to it.restorePath })
+                }
+            }
+            runCurrent()
+
+            assertEquals(
+                listOf<List<Pair<String, String?>>>(
+                    listOf("/root" to "/root/comic.cbz"),
+                ),
+                emittedBatches,
+            )
+        }
+
+    @Test
+    fun `restore with single folder emits single route with restorePath`() = testScope.runTest {
+        val bookshelfId = BookshelfId(1)
+        val folders = listOf(
+            Folder(
+                bookshelfId = bookshelfId,
+                name = "root",
+                parent = "",
+                path = "/root",
+                size = 0L,
+                lastModifier = 0L,
+                isHidden = false,
+            ),
+        )
+        val book = BookFile(
+            bookshelfId = bookshelfId,
+            name = "comic.cbz",
+            parent = "/root",
+            path = "/root/comic.cbz",
+            size = 100L,
+            lastModifier = 0L,
+            isHidden = false,
+        )
+        fakeDisplaySettingsUseCase.flow.value = DisplaySettings(restoreOnLaunch = true)
+        fakeGetNavigationHistoryUseCase.result = Resource.Success(
+            NavigationHistory(folders, book),
+        )
+
+        val viewModel = ComicViewerAppViewModel(
+            manageDisplaySettingsUseCase = fakeDisplaySettingsUseCase,
+            getNavigationHistoryUseCase = fakeGetNavigationHistoryUseCase,
+            closeIdleStorageConnectionsUseCase = fakeCloseIdleStorageConnectionsUseCase,
+        )
+
+        val emittedBatches = mutableListOf<List<RestoreNavigation>>()
+        backgroundScope.launch {
+            viewModel.restoreNavigation.collect { routes ->
+                emittedBatches.add(routes)
+            }
+        }
+        runCurrent()
+
+        viewModel.restore(allowNavigationRestored = true)
+        runCurrent()
+
+        assertEquals(
+            listOf(
+                listOf(
+                    RestoreNavigation(
+                        bookshelfId = bookshelfId,
+                        path = "/root",
+                        restorePath = "/root/comic.cbz",
+                    ),
+                ),
+            ),
+            emittedBatches,
+        )
+    }
+
+    @Test
+    fun `restore with restoreOnLaunch disabled immediately completes initialization`() =
+        testScope.runTest {
+            fakeDisplaySettingsUseCase.flow.value = DisplaySettings(restoreOnLaunch = false)
+
+            val viewModel = ComicViewerAppViewModel(
+                manageDisplaySettingsUseCase = fakeDisplaySettingsUseCase,
+                getNavigationHistoryUseCase = fakeGetNavigationHistoryUseCase,
+                closeIdleStorageConnectionsUseCase = fakeCloseIdleStorageConnectionsUseCase,
+            )
+
+            viewModel.restore(allowNavigationRestored = true)
+            runCurrent()
+
+            assertTrue(viewModel.isInitializedNavigation.value)
+            assertFalse(viewModel.shouldKeepSplash.value)
+        }
+
+    @Test
+    fun `restore with empty history immediately completes initialization`() = testScope.runTest {
+        fakeDisplaySettingsUseCase.flow.value = DisplaySettings(restoreOnLaunch = true)
+        fakeGetNavigationHistoryUseCase.result = Resource.Error(
+            GetNavigationHistoryUseCase.Error.System,
+        )
+
+        val viewModel = ComicViewerAppViewModel(
+            manageDisplaySettingsUseCase = fakeDisplaySettingsUseCase,
+            getNavigationHistoryUseCase = fakeGetNavigationHistoryUseCase,
+            closeIdleStorageConnectionsUseCase = fakeCloseIdleStorageConnectionsUseCase,
+        )
+
+        viewModel.restore(allowNavigationRestored = true)
+        runCurrent()
+
+        assertTrue(viewModel.isInitializedNavigation.value)
+        assertFalse(viewModel.shouldKeepSplash.value)
+    }
 
     @Test
     fun `onAppStop closes idle storage connections`() = testScope.runTest {

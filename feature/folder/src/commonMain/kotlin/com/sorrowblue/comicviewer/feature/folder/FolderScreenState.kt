@@ -85,7 +85,7 @@ internal fun rememberFolderScreenState(
 
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(state) {
-        snapshotFlow { state.lazyPagingItems.loadState }
+        snapshotFlow { state.lazyPagingItems.loadState to state.lazyPagingItems.itemSnapshotList }
             .flowWithLifecycle(lifecycle)
             .collect {
                 state.onLoadStateChange(state.lazyPagingItems)
@@ -108,7 +108,13 @@ private class FolderScreenStateImpl(
     private var isRestored by isRestoredState
 
     override fun onLoadStateChange(lazyPagingItems: LazyPagingItems<File>) {
-        if (!isRestored && restorePath != null && 0 < lazyPagingItems.itemCount) {
+        handleRestore(lazyPagingItems)
+        handleRefreshError(lazyPagingItems)
+    }
+
+    private fun handleRestore(lazyPagingItems: LazyPagingItems<File>) {
+        if (isRestored || restorePath == null) return
+        if (0 < lazyPagingItems.itemCount) {
             val index = lazyPagingItems.indexOf { it?.path == restorePath }
             if (0 <= index) {
                 isRestored = true
@@ -136,7 +142,16 @@ private class FolderScreenStateImpl(
                     events.tryEmit(FolderScreenEvent.Restore)
                 }
             }
+        } else if (
+            !lazyPagingItems.loadState.isLoading &&
+            lazyPagingItems.loadState.append !is LoadState.Loading
+        ) {
+            isRestored = true
+            events.tryEmit(FolderScreenEvent.Restore)
         }
+    }
+
+    private fun handleRefreshError(lazyPagingItems: LazyPagingItems<File>) {
         if (lazyPagingItems.loadState.refresh is LoadState.Error) {
             ((lazyPagingItems.loadState.refresh as LoadState.Error).error as? PagingException)?.let {
                 coroutineScope.launch {

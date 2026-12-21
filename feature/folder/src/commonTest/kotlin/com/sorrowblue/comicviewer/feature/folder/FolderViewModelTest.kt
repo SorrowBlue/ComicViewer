@@ -5,7 +5,6 @@
 package com.sorrowblue.comicviewer.feature.folder
 
 import androidx.paging.PagingData
-import com.sorrowblue.comicviewer.domain.model.bookshelf.BookshelfFolder
 import com.sorrowblue.comicviewer.domain.model.bookshelf.BookshelfId
 import com.sorrowblue.comicviewer.domain.model.common.InternalDataApi
 import com.sorrowblue.comicviewer.domain.model.common.Resource
@@ -18,7 +17,6 @@ import com.sorrowblue.comicviewer.domain.model.settings.folder.SortType
 import com.sorrowblue.comicviewer.domain.model.settings.folder.isSameFolderPath
 import com.sorrowblue.comicviewer.domain.model.settings.folder.isSubfolderPath
 import com.sorrowblue.comicviewer.domain.usecase.ClearImageCacheUseCase
-import com.sorrowblue.comicviewer.domain.usecase.bookshelf.GetBookshelfInfoUseCase
 import com.sorrowblue.comicviewer.domain.usecase.file.GetFileUseCase
 import com.sorrowblue.comicviewer.domain.usecase.file.PagingFileUseCase
 import com.sorrowblue.comicviewer.domain.usecase.settings.ManageFolderDisplaySettingsUseCase
@@ -31,7 +29,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -312,10 +309,6 @@ class FolderViewModelTest {
                 Resource.Success(Unit)
         },
     ): FolderViewModel {
-        val fakeBookshelfInfoUseCase = object : GetBookshelfInfoUseCase() {
-            override fun run(request: BookshelfId): Flow<Resource<BookshelfFolder, Error>> =
-                emptyFlow()
-        }
         val fakePagingFileUseCase = PagingFileUseCase { flowOf(PagingData.empty()) }
         val fakeGetFileUseCase = object : GetFileUseCase() {
             override fun run(request: Request): Flow<Resource<File, Error>> = flowOf(
@@ -337,7 +330,6 @@ class FolderViewModelTest {
             path = path,
             restorePath = null,
             showSearch = false,
-            getBookshelfInfoUseCase = fakeBookshelfInfoUseCase,
             pagingFileUseCase = fakePagingFileUseCase,
             getFileUseCase = fakeGetFileUseCase,
             folderDisplaySettingsUseCase = settingsUseCase,
