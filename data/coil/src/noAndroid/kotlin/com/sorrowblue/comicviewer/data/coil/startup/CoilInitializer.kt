@@ -9,9 +9,10 @@ import com.sorrowblue.comicviewer.framework.startup.Initializer
 import com.sorrowblue.comicviewer.framework.startup.LogcatInitializer
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoSet
+import dev.zacsweers.metro.binding
 import kotlin.reflect.KClass
 
-@ContributesIntoSet(AppScope::class)
+@ContributesIntoSet(AppScope::class, binding = binding<Initializer<*>>())
 internal class CoilInitializer :
     BaseCoilInitializer(),
     Initializer<Unit> {
