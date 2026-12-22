@@ -18,11 +18,10 @@ import com.sorrowblue.comicviewer.domain.model.collection.CollectionId
 import com.sorrowblue.comicviewer.domain.model.collection.SmartCollection
 import com.sorrowblue.comicviewer.domain.model.search.SearchCondition
 import kotlin.time.Instant
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.format.DateTimeComponents
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.format.char
-import kotlinx.datetime.parse
-import kotlinx.datetime.toLocalDateTime
+import kotlinx.datetime.toInstant
 
 @Entity(
     tableName = "collection",
@@ -57,24 +56,16 @@ internal data class CollectionEntity(
             bookshelfId = bookshelfId,
             searchCondition = searchCondition?.toModel() ?: SearchCondition(),
             count = count,
-            createdAt = Instant
-                .parse(createdAt, SQLITE_DATETIME_FORMAT)
-                .toLocalDateTime(TimeZone.UTC),
-            updatedAt = Instant
-                .parse(updatedAt, SQLITE_DATETIME_FORMAT)
-                .toLocalDateTime(TimeZone.UTC),
+            createdAt = parseSqliteTimestamp(createdAt),
+            updatedAt = parseSqliteTimestamp(updatedAt),
         )
 
         Type.Basic -> BasicCollection(
             id = id,
             name = name,
             count = count,
-            createdAt = Instant
-                .parse(createdAt, SQLITE_DATETIME_FORMAT)
-                .toLocalDateTime(TimeZone.UTC),
-            updatedAt = Instant
-                .parse(updatedAt, SQLITE_DATETIME_FORMAT)
-                .toLocalDateTime(TimeZone.UTC),
+            createdAt = parseSqliteTimestamp(createdAt),
+            updatedAt = parseSqliteTimestamp(updatedAt),
         )
     }
 
@@ -104,8 +95,8 @@ internal data class CollectionEntity(
             )
         }
 
-        // YYYY-MM-DD HH:MM:SS
-        private val SQLITE_DATETIME_FORMAT = DateTimeComponents.Format {
+        // YYYY-MM-DD HH:MM:SS (SQLite CURRENT_TIMESTAMP is always UTC)
+        private val SQLITE_DATETIME_FORMAT = LocalDateTime.Format {
             year()
             char('-')
             monthNumber()
@@ -118,5 +109,8 @@ internal data class CollectionEntity(
             char(':')
             second()
         }
+
+        private fun parseSqliteTimestamp(value: String): Instant =
+            LocalDateTime.parse(value, SQLITE_DATETIME_FORMAT).toInstant(UtcOffset.ZERO)
     }
 }

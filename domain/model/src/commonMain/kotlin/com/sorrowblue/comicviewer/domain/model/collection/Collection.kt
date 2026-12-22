@@ -4,7 +4,7 @@
 
 package com.sorrowblue.comicviewer.domain.model.collection
 
-import kotlinx.datetime.LocalDateTime
+import kotlin.time.Instant
 
 /**
  * Represents a user-defined or smart collection of files.
@@ -20,8 +20,8 @@ sealed interface Collection {
     val count: Int
 
     /** The timestamp when the collection was created. */
-    val createdAt: LocalDateTime
+    val createdAt: Instant
 
     /** The timestamp when the collection was last updated. */
-    val updatedAt: LocalDateTime
+    val updatedAt: Instant
 }

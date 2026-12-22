@@ -6,9 +6,7 @@ package com.sorrowblue.comicviewer.domain.model.collection
 
 import com.sorrowblue.comicviewer.domain.model.common.InternalDataApi
 import kotlin.time.Clock
-import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Instant
 
 /**
  * Represents a manually curated [Collection] of files.
@@ -23,8 +21,8 @@ data class BasicCollection private constructor(
     override val id: CollectionId,
     override val name: String,
     override val count: Int,
-    override val createdAt: LocalDateTime,
-    override val updatedAt: LocalDateTime,
+    override val createdAt: Instant,
+    override val updatedAt: Instant,
 ) : Collection {
 
     /**
@@ -36,12 +34,8 @@ data class BasicCollection private constructor(
         /**
          * Creates a new [BasicCollection] with the specified [name].
          */
-        operator fun invoke(
-            name: String,
-            clock: Clock = Clock.System,
-            timeZone: TimeZone = TimeZone.currentSystemDefault(),
-        ): BasicCollection {
-            val now = clock.now().toLocalDateTime(timeZone)
+        operator fun invoke(name: String, clock: Clock = Clock.System): BasicCollection {
+            val now = clock.now()
             return BasicCollection(
                 id = CollectionId(),
                 name = name,
@@ -59,8 +53,8 @@ data class BasicCollection private constructor(
             id: CollectionId,
             name: String,
             count: Int,
-            createdAt: LocalDateTime,
-            updatedAt: LocalDateTime,
+            createdAt: Instant,
+            updatedAt: Instant,
         ) = BasicCollection(
             id = id,
             name = name,

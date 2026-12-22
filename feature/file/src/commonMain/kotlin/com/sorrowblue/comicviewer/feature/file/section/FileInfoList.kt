@@ -15,15 +15,6 @@ import com.sorrowblue.comicviewer.domain.model.file.File
 import com.sorrowblue.comicviewer.domain.model.file.Folder
 import kotlin.math.pow
 import kotlin.math.roundToInt
-import kotlin.time.Instant
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.LocalTime
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.format
-import kotlinx.datetime.format.char
-import kotlinx.datetime.offsetAt
-import kotlinx.datetime.toLocalDateTime
 
 @Composable
 internal fun FileInfoList(file: File, modifier: Modifier = Modifier) {
@@ -38,7 +29,7 @@ internal fun FileInfoList(file: File, modifier: Modifier = Modifier) {
     }
 }
 
-val Long.asFileSize: String
+internal val Long.asFileSize: String
     get() {
         var a = this / Byte
         return if (a < Byte) {
@@ -60,43 +51,3 @@ private fun Float.format(decimalPlaces: Int = 2): String {
     val multiplier = 10.0.pow(decimalPlaces.toDouble())
     return ((this * multiplier).roundToInt() / multiplier).toString()
 }
-
-val Long.asDateTime: String
-    get() = Instant
-        .fromEpochMilliseconds(this)
-        .toLocalDateTime(TimeZone.currentSystemDefault())
-        .format(
-            LocalDateTime.Format {
-                date(LocalDate.Formats.ISO)
-                char(' ')
-                time(LocalTime.Formats.ISO)
-            },
-        )
-
-val Long.asDate: String
-    get() = Instant
-        .fromEpochMilliseconds(this)
-        .toLocalDateTime(TimeZone.currentSystemDefault())
-        .format(
-            LocalDateTime.Format {
-                date(LocalDate.Formats.ISO)
-            },
-        )
-
-val Long.asTime: String
-    get() {
-        val systemZone = TimeZone.currentSystemDefault()
-        val instant = Instant.fromEpochMilliseconds(this)
-        return instant.toLocalDateTime(TimeZone.currentSystemDefault())
-            .format(
-                LocalDateTime.Format {
-                    time(
-                        LocalTime.Format {
-                            hour()
-                            char(':')
-                            minute()
-                        },
-                    )
-                },
-            ) + " ${systemZone.offsetAt(instant)}"
-    }

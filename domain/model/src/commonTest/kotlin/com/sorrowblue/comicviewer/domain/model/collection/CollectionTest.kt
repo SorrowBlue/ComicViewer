@@ -11,8 +11,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Clock
 import kotlin.time.Instant
-import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.TimeZone
 
 @OptIn(InternalDataApi::class)
 class CollectionTest {
@@ -27,16 +25,14 @@ class CollectionTest {
         val created = BasicCollection(
             name = "Favorites",
             clock = FixedClock(initialInstant),
-            timeZone = TimeZone.UTC,
         )
 
-        val expectedCreatedAt = LocalDateTime(2023, 11, 14, 22, 13, 20)
-        assertEquals(expectedCreatedAt, created.createdAt)
-        assertEquals(expectedCreatedAt, created.updatedAt)
+        assertEquals(initialInstant, created.createdAt)
+        assertEquals(initialInstant, created.updatedAt)
 
         val preserved = created.copy(name = "Preserved")
         assertEquals("Preserved", preserved.name)
-        assertEquals(expectedCreatedAt, preserved.updatedAt)
+        assertEquals(initialInstant, preserved.updatedAt)
     }
 
     @Test
@@ -47,15 +43,13 @@ class CollectionTest {
             bookshelfId = BookshelfId(1),
             searchCondition = SearchCondition(),
             clock = FixedClock(initialInstant),
-            timeZone = TimeZone.UTC,
         )
 
-        val expectedCreatedAt = LocalDateTime(2023, 11, 14, 22, 13, 20)
-        assertEquals(expectedCreatedAt, created.createdAt)
-        assertEquals(expectedCreatedAt, created.updatedAt)
+        assertEquals(initialInstant, created.createdAt)
+        assertEquals(initialInstant, created.updatedAt)
 
         val preserved = created.copy(name = "Smart Preserved")
         assertEquals("Smart Preserved", preserved.name)
-        assertEquals(expectedCreatedAt, preserved.updatedAt)
+        assertEquals(initialInstant, preserved.updatedAt)
     }
 }

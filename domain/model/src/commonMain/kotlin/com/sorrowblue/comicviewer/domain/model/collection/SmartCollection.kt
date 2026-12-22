@@ -8,9 +8,7 @@ import com.sorrowblue.comicviewer.domain.model.bookshelf.BookshelfId
 import com.sorrowblue.comicviewer.domain.model.common.InternalDataApi
 import com.sorrowblue.comicviewer.domain.model.search.SearchCondition
 import kotlin.time.Clock
-import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Instant
 
 /**
  * Represents a dynamic [Collection] populated based on a [SearchCondition].
@@ -27,8 +25,8 @@ data class SmartCollection private constructor(
     override val id: CollectionId,
     override val name: String,
     override val count: Int,
-    override val createdAt: LocalDateTime,
-    override val updatedAt: LocalDateTime,
+    override val createdAt: Instant,
+    override val updatedAt: Instant,
     val bookshelfId: BookshelfId?,
     val searchCondition: SearchCondition,
 ) : Collection {
@@ -57,9 +55,8 @@ data class SmartCollection private constructor(
             bookshelfId: BookshelfId?,
             searchCondition: SearchCondition,
             clock: Clock = Clock.System,
-            timeZone: TimeZone = TimeZone.currentSystemDefault(),
         ): SmartCollection {
-            val now = clock.now().toLocalDateTime(timeZone)
+            val now = clock.now()
             return SmartCollection(
                 id = CollectionId(),
                 name = name,
@@ -79,8 +76,8 @@ data class SmartCollection private constructor(
             id: CollectionId,
             name: String,
             count: Int,
-            createdAt: LocalDateTime,
-            updatedAt: LocalDateTime,
+            createdAt: Instant,
+            updatedAt: Instant,
             bookshelfId: BookshelfId?,
             searchCondition: SearchCondition,
         ) = SmartCollection(

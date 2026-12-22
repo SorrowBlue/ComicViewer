@@ -20,6 +20,7 @@ kotlin {
                 implementation(libs.compose.preview)
                 implementation(libs.compose.material3)
                 implementation(libs.compose.edgeToEdgePreview)
+                implementation(libs.kotlinx.datetime)
             }
         }
         androidMain {

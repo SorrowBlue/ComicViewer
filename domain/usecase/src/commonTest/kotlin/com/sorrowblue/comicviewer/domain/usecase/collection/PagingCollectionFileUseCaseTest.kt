@@ -23,11 +23,11 @@ import com.sorrowblue.comicviewer.domain.usecase.StubSettingsRepository
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.LocalDateTime
 
 @OptIn(InternalDataApi::class)
 class PagingCollectionFileUseCaseTest {
@@ -83,7 +83,7 @@ class PagingCollectionFileUseCaseTest {
 
     @Test
     fun pagingCollectionFile_whenCountOrNameChanges_doesNotRecreatePager() = runTest {
-        val timestamp = LocalDateTime(2026, 1, 1, 0, 0)
+        val timestamp = Instant.parse("2026-01-01T00:00:00Z")
         val initialBasic = BasicCollection(
             id = collectionId,
             name = "Favorites",
@@ -96,7 +96,7 @@ class PagingCollectionFileUseCaseTest {
             name = "Favorites Renamed",
             count = 2,
             createdAt = timestamp,
-            updatedAt = LocalDateTime(2026, 1, 2, 0, 0),
+            updatedAt = Instant.parse("2026-01-02T00:00:00Z"),
         )
         var basicPagerCreationCount = 0
 
@@ -142,7 +142,7 @@ class PagingCollectionFileUseCaseTest {
             name = "Smart Renamed",
             count = 10,
             createdAt = timestamp,
-            updatedAt = LocalDateTime(2026, 1, 2, 0, 0),
+            updatedAt = Instant.parse("2026-01-02T00:00:00Z"),
             bookshelfId = BookshelfId(1),
             searchCondition = condition,
         )

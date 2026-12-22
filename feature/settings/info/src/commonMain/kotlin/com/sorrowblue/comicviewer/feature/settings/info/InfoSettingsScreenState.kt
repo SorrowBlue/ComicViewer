@@ -12,14 +12,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import com.sorrowblue.comicviewer.feature.settings.BuildConfig
-import kotlin.time.Instant
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.LocalTime
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.format
-import kotlinx.datetime.format.char
-import kotlinx.datetime.toLocalDateTime
+import com.sorrowblue.comicviewer.framework.ui.LocalTimeZoneContext
+import com.sorrowblue.comicviewer.framework.ui.formatDateTime
+import kotlinx.datetime.TimeZoneContext
 
 internal interface InfoSettingsScreenState {
     var uiState: InfoSettingsScreenUiState
@@ -28,28 +23,27 @@ internal interface InfoSettingsScreenState {
 }
 
 @Composable
-internal fun rememberInfoSettingsScreenState(): InfoSettingsScreenState {
+internal fun rememberInfoSettingsScreenState(
+    timeZoneContext: TimeZoneContext = LocalTimeZoneContext.current,
+): InfoSettingsScreenState {
     val urlHandler = LocalUriHandler.current
-    return remember(urlHandler) {
-        InfoSettingsScreenStateImpl(urlHandler = urlHandler)
+    return remember(urlHandler, timeZoneContext) {
+        InfoSettingsScreenStateImpl(
+            urlHandler = urlHandler,
+            timeZoneContext = timeZoneContext,
+        )
     }
 }
 
-private class InfoSettingsScreenStateImpl(private val urlHandler: UriHandler) :
-    InfoSettingsScreenState {
+internal class InfoSettingsScreenStateImpl(
+    private val urlHandler: UriHandler,
+    timeZoneContext: TimeZoneContext,
+    buildTimestamp: Long = BuildConfig.TIMESTAMP,
+) : InfoSettingsScreenState {
     override var uiState: InfoSettingsScreenUiState by mutableStateOf(
         InfoSettingsScreenUiState(
             versionName = BuildConfig.VERSION_NAME,
-            buildAt = Instant
-                .fromEpochMilliseconds(BuildConfig.TIMESTAMP)
-                .toLocalDateTime(TimeZone.currentSystemDefault())
-                .format(
-                    LocalDateTime.Format {
-                        date(LocalDate.Formats.ISO)
-                        char(' ')
-                        time(LocalTime.Formats.ISO)
-                    },
-                ),
+            buildAt = buildTimestamp.formatDateTime(timeZoneContext.currentTimeZone()),
         ),
     )
 

@@ -15,7 +15,6 @@ kotlin {
                 implementation(libs.androidx.pagingCommon)
                 implementation(libs.androidx.pagingCompose)
                 implementation(libs.compose.material3Adaptive)
-                implementation(libs.kotlinx.datetime)
             }
         }
     }

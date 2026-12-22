@@ -28,6 +28,7 @@ import com.sorrowblue.comicviewer.framework.ui.component.file.FileInfoCardTitle
 import com.sorrowblue.comicviewer.framework.ui.component.file.FileInfoDataText
 import com.sorrowblue.comicviewer.framework.ui.preview.PreviewTheme
 import com.sorrowblue.comicviewer.framework.ui.preview.fake.fakeBookFile
+import com.sorrowblue.comicviewer.framework.ui.rememberFormattedDateTime
 
 @Composable
 internal fun ReadingInsight(book: Book) {
@@ -101,7 +102,13 @@ internal fun ReadingInsight(book: Book) {
             FileInfoDataText(
                 overlineContent = { Text(text = "LAST ACCESSED") },
                 headlineContent = {
-                    Text(text = if (book.lastReadTime == 0L) "-" else book.lastReadTime.asDateTime)
+                    Text(
+                        text = if (book.lastReadTime == 0L) {
+                            "-"
+                        } else {
+                            rememberFormattedDateTime(book.lastReadTime)
+                        },
+                    )
                 },
                 modifier = Modifier.fillMaxWidth(),
             )

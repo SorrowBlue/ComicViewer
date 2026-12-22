@@ -32,6 +32,7 @@ import com.sorrowblue.comicviewer.framework.designsystem.theme.ComicTheme
 import com.sorrowblue.comicviewer.framework.ui.component.file.FileInfoCardTitle
 import com.sorrowblue.comicviewer.framework.ui.component.file.FileInfoDataText
 import com.sorrowblue.comicviewer.framework.ui.platform.createClipEntry
+import com.sorrowblue.comicviewer.framework.ui.rememberFormattedDateTime
 import comicviewer.feature.file.generated.resources.Res
 import comicviewer.feature.file.generated.resources.file_label_modified_date
 import kotlinx.coroutines.launch
@@ -81,7 +82,7 @@ internal fun FolderIdentity(folder: Folder, modifier: Modifier = Modifier) {
                         text = stringResource(Res.string.file_label_modified_date),
                     )
                 },
-                headlineContent = { Text(text = folder.lastModifier.asDateTime) },
+                headlineContent = { Text(text = rememberFormattedDateTime(folder.lastModifier)) },
             )
             Spacer(modifier = Modifier.size(8.dp))
             FlowRow(
