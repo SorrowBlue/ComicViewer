@@ -8,14 +8,6 @@ on:
         description: 'GitHub Release Tag Name to download assets from (leave empty for latest)'
         required: false
         default: ''
-  workflow_call:
-    inputs:
-      tag-name:
-        type: string
-        description: 'GitHub Release Tag Name to download assets from (leave empty for latest)'
-        required: false
-        default: ''
-
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -66,24 +58,19 @@ jobs:
       - name: Download download-site.zip from GitHub Release
         run: |
           mkdir -p ./jekyll-source/download
-          TAG="${{ github.event.release.tag_name }}"
-          if [ -z "$TAG" ]; then
-            TAG="${{ inputs.tag-name }}"
-          fi
 
-          
-          if [ -n "$TAG" ]; then
-            echo "Downloading download-site.zip from release tag: $TAG"
-            gh release download "$TAG" --repo ${{ github.repository }} \
+          if [ -n "$TAG_NAME" ]; then
+            echo "Downloading download-site.zip from release tag: $TAG_NAME"
+            gh release download "$TAG_NAME" --repo "$GH_REPO" \
               --pattern "download-site.zip" \
               --dir ./jekyll-source/download || true
           else
             echo "No release tag specified. Downloading download-site.zip from latest GitHub Release..."
-            gh release download --repo ${{ github.repository }} \
+            gh release download --repo "$GH_REPO" \
               --pattern "download-site.zip" \
               --dir ./jekyll-source/download || true
           fi
-          
+
           # zipの解凍
           if [ -f ./jekyll-source/download/download-site.zip ]; then
             unzip -o ./jekyll-source/download/download-site.zip -d ./jekyll-source/download/
@@ -92,6 +79,8 @@ jobs:
           fi
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG_NAME: ${{ inputs.tag-name }}
 
       - name: Setup Ruby
         uses: ruby/setup-ruby@v1.349.0

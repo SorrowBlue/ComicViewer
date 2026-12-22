@@ -11,7 +11,6 @@ permissions:
   checks: write
   id-token: write
   security-events: write
-  pages: write
   pull-requests: write
 
 jobs:
@@ -95,17 +94,33 @@ jobs:
       tag-name: ${{ github.event.release.tag_name }}
     secrets: inherit
 
-  deploy-pages:
+  trigger-pages:
+    name: Trigger GitHub Pages Deployment
     needs: [ jvm-publish ]
-    uses: ./.github/workflows/gh-pages.yml
-    with:
-      tag-name: ${{ github.event.release.tag_name }}
-    secrets: inherit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Deploy to GitHub Pages workflow
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch || 'main' }}
+          TAG_NAME: ${{ github.event.release.tag_name }}
+        run: |
+          if [ -n "$TAG_NAME" ]; then
+            gh workflow run gh-pages.yml \
+              --repo "$GH_REPO" \
+              --ref "$DEFAULT_BRANCH" \
+              -f "tag-name=$TAG_NAME"
+          else
+            gh workflow run gh-pages.yml \
+              --repo "$GH_REPO" \
+              --ref "$DEFAULT_BRANCH"
+          fi
 
   notify-release:
     name: Notify Release Results
     runs-on: ubuntu-latest
-    needs: [ verify-ci, android-publish, windows-publish, jvm-publish, deploy-pages ]
+    needs: [ verify-ci, android-publish, windows-publish, jvm-publish, trigger-pages ]
     if: always()
     steps:
       - name: Notify Discord - Release Success
@@ -120,7 +135,7 @@ jobs:
             :package: Release artifacts uploaded to GitHub
             :iphone: Android AAB uploaded to Play Console
             :jvm: JVM apps built for Windows, macOS, Linux
-            :spider_web: Download site updated and deployed to GitHub Pages
+            :spider_web: GitHub Pages deployment triggered
 
             **GitHub Release**:
               [View release](${{ github.event.release.html_url }})
