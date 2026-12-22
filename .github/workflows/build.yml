@@ -61,6 +61,8 @@ jobs:
           ORG_GRADLE_PROJECT_githubApiToken: ${{ secrets.GITHUB_TOKEN }}
       - name: Build JVM Jar
         run: ./gradlew :app:jvmApp:jvmJar
+      - name: Compile Kotlin Metadata
+        run: ./gradlew compileCommonMainKotlinMetadata compileNoAndroidKotlinMetadata compileNativeMainKotlinMetadata compileAppleMainKotlinMetadata compileIosMainKotlinMetadata
       - name: Build Windows MSIX Package
         if: ${{ inputs.full-check }}
         uses: hydraulic-software/conveyor/actions/build@v22.4
