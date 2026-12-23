@@ -24,18 +24,16 @@ A clear and concise description of what you expected to happen.
 **Screenshots**
 If applicable, add screenshots to help explain your problem.
 
-**JVM (please complete the following information):**
+**Desktop (JVM) (please complete the following information):**
 
-- OS: [e.g. iOS]
-- Browser [e.g. chrome, safari]
-- Version [e.g. 22]
+- OS: [e.g. Windows 11, macOS 15, Ubuntu 24.04]
+- App Version: [e.g. 2.1.0]
 
 **Smartphone (please complete the following information):**
 
-- Device: [e.g. iPhone6]
-- OS: [e.g. iOS8.1]
-- Browser [e.g. stock browser, safari]
-- Version [e.g. 22]
+- Device: [e.g. Pixel 9, iPhone 16]
+- OS: [e.g. Android 15, iOS 18]
+- App Version: [e.g. 2.1.0]
 
 **Additional context**
 Add any other context about the problem here.

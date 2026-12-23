@@ -3,154 +3,131 @@ layout: single
 ---
 # リリース自動化
 
-このドキュメントでは、GitHub Actionsを使用したComicViewerの自動リリースプロセスについて説明します。
+GitHub Actions を使った ComicViewer の自動リリース構成と運用手順をまとめる。
 
 ## 概要
 
-リリース自動化は以下の2つのワークフローによって実現されています：
+リリースまわりは次のワークフロー群で動いている。
 
-- **Release Drafter**: Pull Requestから自動的にドラフトリリースを作成
-- **Release**: リリースが公開されたときにAndroidおよびJVMバージョンをビルド・配布
+- **Release Drafter**（`release-drafter.yml`）: `main` の CI 成功後に stable / beta のドラフトリリースを更新する。PR 側のラベル同期と検証は `labeler.yml` と `check-pr.yml` が担う。
+- **Release**（`release.yml`）: GitHub リリースの公開時に事前 CI を確認したうえで、Android・Windows・Linux / macOS のビルド・公開と GitHub Pages デプロイを実行する。
+- **Internal Release**（`internal-release.yml`）: 内部テスト向けに Google Play Internal App Sharing と Microsoft Store Test Flight へ配布する。
 
-バージョン管理は完全に自動化されており、`versionCode`は`versionName`（Gitタグ）から自動計算されます。
+Android と JVM のバージョン情報は Git タグから自動算出される。
 
 ## ワークフロー
 
-### Release Drafterワークフロー
+### Release Drafter と PR 補助ワークフロー
 
-`.github/workflows/release-drafter.yml` は `main` ブランチで `Lint, Test, and Build` が成功したタイミング（`workflow_run`）に起動します。マージ済みPull RequestとPRを介さない直接コミットの両方を収集し、stable / betaのドラフトリリースと次バージョンを自動更新します。
+`.github/workflows/release-drafter.yml` は `main` ブランチで `Lint, Test, and Build` が成功したタイミング（`workflow_run`）に起動する。マージ済み Pull Request と直接コミットの両方を収集し、stable / beta のドラフトリリースと次バージョンを更新する。
 
-Pull Request側の自動化は2つのワークフローに分かれています。`.github/workflows/labeler.yml` はPRの作成・更新・タイトル編集時にブランチ名、タイトル、変更ファイルからラベルを同期し、`.github/workflows/check-pr.yml` は `.github/release-drafter.yml` の構文やカテゴリ分類ルールに対してPRを検証します。
+Pull Request 側の自動化は2つに分かれている。`.github/workflows/labeler.yml` は PR の作成・更新・タイトル編集時にブランチ名、タイトル、変更ファイルからラベルを同期し、`.github/workflows/check-pr.yml` は `.github/release-drafter.yml` の構文とカテゴリ分類ルールに対して PR を検証する。
 
-### リリースワークフロー
+### Release ワークフロー
 
-メインのリリースワークフロー（`/.github/workflows/release.yml`）は、以下のシナリオで実行されます：
+`.github/workflows/release.yml` は次の2パターンで実行される。
 
-1. **自動**: GitHubでリリースが公開されたとき
-2. **手動**: GitHub Actionsタブの「Run workflow」ボタンを使用
+1. **自動**: GitHub でリリースが公開されたとき（`release.types: [published]`）
+2. **手動**: GitHub Actions タブの「Run workflow」（`workflow_dispatch`）
+
+先頭の `verify-ci` ジョブで対象コミットの `lint-test-build.yml` 実行結果を確認する。実行中なら完了を待ち、未実行または失敗ならリリースをドラフトに戻してタグを削除し、公開処理を止める。
+
+### Internal Release ワークフロー
+
+`.github/workflows/internal-release.yml` は次の条件で起動する。
+
+1. **自動**: `main` ブランチへの push で `Lint, Test, and Build` が成功し、コミットメッセージに `Internal-release: true` が含まれるとき
+2. **手動**: GitHub Actions タブの「Run workflow」で対象プラットフォーム（`all` / `android` / `windows`）を選んで実行したとき
 
 ## バージョン管理
 
-### 自動バージョン計算
+### Android（`comicviewer.primitive.android-version-name-code`）
 
-バージョン管理は完全に自動化されています：
+`debug` ビルドは `versionName = "0.0.0-debug"`、`versionCode = 1` に固定されている。それ以外のビルドタイプは Git から自動取得する。
 
-- **versionName**: Gitタグから取得（例：`v0.1.0-beta.1`、`v0.1.0`）
-- **versionCode**: versionNameから自動計算される整数値
+- **versionName**: `GitPlaneTagValueSource` が `git describe --tags --abbrev=1` を実行して取得する（失敗時は `v0.0.0`）。
+- **versionCode**: `AndroidVersionCodeValueSource` が `2000100 + git tag の総数` を計算する（失敗時は `2000100`）。
 
-### versionCodeの計算式
+### JVM（`comicviewer.primitive.jvm-app-version`）
 
-- **正式リリース**: `(major × 10000 + minor × 100 + patch) × 100 + 99`
-- **Beta リリース**: `(major × 10000 + minor × 100 + patch) × 100 + beta番号`
+`GitTagValueSource` が beta を除く `v[0-9]*.[0-9]*.0` 形式の直近タグを取得し、`VersionUtils.extractPackageVersion` が `MAJOR.MINOR.BUILD` 形式のパッケージバージョンに変換する。
 
-#### 例
-
-- `v0.1.0-beta.1` → versionCode: `10001`
-- `v0.1.0-beta.2` → versionCode: `10002`
-- `v0.1.0` → versionCode: `10099`
-
-これにより、betaバージョンは番号順に増加し、正式リリースは常に対応するbetaバージョンより高い値になります。
+- タグ上のコミット（距離 0）: そのまま `MAJOR.MINOR.PATCH`
+- タグからコミットが進んでいる場合: `MAJOR.MINOR.(1000 + コミット距離)`
+- 取得失敗・`v0.0.0` の場合: `0.0.0`
 
 ## プロセスフロー
 
-### 1. 品質チェック
+### Release（`release.yml`）
 
-リリース成果物がビルドされる前に、以下の品質チェックが通過する必要があります：
+1. **`verify-ci`**: 対象コミットの `lint-test-build.yml` が成功していることを確認する。未実行・失敗ならドラフト戻しとタグ削除で中断する。
+2. **`android-publish`**（`.github/workflows/android-publish.yml`）: `bundleRelease`（`-PgenerateBaselineProfile=true`）で署名済み AAB・mapping ファイル・debug symbols を生成し、Google Play の `beta`（タグに `beta` を含む場合）または `production` トラックへ `draft` 状態でアップロードする。
+3. **`windows-publish`**（`.github/workflows/windows-publish.yml`）: Conveyor で `windows.amd64` の MSIX をビルドし、Microsoft Store の Test Flight へ公開する。`production` チャネル時は Production にも公開する。
+4. **`jvm-publish`**（`.github/workflows/jvm-publish.yml`）: Conveyor で Linux / macOS 向けインストーラとダウンロードサイト（`download-site.zip`）を生成し、GitHub Release のアセットとしてアップロードする。
+5. **`trigger-pages`**（`.github/workflows/gh-pages.yml`）: `jvm-publish` 完了後に起動し、Dokka・Jekyll ドキュメント・ダウンロードサイトを GitHub Pages にデプロイする。
+6. **`notify-release`**: 処理の成否と各リンク（GitHub Release、Google Play Console）を Discord に通知する。
 
-- **Detekt**: Kotlinコードの静的コード解析
-- **Android Lint**: Android固有のコード品質チェック
-- **Version Catalog**: 依存関係バージョンの検証
-- **Unit Tests**: すべてのプロジェクトユニットテスト
+### Internal Release（`internal-release.yml`）
 
-### 2. Androidリリース
-
-品質チェックが通過した場合：
-
-- 適切なコード署名でリリースAAB（Android App Bundle）をビルド
-- Google Play Console（Internal App Sharing）にAABをアップロード
-- GitHub ReleaseのためにAABとAPK成果物を保存
-
-### 3. JVMリリース
-
-Androidリリースと並行して：
-
-- Windows、macOS、Linuxのネイティブディストリビューションをビルド
-- Compose Multiplatformを使用してプラットフォーム固有のパッケージを作成
-- GitHub Releaseのためにディストリビューション成果物を保存
-
-### 4. アセットアップロードと通知
-
-ビルドが成功した後：
-
-- すべての成果物をGitHub Releaseページにアップロード
-- ダウンロードリンク付きの成功通知をDiscordに送信
-- 失敗時は、エラー通知をDiscordに送信
+- **Android**: `bundleInternal` をビルドし、Google Play の `internalsharing` トラックへ `completed` 状態でアップロードしてダウンロード URL を Discord に通知する。
+- **Windows**: Conveyor で MSIX をビルドし、Microsoft Store Test Flight へ公開して結果を Discord に通知する。
 
 ## 必要なシークレット
 
-以下のシークレットがGitHubリポジトリ設定で構成されている必要があります：
+GitHub リポジトリまたは `android` 環境に次のシークレットを設定する。
 
-### Android署名
+### Android 署名
 
-- `ANDROID_STORE_FILE_BASE64`: Base64エンコードされたAndroidキーストアファイル
+- `ANDROID_STORE_FILE_BASE64`: Base64 エンコードされた Android キーストアファイル
 - `ANDROID_STORE_PASSWORD`: キーストアファイルのパスワード
 - `ANDROID_KEY_ALIAS`: キーストア内のキーエイリアス
 - `ANDROID_KEY_PASSWORD`: 署名キーのパスワード
 
 ### Google Play Console
 
-- `GOOGLE_WORKLOAD_IDENTITY_PROVIDER`: Google Cloudワークロードアイデンティティプロバイダー
-- `GOOGLE_SERVICE_ACCOUNT`: Play Consoleアクセス用のGoogleサービスアカウント
+- `GOOGLE_WORKLOAD_IDENTITY_PROVIDER`: Google Cloud ワークロードアイデンティティプロバイダー
+- `GOOGLE_SERVICE_ACCOUNT`: Play Console アクセス用の Google サービスアカウント
+- `PLAY_CONSOLE_DEVELOPER_ID`: Play Console 開発者 ID（通知リンク生成用）
+- `PLAY_CONSOLE_APP_ID`: Play Console アプリ ID（通知リンク生成用）
 
-### Discord通知
+### Conveyor
 
-- `DISCORD_WEBHOOK`: 通知用のDiscord webhook URL
+- `CONVEYOR_SIGNING_KEY`: Conveyor パッケージ署名キー
+
+### Microsoft Store
+
+- `MS_STORE_TENANT_ID`: Microsoft Entra テナント ID
+- `MS_STORE_CLIENT_ID`: Microsoft Store API 用クライアント ID
+- `MS_STORE_CLIENT_SECRET`: Microsoft Store API 用クライアントシークレット
+- `MS_STORE_APP_ID`: Microsoft Store アプリ ID
+- `MS_STORE_IDENTITY_NAME`: MSIX アイデンティティ名
+- `MS_STORE_PUBLISHER`: MSIX パブリッシャー
+- `MS_STORE_PUBLISHER_DISPLAY_NAME`: MSIX パブリッシャー表示名
+- `MS_STORE_TEST_FLIGHT_ID`: Test Flight ID
+
+### Discord 通知
+
+- `DISCORD_WEBHOOK`: 通知用の Discord webhook URL
 
 ## 環境要件
 
-ワークフローは`android`環境を使用し、以下で構成される必要があります：
+`android-publish.yml` の `build` / `publish` ジョブは `android` 環境を使用する。Android 署名と Google Play Console 関連のシークレットを登録し、必要に応じて保護ルールを設定する。
 
-- 上記に記載された必要なシークレット
-- 必要に応じて適切な保護ルール
+## リリース手順
 
-## リリースプロセス
+1. 機能開発やバグ修正の Pull Request を作成し、`main` へマージする。
+2. `main` 上の `Lint, Test, and Build` 成功後、Release Drafter が stable / beta のドラフトリリースを自動更新する。
+3. ドラフトリリースの内容とタグ（例: `v0.1.0-beta.1`、`v0.1.0`）を確認・編集する。
+4. GitHub でドラフトリリースを「Publish」すると、`release.yml` が `verify-ci` を経て各プラットフォームの公開と GitHub Pages デプロイまで自動実行する。
 
-### 現在のリリースフロー
+内部テスト配布を行う場合は、コミットメッセージに `Internal-release: true` を含めて `main` に反映するか、Actions タブから `Internal Release` を手動実行する。
 
-1. **開発とPull Request**:
-    - 機能開発やバグ修正のPull Requestを作成
-    - Release Drafterが自動的にドラフトリリースを更新
+## 監視とトラブルシューティング
 
-2. **リリース準備**:
-    - 適切なGitタグを作成（例：`v0.1.0-beta.1`、`v0.1.0`）
-    - Release Drafterが作成したドラフトリリースを確認・編集
+進行状況は GitHub Actions タブで確認でき、成功・失敗の通知は Discord に届く。公開時は GitHub Release ページに Linux / macOS 向けアセットが追加され、Android は Play Console の対象トラックにドラフト作成される。
 
-3. **リリース公開**:
-    - GitHubでドラフトリリースを「Publish」
-    - リリースワークフローが自動的に開始される
+失敗した場合は以下を確認する。
 
-4. **自動ビルドと配布**:
-    - 品質チェック（lint、test、static code analysis）の実行
-    - AndroidリリースとJVMリリースの並行ビルド
-    - 成果物のGitHub Releaseへのアップロード
-    - Discord通知の送信
-
-### 手動リリーストリガー
-
-必要に応じて、GitHub Actionsタブから「Release」ワークフローを手動実行することも可能です。
-
-## 監視
-
-- ワークフローの進行状況についてはActionsタブを確認
-- Discordが成功/失敗の通知を受信
-- リリース成果物がGitHub Releaseページに表示
-- Play ConsoleアップロードURLがDiscord通知で提供
-
-## トラブルシューティング
-
-ワークフローが失敗した場合：
-
-1. Actionsタブでワークフローログを確認
-2. 必要なシークレットがすべて構成されていることを確認
-3. `android`環境が存在し、シークレットにアクセスできることを確認
-4. ログへの直接リンク付きのエラー通知についてDiscordを確認
+1. Actions タブ（または Discord 通知のログリンク）で失敗したジョブを確認する。
+2. `verify-ci` で落ちた場合、対象コミットの `Lint, Test, and Build` が成功しているか確認する（ドラフト戻しとタグ削除が走っている可能性がある）。
+3. 対象プラットフォームに必要なシークレットが揃っており、`android` 環境から参照できることを確認する。

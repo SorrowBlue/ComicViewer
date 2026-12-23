@@ -9,7 +9,7 @@ trigger: always_on
 ## Scope
 
 - **対象**: staged 変更（`git diff --cached`）のみ。unstaged・未追跡ファイルは無視。
-- **適用範囲**: Git サイドバーの Generate ボタン、`/commit` ワークフロー、その他すべての git commit 関連操作。
+- **適用範囲**: Git サイドバーの Generate ボタン、`/commit` スキル（`.agents/skills/commit/SKILL.md`）、その他すべての git commit 関連操作。
 - staged 変更がない場合、コミットメッセージの生成を行わず、ステージングを促すメッセージのみ返すこと。
 
 ## Format: Conventional Commits
@@ -40,5 +40,5 @@ trigger: always_on
 ## Principles（原則）
 
 - **1コミット1変更**: 論理的に独立した変更は分割する。複数の type にまたがる場合、分割を提案すること。
-- **破壊的変更**: `!` を type の後に付与する（例: `feat!:`, `fix!:`）。footer に `BREAKING CHANGE:` も記述可。
+- **破壊的変更**: `!` を type の後に付与する（例: `feat!:`, `fix!:`）。
 - **出力形式**: コミットメッセージ本文のみを直接出力する。思考プロセスや解説は一切含めない。

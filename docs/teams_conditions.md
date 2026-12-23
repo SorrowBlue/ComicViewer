@@ -56,11 +56,11 @@ all times, we do rely on third parties to provide information to us so that we c
 to you. Sorrow Blue accepts no liability for any loss, direct or indirect, you experience as a
 result of relying wholly on this functionality of the app.
 
-At some point, we may wish to update the app. The app is currently available on Android – the
+At some point, we may wish to update the app. The app is currently available on Android, iOS, and desktop (Windows, macOS, and Linux) – the
 requirements for the system(and for any additional systems we decide to extend the availability of
 the app to) may change, and you’ll need to download the updates if you want to keep using the app.
 Sorrow Blue does not promise that it will always update the app so that it is relevant to you and/or
-works with the Android version that you have installed on your device. However, you promise to
+works with the OS version that you have installed on your device. However, you promise to
 always accept updates to the application when offered to you, We may also wish to stop providing the
 app, and may terminate use of it at any time without giving notice of termination to you. Unless we
 tell you otherwise, upon any termination, (a) the rights and licenses granted to you in these terms

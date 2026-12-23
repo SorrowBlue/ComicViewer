@@ -1,16 +1,19 @@
-:tada: Begin a project. プロジェクトの最初のコミット。
-:sparkles: Introduce new features. 新規機能の実装。
-:zap: Improve performance. 既存の機能に別の機能を追加。
-:fire: Remove code or files. 機能を削除。
-:bug: Fix a bug. バグを修正。
-:adhesive_bandage: Simple fix for a non-critical issue. ちょっとした修正。
-:construction: Work in progress. 作業途中。
-:art: Improve structure. format of the code. コードのフォーマット。
-:recycle: Refactor code. リファクタリング。
-:memo: Add or update documentation. ドキュメントやコメントアウト
-:construction_worker: Add or update CI build system.
-:arrow_down: Downgrade dependencies. 依存関係をダウングレード。
-:arrow_up: Upgrade dependencies. 依存関係をアップグレード。
-:heavy_plus_sign: Add a dependency. 依存関係を追加。
-:heavy_minus_sign: Remove a dependency. 依存関係を削除。
-:wrench: Add or update configuration files. 構成ファイルを追加。
+# <type>[optional scope]: <description>
+#
+# Rules (.agent/rules/git-commit-rules.md):
+# - English only, single-line subject only (no body or footer)
+# - Max 50 characters, no trailing period, no emoji
+# - Breaking changes: append "!" after type (e.g., feat!:, fix!:)
+#
+# Types:
+#   feat:     New feature
+#   fix:      Bug fix
+#   docs:     Documentation changes
+#   style:    Formatting changes (no code behavior change)
+#   refactor: Refactoring production code
+#   perf:     Performance improvement
+#   test:     Adding or updating tests
+#   chore:    Maintenance tasks
+#   build:    Build system or dependency changes
+#   ci:       CI configuration changes
+#   revert:   Revert a previous commit

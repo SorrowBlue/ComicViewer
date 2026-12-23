@@ -5,7 +5,7 @@ General agent rules and codes of conduct are defined in the `.agent/` directory.
 
 ## References
 - **Code of Conduct / Rules (What):** See `.agent/rules/`
-- **Workflows (How):** See `.agent/workflows/`
+- **Skills (How):** See `.agents/skills/`
 
 ## Table of Contents
 
@@ -42,12 +42,12 @@ ComicViewer is a multi-platform comic viewer application supporting Android, iOS
 - **Kotlin Multiplatform**: Main programming language
 - **Jetpack Compose**: UI framework (Android, JVM, iOS)
 - **Kotlin**: 2.5.0
-- **Gradle**: 9.6.1
+- **Gradle**: 9.9.4
 - **Java**: 21 (Required)
-- **Android SDK**: compileSdk 37, minSdk 31
+- **Android SDK**: compileSdk 37 (minorApiLevel 1), targetSdk 37, minSdk 31
 - **Modular Architecture**: feature/domain/data layer structure
 - **Metro**: Dependency injection framework
-- **Room**: Database (Android)
+- **Room 3**: Database (Kotlin Multiplatform: Android, iOS, JVM with `sqlite-bundled`)
 - **Coil**: Image loading library
 
 ---
@@ -121,15 +121,21 @@ chmod +x gradlew
 # Run all tests
 ./gradlew allTests
 
-# Android Unit tests only
-./gradlew :app:androidApp:testDebugUnitTest
+# Run JVM tests across modules
+./gradlew jvmTest
 
-# JVM Tests
+# Run Android host tests and app unit tests
+./gradlew testAndroidHostTest :app:androidApp:testDebugUnitTest
+
+# JVM app tests
 ./gradlew :app:jvmApp:jvmTest
 
-# Test specific modules
-./gradlew :domain:model:test
-./gradlew :data:database:test
+# Test specific KMP modules
+./gradlew :domain:model:jvmTest :data:database:jvmTest
+./gradlew :data:database:testAndroidHostTest
+
+# Architecture guardrail tests (Konture)
+./gradlew :konture-test:test -Dorg.gradle.configureondemand=false
 ```
 
 ### Quality Check Commands
@@ -139,7 +145,7 @@ chmod +x gradlew
 ./gradlew reportMerge
 
 # Detekt for build-logic
-./gradlew :build-logic:detektAll
+./gradlew :build-logic:detektMain
 
 # Android Lint - Debug
 ./gradlew :app:androidApp:lintDebug
@@ -150,8 +156,11 @@ chmod +x gradlew
 ./gradlew :app:androidApp:lintPrerelease
 ./gradlew :app:androidApp:lintRelease
 
-# Version Catalog Lint
-./gradlew versionCatalogLint
+# Version Catalog check
+./gradlew checkVersionCatalog
+
+# Conveyor OS-specific dependency / native binary check
+./gradlew :app:jvmApp:inspectConveyorDependencies
 
 # Navigation baseline drift check
 ./gradlew navCheck
@@ -183,7 +192,7 @@ chmod +x gradlew
 2. **Package Structure**
     - All packages must use the `com.sorrowblue.comicviewer.*` prefix.
     - Include a newline at the end of every file.
-    - Organize imports with `*` groups first, followed by `^` groups (enforced by detekt).
+    - Follow ktlint `android_studio` import ordering (enforced by detekt).
 
 ### Compose-Specific Rules
 
@@ -259,12 +268,21 @@ fun fetchUser(userId: String): User {
 
 ### Test File Structure
 
+Modules use Kotlin Multiplatform source sets:
+
 ```
 src/
-  main/kotlin/com/sorrowblue/comicviewer/feature/
-    UserRepository.kt
-  test/kotlin/com/sorrowblue/comicviewer/feature/
-    UserRepositoryTest.kt
+  commonMain/kotlin/com/sorrowblue/comicviewer/...
+  commonTest/kotlin/com/sorrowblue/comicviewer/...
+  androidMain/kotlin/...
+  androidHostTest/kotlin/...
+  androidDeviceTest/kotlin/...
+  jvmMain/kotlin/...
+  jvmTest/kotlin/...
+  iosMain/kotlin/...
+  iosTest/kotlin/...
+  noAndroid/kotlin/...
+  noAndroidTest/kotlin/...
 ```
 
 ### Verification Scenarios
@@ -284,8 +302,9 @@ src/
 #### Cross-Platform Verification
 
 1. Run `./gradlew reportMerge`
-2. Run `./gradlew :domain:model:test :data:database:test`
-3. Verify expect/actual implementations function correctly.
+2. Run `./gradlew :domain:model:jvmTest :data:database:jvmTest :data:database:testAndroidHostTest`
+3. Run `./gradlew :konture-test:test -Dorg.gradle.configureondemand=false`
+4. Verify expect/actual implementations function correctly.
 
 ---
 
@@ -319,13 +338,40 @@ src/
 
 ### Secrets Used in GitHub Actions
 
-- `ANDROID_STORE_FILE_BASE64`: Android keystore file
+**Android Signing**
+- `ANDROID_STORE_FILE_BASE64`: Android keystore file (Base64-encoded)
 - `ANDROID_STORE_PASSWORD`: Keystore password
 - `ANDROID_KEY_ALIAS`: Key alias
 - `ANDROID_KEY_PASSWORD`: Key password
-- `GOOGLE_WORKLOAD_IDENTITY_PROVIDER`: Google Cloud Workload Identity
+
+**Google Play Console**
+- `GOOGLE_WORKLOAD_IDENTITY_PROVIDER`: Google Cloud Workload Identity provider
 - `GOOGLE_SERVICE_ACCOUNT`: Service account for Play Console access
+- `PLAY_CONSOLE_DEVELOPER_ID`: Play Console developer ID (for console links)
+- `PLAY_CONSOLE_APP_ID`: Play Console app ID (for console links)
+
+**Desktop / Conveyor**
+- `CONVEYOR_SIGNING_KEY`: Signing key for Conveyor packages
+
+**Microsoft Store**
+- `MS_STORE_TENANT_ID`: Microsoft Entra tenant ID
+- `MS_STORE_CLIENT_ID`: Client ID for Microsoft Store submission API
+- `MS_STORE_CLIENT_SECRET`: Client secret for Microsoft Store submission API
+- `MS_STORE_APP_ID`: Microsoft Store app ID
+- `MS_STORE_IDENTITY_NAME`: MSIX identity name
+- `MS_STORE_PUBLISHER`: MSIX publisher
+- `MS_STORE_PUBLISHER_DISPLAY_NAME`: MSIX publisher display name
+- `MS_STORE_TEST_FLIGHT_ID`: Microsoft Store Test Flight ID
+
+**Notifications**
 - `DISCORD_WEBHOOK`: Webhook URL for Discord notifications
+
+**Gemini Renovate Investigation**
+- `GEMINI_SERVICE_ACCOUNT`: GCP service account for Vertex AI
+- `GOOGLE_CLOUD_PROJECT`: GCP project ID
+- `GEMINI_FREE_API_KEY`: AI Studio free-tier API key
+- `GEMINI_API_KEY`: Fallback Gemini API key
+- `GEMINI_RENOVATE_GH_PAT`: GitHub token for Renovate PR inspection
 
 ---
 
@@ -355,38 +401,27 @@ doc/789-update-readme
 
 ### Commit Message Standards
 
+Follow `.agent/rules/git-commit-rules.md`:
+
 - **Written in English**
-- **Conventional Commits format is recommended**
+- **Single-line Conventional Commits subject only** (no body or footer)
+- **Max 50 characters**, no trailing period, no emoji
+- **Breaking changes**: append `!` after the type (e.g., `feat!:`, `fix!:`)
 
 **Format:**
 
 ```
-<type>: <subject>
-
-<body>
-
-<footer>
+<type>[optional scope]: <description>
 ```
 
 **Types:**
 
-- `feat`: New features
-- `fix`: Bug fixes
-- `docs`: Documentation
-- `style`: Formatting, missing semi colons, etc. (no code changes)
-- `refactor`: Refactoring production code
-- `test`: Adding or refactoring tests
-- `chore`: Updating build tasks, package manager configs, etc.
+`feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `chore`, `build`, `ci`, `revert`
 
 **Example:**
 
 ```
-feat: Add bookmark feature to comic viewer
-
-Implement bookmark functionality that allows users to save
-their reading progress.
-
-Closes #123
+feat(book): add reading progress bookmark
 ```
 
 ### Issue & PR Language Guidelines
@@ -404,14 +439,19 @@ Execute the following before committing:
 ```bash
 # 1. Static code analysis
 ./gradlew reportMerge
+./gradlew :build-logic:detektMain
 
-# 2. Lint check
+# 2. Version Catalog check
+./gradlew checkVersionCatalog
+
+# 3. Lint check
 ./gradlew :app:androidApp:lintDebug
 
-# 3. Run tests
+# 4. Run tests
 ./gradlew allTests
+./gradlew :konture-test:test -Dorg.gradle.configureondemand=false
 
-# 4. Navigation baseline check
+# 5. Navigation baseline check
 ./gradlew navCheck
 ```
 
@@ -452,17 +492,19 @@ Fixed #123
 ### Label Management
 
 - **Issue**: Select appropriate labels from those defined in `.github/labels.yml`.
-- **PR**: Automatically assigned by Release Drafter, no manual intervention needed.
+- **PR**: Automatically synced by `.github/workflows/labeler.yml` (Release Drafter autolabeler) and validated against `.github/release-drafter.yml` by `.github/workflows/check-pr.yml`.
 
 ### Quality Gates
 
 All PRs must pass:
 
-1. **Lint**: Android Lint check
-2. **Detekt**: Static code analysis
-3. **Test**: Unit tests
-4. **Build**: Successful build
-5. **NavCheck**: Navigation baseline drift check
+1. **Lint**: Android Lint (`lintDebug`, plus `lintInternal` / `lintPrerelease` / `lintRelease` on full checks)
+2. **Detekt**: Static code analysis (`reportMerge`, `:build-logic:detektMain`)
+3. **VersionCatalog**: Version catalog validation (`checkVersionCatalog`)
+4. **Test**: `jvmTest`, `testAndroidHostTest`, `:app:androidApp:testDebugUnitTest`, `:konture-test:test`, and instrumentation tests via apksim (full checks or DB changes)
+5. **Build**: Android (`assemblePrerelease`), JVM / Conveyor, and iOS checks
+6. **NavCheck**: Navigation baseline drift check (`navCheck`)
+7. **Dependency Drift**: Cross-OS JVM dependency and native binary check (`.github/workflows/check-dependency-drift.yml`, when dependency files change or on full checks)
 
 These are executed automatically via `.github/workflows/lint-test-build.yml`.
 
@@ -517,7 +559,7 @@ Refer to [README.md](./README.md#module-dependencies) for the detailed module de
 2. Define domain models in `domain/model/`.
 3. Implement use cases in `domain/usecase/`.
 4. Add data layer components in `data/`.
-5. Always run `./gradlew detektAll` after making changes.
+5. Always run `./gradlew reportMerge` after making changes.
 
 #### Modifying Existing Features
 
@@ -530,7 +572,7 @@ Refer to [README.md](./README.md#module-dependencies) for the detailed module de
 
 1. Room database files are located in `data/database/`.
 2. Always create a migration script for schema changes.
-3. Test migrations with `./gradlew :data:database:test`.
+3. Test migrations with `./gradlew :data:database:jvmTest :data:database:testAndroidHostTest` (and `:data:database:packageAndroidDeviceTest` for device instrumentation tests).
 4. Update the database version in configuration.
 
 ### Platform-Specific Considerations
@@ -540,7 +582,7 @@ Refer to [README.md](./README.md#module-dependencies) for the detailed module de
 - Account for Android Lifecycle in all implementations.
 - Use Material3 Adaptive components.
 - Adhere to Android resource naming conventions with appropriate modifiers.
-- Ensure proper lifecycle management of Activities and Fragments.
+- Ensure proper lifecycle management of Activities and Compose lifecycles.
 
 #### iOS
 
@@ -560,52 +602,48 @@ Refer to [README.md](./README.md#module-dependencies) for the detailed module de
 
 ### Automated Release Flow
 
-ComicViewer employs a fully automated release process.
+ComicViewer employs an automated release process driven by GitHub Actions.
 
 #### 1. Release Drafter
 
-`.github/workflows/release-drafter.yml` automatically performs the following:
-
-- Creates/updates a draft release upon pushing to the main branch.
-- Automatically generates release notes from merged Pull Requests.
-- Assigns appropriate labels to Pull Requests.
+`.github/workflows/release-drafter.yml` runs on `workflow_run` after `Lint, Test, and Build` succeeds on `main`, and automatically updates both stable and beta draft releases from merged Pull Requests and direct commits. PR label syncing is handled separately by `.github/workflows/labeler.yml`, and PR rule validation by `.github/workflows/check-pr.yml`.
 
 #### 2. Release Workflow
 
-`.github/workflows/release.yml` performs the following:
+`.github/workflows/release.yml` runs when a release is published (or manually via `workflow_dispatch`):
 
-- Executes automatically when a release is published.
-- Quality checks (Detekt, Lint, Test).
-- Parallel builds for Android and JVM releases.
-- Uploads AAB to Google Play Console (Internal App Sharing).
-- Uploads artifacts to GitHub Release.
-- Sends Discord notifications.
+- `verify-ci`: Checks the `lint-test-build.yml` status for the target commit. If CI did not run or failed, it reverts the release back to draft and deletes the tag.
+- `android-publish`: Builds the release AAB with `bundleRelease` and uploads it as a `draft` to the Google Play `beta` track (if the tag contains `beta`) or `production` track.
+- `windows-publish`: Builds a Windows MSIX package with Conveyor and publishes it to Microsoft Store (`production` and/or `test-flight`).
+- `jvm-publish`: Builds Linux and macOS installers plus the download site with Conveyor and uploads them to the GitHub Release.
+- `trigger-pages`: Dispatches `.github/workflows/gh-pages.yml` to deploy Dokka, Jekyll docs, and the download site to GitHub Pages.
+- `notify-release`: Sends success or failure notifications to Discord.
+
+#### 3. Internal Release Workflow
+
+`.github/workflows/internal-release.yml` runs after `Lint, Test, and Build` succeeds on `main` when the commit message contains `Internal-release: true` (or manually via `workflow_dispatch` with `platform` set to `all`, `android`, or `windows`). It publishes `bundleInternal` to Google Play Internal App Sharing and the Windows MSIX build to Microsoft Store Test Flight.
 
 ### Version Control & Versioning
 
-#### Automated Version Calculation
+#### Android (`comicviewer.primitive.android-version-name-code`)
 
-- **versionName**: Retrieved from Git tags (e.g., `v0.1.0-beta.1`, `v0.1.0`).
-- **versionCode**: Automatically calculated from versionName.
+- `debug`: `versionName = "0.0.0-debug"`, `versionCode = 1`.
+- Non-debug variants:
+  - `versionName`: Retrieved via `GitPlaneTagValueSource` (`git describe --tags --abbrev=1`, fallback `v0.0.0`).
+  - `versionCode`: Computed via `AndroidVersionCodeValueSource` as `2000100 + <total git tag count>` (fallback `2000100`).
 
-#### versionCode Formula
+#### JVM (`comicviewer.primitive.jvm-app-version`)
 
-- **Official Release**: `(major * 10000 + minor * 100 + patch) * 100 + 99`
-- **Beta Release**: `(major * 10000 + minor * 100 + patch) * 100 + beta_number`
-
-**Examples:**
-
-- `v0.1.0-beta.1` ➔ versionCode: `10001`
-- `v0.1.0-beta.2` ➔ versionCode: `10002`
-- `v0.1.0` ➔ versionCode: `10099`
+- Retrieved via `GitTagValueSource` (latest non-beta tag matching `v[0-9]*.[0-9]*.0`).
+- Converted to `MAJOR.MINOR.BUILD` by `VersionUtils.extractPackageVersion` (when commits exist past the tag, `BUILD` is `1000 + distance`).
 
 ### Release Procedure
 
 1. **Development & PR Creation**
-2. **Create an appropriate Git tag** (e.g., `v0.1.0-beta.1`).
-3. **Verify and edit the draft release.**
+2. **Wait for `Lint, Test, and Build` on `main` to pass** (updates draft releases via Release Drafter).
+3. **Verify and edit the draft release** with the appropriate Git tag (e.g., `v0.1.0-beta.1`, `v0.1.0`).
 4. **Publish the release on GitHub.**
-5. **Automated builds and distribution will execute.**
+5. **`release.yml` verifies CI and runs Android, Windows, JVM publishing, GitHub Pages deployment, and Discord notification.**
 
 For details, refer to [docs/release-automation.md](./docs/release-automation.md).
 
@@ -625,10 +663,10 @@ For details, refer to [docs/release-automation.md](./docs/release-automation.md)
 
 **Common issues:**
 
-- **API Level Issues**: Check compatibility between minimum SDK (30) and target SDK (37).
+- **API Level Issues**: Check compatibility between minimum SDK (31) and target SDK (37).
 - **Resource Naming**: Adhere to Android naming conventions for drawables, strings, and layouts.
 - **Hardcoded Strings**: Extract strings to appropriate resources in the values folder.
-- **Lifecycle Issues**: Ensure proper lifecycle management in Activities and Fragments.
+- **Lifecycle Issues**: Ensure proper lifecycle management in Activities and Compose lifecycles.
 
 ### Multiplatform Issues
 
@@ -698,7 +736,6 @@ If network access is restricted:
 
 - [README.md](./README.md) - Project overview and module dependency diagram
 - [docs/release-automation.md](./docs/release-automation.md) - Detailed release process
-- [docs/screen_transition.svg](./docs/screen_transition.svg) - Screen transition diagram
 - [.github/copilot-instructions.md](./.github/copilot-instructions.md) - General instructions for GitHub Copilot (What)
 
 ### Configuration Files

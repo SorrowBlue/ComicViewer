@@ -10,7 +10,7 @@ description: ステージングされた変更（git diff --cached）から英�
 **Description:**
 Generate a clean Conventional Commits message from staged changes **in English**.
 
-> **Note:** This workflow reads git state but does NOT modify any files.
+> **Note:** This skill reads git state but does NOT modify any files.
 > All commit rules are defined in `.agent/rules/git-commit-rules.md`.
 
 ---
@@ -33,7 +33,7 @@ Generate a clean Conventional Commits message from staged changes **in English**
 - **Action:**
   - Follow all rules in `.agent/rules/git-commit-rules.md`.
   - **Language:** English.
-  - **Description:** Imperative mood, present tense, capitalize first letter, max 50 chars, no trailing period.
+  - **Description:** Imperative mood, present tense, lowercase first letter, max 50 chars, no trailing period.
   - **Format:** Output ONLY a single line (the subject line). Do NOT generate a body or footer.
 
 ---

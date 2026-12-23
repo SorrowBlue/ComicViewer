@@ -1,4 +1,4 @@
-# :feature:tutorial:nav
+# :framework:ui:preview
 
 ## Module dependency graph
 

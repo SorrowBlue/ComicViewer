@@ -1,4 +1,4 @@
-# :feature:tutorial:nav
+# :core:logger
 ## Module dependency graph
 
 ```mermaid

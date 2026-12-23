@@ -11,7 +11,7 @@
 AGENTS.md contains detailed information about:
 
 - Project setup and environment configuration
-- Build and test commands with execution time estimates
+- Build and test commands
 - Code style guidelines and best practices
 - Architecture and module structure
 - Pull Request policies and release process
@@ -41,22 +41,30 @@ Use [detekt](https://github.com/detekt/detekt) as a static code analysis tool.
 title: Plugin configuration
 ---
 graph LR
-    DetektConventionPlugin
-    DokkaConventionPlugin
+    comicviewer.primitive.detekt
+    comicviewer.primitive.dokka
+    comicviewer.primitive.lint
+    comicviewer.primitive.metro
+    comicviewer.primitive.aboutlibraries
+    comicviewer.primitive.android-version-name-code
+    comicviewer.primitive.jvm-app-version
 
-    KotlinMultiplatformApplicationConventionPlugin --> AndroidLintConventionPlugin
-    KotlinMultiplatformApplicationConventionPlugin --> DetektConventionPlugin
+    comicviewer.convention.android-application --> comicviewer.primitive.lint
+    comicviewer.convention.android-application --> comicviewer.primitive.detekt
+    comicviewer.convention.android-application --> comicviewer.primitive.dokka
+    comicviewer.convention.android-application --> comicviewer.primitive.aboutlibraries
 
-    MultiplatformLibraryConventionPlugin --> AndroidLintConventionPlugin
-    MultiplatformLibraryConventionPlugin --> DetektConventionPlugin
+    comicviewer.convention.multiplatform-library --> comicviewer.primitive.lint
+    comicviewer.convention.multiplatform-library --> comicviewer.primitive.detekt
+    comicviewer.convention.multiplatform-library --> comicviewer.primitive.dokka
+    comicviewer.convention.multiplatform-library -. non-excluded modules .-> comicviewer.primitive.metro
 
-    MultiplatformComposeConventionPlugin --> DetektConventionPlugin
+    comicviewer.convention.multiplatform-compose
+    comicviewer.convention.navigation-library
 
-    DiConventionPlugin
-
-    KotlinMultiplatformFeatureConventionPlugin --> MultiplatformLibraryConventionPlugin
-    KotlinMultiplatformFeatureConventionPlugin --> MultiplatformComposeConventionPlugin
-    KotlinMultiplatformFeatureConventionPlugin --> DiConventionPlugin
+    comicviewer.convention.multiplatform-feature --> comicviewer.convention.multiplatform-library
+    comicviewer.convention.multiplatform-feature --> comicviewer.convention.multiplatform-compose
+    comicviewer.convention.multiplatform-feature --> comicviewer.convention.navigation-library
 ```
 
 ## Module configuration
@@ -69,6 +77,7 @@ graph LR
 | app     | ios            |              | iOS Application |
 | app     | share          |              | Platform shared entry point |
 | app     | sync           |              | Background data synchronization and scan implementations |
+| core    | logger         |              | Shared logging utilities |
 | domain  | model          |              | Domain models and entities (Core) |
 | domain  | repository     |              | Repository interfaces and ports (Data access abstractions) |
 | domain  | service        |              | Domain services and pure business logic |
@@ -117,12 +126,15 @@ graph LR
 | framework| common        |              | Common utilities |
 | framework| background    |              | Background task processing implementations |
 | framework| designsystem  |              | Design system components |
+| framework| navigation    |              | Navigation contracts and shared helpers |
+| framework| navigation    | processor    | KSP navigation key processor |
 | framework| notification  |              | Notification processing implementations |
 | framework| permission    |              | Permission management implementations |
 | framework| startup       |              | Application startup initialization |
 | framework| test          |              | Testing utilities |
 | framework| ui            |              | Shared UI components |
-| framework| navkey-processor|            | Navigation key processor |
+| framework| ui            | preview      | Shared Compose preview helpers |
+| konture-test |           |              | Architecture guardrail tests (Konture) |
 
 ## Architecture Overview (Onion Architecture Mapping)
 
@@ -134,17 +146,27 @@ ComicViewer adheres to the principles of **Onion Architecture**, placing the Dom
 - **Layer 4: Outer Ring (Infrastructure, Presentation & Composition Root)**:
   - **Presentation (UI)**: UI screens and viewmodels (`:feature:*`), shared design system (`:framework:designsystem`), and UI components (`:framework:ui`).
   - **Infrastructure**: Database (`:data:database`), storage/network (`:data:storage:*`), image loading (`:data:coil`), and platform services (`:framework:background`, `:framework:notification`, `:framework:permission`, `:framework:startup`).
-  - **Composition Root & Platform Shell**: Application entry points, background synchronization, and Metro DI wiring (`:app:share`, `:app:sync`, `:app:androidApp`, `:app:jvmApp`, `:app:ios`).
+  - **Composition Root & Platform Shell**: Each platform app (`:app:androidApp`, `:app:jvmApp`, `:app:ios`) wires the Metro DI graph (`AppScope`) via `diSubprojects`. `:app:share` provides the shared UI entry point, and `:app:sync` handles background synchronization.
 
 ## Module dependencies
 
 ```mermaid
 graph TD
+    subgraph core [core - Base Utilities]
+        :core:logger
+    end
+
     subgraph app [app - Composition Root & Platform Shell]
         :app:androidApp --> :app:share
         :app:jvmApp --> :app:share
         :app:ios --> :app:share
-        :app:share --> :app:sync
+        :app:androidBenchmark --> :app:androidApp
+        :app:share --> :domain:model
+        :app:share --> :domain:usecase
+        :app:share --> :framework:common
+        :app:share --> :framework:designsystem
+        :app:share --> :framework:navigation
+        :app:share --> :framework:ui
         :app:sync --> :domain:repository
         :app:sync --> :domain:usecase
         :app:sync --> :framework:background
@@ -154,20 +176,30 @@ graph TD
     subgraph feature [feature - Presentation]
         :feature:bookshelf --> :feature:bookshelf:nav
         :feature:bookshelf:edit --> :feature:bookshelf:nav
+        :feature:bookshelf:edit --> :framework:permission
         :feature:bookshelf:info --> :feature:bookshelf:nav
+        :feature:bookshelf:info --> :framework:permission
         :feature:collection --> :feature:collection:nav
         :feature:collection:add --> :feature:collection:nav
         :feature:collection:editor --> :feature:collection:nav
         :feature:permission --> :feature:permission:nav
-        :feature:settings:common --> :feature:settings:nav
+        :feature:permission --> :framework:permission
+        :feature:settings --> :feature:settings:common
+        :feature:settings --> :feature:settings:nav
         :feature:settings:display --> :feature:settings:common
+        :feature:settings:display --> :feature:settings:nav
+        :feature:settings:extension --> :feature:settings:common
+        :feature:settings:extension --> :feature:settings:nav
         :feature:settings:folder --> :feature:settings:common
+        :feature:settings:folder --> :feature:settings:nav
         :feature:settings:info --> :feature:settings:common
+        :feature:settings:info --> :feature:settings:nav
         :feature:settings:info --> :feature:tutorial:nav
         :feature:settings:security --> :feature:settings:common
+        :feature:settings:security --> :feature:settings:nav
         :feature:settings:security --> :feature:authentication:nav
         :feature:settings:viewer --> :feature:settings:common
-        :feature:settings:extension --> :feature:settings:common
+        :feature:settings:viewer --> :feature:settings:nav
         :feature:tutorial --> :feature:tutorial:nav
     end
 
@@ -181,9 +213,14 @@ graph TD
 
     subgraph data [data - Infrastructure]
         :data:coil --> :domain:repository
+        :data:coil --> :framework:common
+        :data:coil --> :framework:startup
         :data:database --> :domain:repository
         :data:database --> :domain:service
+        :data:database --> :framework:common
         :data:datastore --> :domain:repository
+        :data:datastore --> :framework:common
+        :data:datastore --> :framework:startup
         :data:reader:document --> :data:storage
         :data:reader:zip --> :data:storage
         :data:storage:device --> :data:storage
@@ -193,25 +230,49 @@ graph TD
     end
 
     subgraph framework [framework - UI & Platform Infrastructure]
+        :framework:designsystem --> :domain:model
+        :framework:ui --> :domain:model
         :framework:ui --> :framework:designsystem
         :framework:ui --> :framework:common
+        :framework:ui --> :framework:navigation
+        :framework:ui:preview --> :domain:model
+        :framework:ui:preview --> :framework:designsystem
+        :framework:ui:preview --> :framework:ui
         :framework:notification --> :framework:startup
+        :framework:background
+        :framework:navigation:processor
         :framework:permission
+        :framework:test
     end
 
-    :app:share --> feature
-    :app:share --> data
-    :app:share --> domain
-    :app:share --> framework
+    :app:androidApp -. diSubprojects .-> feature
+    :app:androidApp -. diSubprojects .-> data
+    :app:androidApp -. diSubprojects .-> domain
+    :app:androidApp -. diSubprojects .-> :app:sync
+    :app:jvmApp -. diSubprojects .-> feature
+    :app:jvmApp -. diSubprojects .-> data
+    :app:jvmApp -. diSubprojects .-> domain
+    :app:jvmApp -. diSubprojects .-> :app:sync
+    :app:ios -. diSubprojects .-> feature
+    :app:ios -. diSubprojects .-> data
+    :app:ios -. diSubprojects .-> domain
+    :app:ios -. diSubprojects .-> :app:sync
 
     feature --> :domain:usecase
     feature --> :framework:designsystem
     feature --> :framework:ui
-    feature --> :framework:permission
+    feature --> :framework:ui:preview
+    feature --> :framework:navigation
 
     data --> domain
 ```
 
-## Screen transition diagram
+> `:core:logger` is a standalone dependency shared across modules and omitted from most edges for readability. `:feature:*:nav` modules only depend on lightweight navigation contracts (`:domain:model`, `:framework:navigation`, `:framework:navigation:processor`). Architecture rules are verified by `:konture-test`.
 
-![Screen Transition](./docs/screen_transition.svg)
+## Navigation graph
+
+Screen transitions are tracked as `.nav` baseline files managed by `navgraph` across `:app:share` and `:feature:*:nav` modules.
+
+- `./gradlew navCheck` verifies there is no baseline drift.
+- `./gradlew navDump` updates `.nav` baseline files.
+- `./gradlew exportNavDiffImage exportNavDiffHtml` exports navigation diffs as images or HTML.
