@@ -83,9 +83,9 @@ jobs:
           TAG_NAME: ${{ inputs.tag-name }}
 
       - name: Setup Ruby
-        uses: ruby/setup-ruby@v1.349.0
+        uses: ruby/setup-ruby@v1.351.0
         with:
-          ruby-version: '4.0.10'
+          ruby-version: '4.1.0'
           bundler-cache: true
 
       - name: Setup Pages
