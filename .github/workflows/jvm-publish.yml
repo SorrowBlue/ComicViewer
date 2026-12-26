@@ -58,7 +58,7 @@ jobs:
 
       - name: Upload Release Assets to GitHub Releases
         if: ${{ inputs.tag-name != '' }}
-        uses: softprops/action-gh-release@v3.1.0
+        uses: softprops/action-gh-release@v3.1.1
         with:
           files: |
             output/**
