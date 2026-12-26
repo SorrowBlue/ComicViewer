@@ -41,7 +41,7 @@ workflows:
         - 'actions/upload-artifact@v7.0.2'
         - 'actions/upload-pages-artifact@v5.0.1'
         - 'gradle/actions@v6.5.0'
-        - 'ruby/setup-ruby@v1.349.0'
+        - 'ruby/setup-ruby@v1.351.0'
     '.github/workflows/internal-release.yml':
         - 'actions/checkout@v7.0.1'
         - 'sarisia/actions-status-discord@v1.17.1'
@@ -212,9 +212,9 @@ dependencies:
         commit: 'sha1-219950ee989b0cc9e6515de35a006bb6686309b7'
         owner_id: 58292376
         repo_id: 139022359
-    'ruby/setup-ruby@v1.349.0':
-        ref: 'v1.349.0'
-        commit: 'sha1-d04e0ade5751d863a3a446549819cebffb0a6973'
+    'ruby/setup-ruby@v1.351.0':
+        ref: 'v1.351.0'
+        commit: 'sha1-c04864c8440636611d91260c6d4f607989d5d39e'
         owner_id: 210414
         repo_id: 231208785
     'sarisia/actions-status-discord@v1.17.1':
