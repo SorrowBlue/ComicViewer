@@ -9,7 +9,6 @@
     <string name="settings_viewer_label_reading_direction">Reading Direction</string>
     <string name="settings_viewer_label_start_first_page">Start from First Page</string>
     <string name="settings_viewer_label_preload_page">Preload Page Count</string>
-    <string name="settings_viewer_label_image_quality">Viewing Image Quality</string>
     <string name="settings_viewer_label_override_brightness">Override Brightness</string>
     <string name="settings_viewer_label_brightness_level">Brightness Level</string>
 

@@ -159,7 +159,6 @@ internal class FileInfoViewModel(
                     ClearImageCacheUseCase.BookRequest(
                         bookshelfId = currentFile.bookshelfId,
                         path = currentFile.path,
-                        totalPageCount = (currentFile as? Book)?.totalPageCount ?: 0,
                     ),
                 )
             } finally {

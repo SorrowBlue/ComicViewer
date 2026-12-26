@@ -9,7 +9,6 @@
     <string name="settings_viewer_label_reading_direction">開き方向</string>
     <string name="settings_viewer_label_start_first_page">先頭ページから開く</string>
     <string name="settings_viewer_label_preload_page">先読みページ数</string>
-    <string name="settings_viewer_label_image_quality">画像品質</string>
     <string name="settings_viewer_label_override_brightness">明るさを上書きする</string>
     <string name="settings_viewer_label_brightness_level">明るさレベル</string>
 

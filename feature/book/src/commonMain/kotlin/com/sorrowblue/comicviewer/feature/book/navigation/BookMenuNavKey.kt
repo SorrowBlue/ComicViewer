@@ -15,11 +15,7 @@ import com.sorrowblue.comicviewer.framework.navigation.Navigator
 import kotlinx.serialization.Serializable
 
 @Serializable
-internal data class BookMenuNavKey(
-    val bookshelfId: BookshelfId,
-    val path: PathString,
-    val totalPageCount: Int = 0,
-) : NavKey
+internal data class BookMenuNavKey(val bookshelfId: BookshelfId, val path: PathString) : NavKey
 
 @NavigationEntry
 context(scope: EntryProviderScope<NavKey>)
@@ -28,7 +24,6 @@ internal fun bookMenuNavEntry(navigator: Navigator) {
         BookMenuScreenRoot(
             bookshelfId = it.bookshelfId,
             path = it.path,
-            totalPageCount = it.totalPageCount,
             onDismissRequest = navigator::goBack,
         )
     }

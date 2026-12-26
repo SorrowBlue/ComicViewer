@@ -24,13 +24,4 @@ internal fun CoilDiskCache.thumbnailDiskCache(bookshelfId: BookshelfId): DiskCac
     }
 
 @OptIn(ExperimentalAtomicApi::class)
-internal fun CoilDiskCache.pageDiskCache(bookshelfId: BookshelfId): DiskCache =
-    diskCaches.load().getOrPut("page_cache_${bookshelfId.value}") {
-        DiskCache
-            .Builder()
-            .directory(resolve("page_cache_${bookshelfId.value}"))
-            .build()
-    }
-
-@OptIn(ExperimentalAtomicApi::class)
 private val diskCaches = AtomicReference(mutableMapOf<String, DiskCache>())

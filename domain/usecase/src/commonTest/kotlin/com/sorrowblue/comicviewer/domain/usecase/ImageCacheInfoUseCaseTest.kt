@@ -7,7 +7,6 @@ package com.sorrowblue.comicviewer.domain.usecase
 import com.sorrowblue.comicviewer.domain.model.bookshelf.Bookshelf
 import com.sorrowblue.comicviewer.domain.model.bookshelf.BookshelfId
 import com.sorrowblue.comicviewer.domain.model.bookshelf.DeviceStorage
-import com.sorrowblue.comicviewer.domain.model.cache.BookPageImageCache
 import com.sorrowblue.comicviewer.domain.model.cache.BookshelfImageCacheInfo
 import com.sorrowblue.comicviewer.domain.model.cache.OtherImageCache
 import com.sorrowblue.comicviewer.domain.model.cache.ThumbnailImageCache
@@ -32,7 +31,6 @@ class ImageCacheInfoUseCaseTest {
     private val cacheInfo1 = BookshelfImageCacheInfo(
         bookshelf = bookshelf1,
         thumbnailImageCache = ThumbnailImageCache(size = 100L, maxSize = 1000L),
-        bookPageImageCache = BookPageImageCache(size = 200L, maxSize = 2000L),
     )
 
     @Test

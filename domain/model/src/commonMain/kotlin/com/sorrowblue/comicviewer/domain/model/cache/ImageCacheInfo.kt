@@ -27,14 +27,6 @@ sealed interface ImageCache {
 data class ThumbnailImageCache(override val size: Long, override val maxSize: Long) : ImageCache
 
 /**
- * Cache usage information for book page images.
- *
- * @property size Current cache size in bytes.
- * @property maxSize Maximum allowed cache size in bytes.
- */
-data class BookPageImageCache(override val size: Long, override val maxSize: Long) : ImageCache
-
-/**
  * Cache usage information for other images.
  *
  * @property size Current cache size in bytes.
@@ -47,12 +39,10 @@ data class OtherImageCache(override val size: Long, override val maxSize: Long) 
  *
  * @property bookshelf The associated bookshelf.
  * @property thumbnailImageCache Thumbnail image cache usage.
- * @property bookPageImageCache Book page image cache usage.
  */
 data class BookshelfImageCacheInfo(
     val bookshelf: Bookshelf,
     val thumbnailImageCache: ThumbnailImageCache,
-    val bookPageImageCache: BookPageImageCache,
 )
 
 /**
@@ -61,11 +51,9 @@ data class BookshelfImageCacheInfo(
  * @property bookshelfId The identifier of the bookshelf containing the book.
  * @property path The path of the book within the bookshelf.
  * @property cacheKey The persisted thumbnail cache key, if known.
- * @property totalPageCount The total number of pages in the book.
  */
 data class BookImageCacheTarget(
     val bookshelfId: BookshelfId,
     val path: String,
     val cacheKey: String = "",
-    val totalPageCount: Int = 0,
 )

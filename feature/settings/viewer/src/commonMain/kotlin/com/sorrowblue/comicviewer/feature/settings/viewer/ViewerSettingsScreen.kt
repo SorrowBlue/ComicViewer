@@ -33,7 +33,6 @@ import com.sorrowblue.comicviewer.framework.designsystem.theme.ComicTheme
 import com.sorrowblue.comicviewer.framework.ui.preview.PreviewTheme
 import comicviewer.feature.settings.viewer.generated.resources.Res
 import comicviewer.feature.settings.viewer.generated.resources.settings_viewer_label_brightness_level
-import comicviewer.feature.settings.viewer.generated.resources.settings_viewer_label_image_quality
 import comicviewer.feature.settings.viewer.generated.resources.settings_viewer_label_keep_screen_on
 import comicviewer.feature.settings.viewer.generated.resources.settings_viewer_label_override_brightness
 import comicviewer.feature.settings.viewer.generated.resources.settings_viewer_label_preload_page
@@ -58,7 +57,6 @@ internal fun ViewerSettingsScreen(
     onBindingDirectionClick: () -> Unit,
     onDisplayFirstPageChange: (Boolean) -> Unit,
     onPreloadPagesChange: (Float) -> Unit,
-    onImageQualityChange: (Float) -> Unit,
     onFixScreenBrightnessChange: (Boolean) -> Unit,
     onScreenBrightnessChange: (Float) -> Unit,
     modifier: Modifier = Modifier,
@@ -125,15 +123,6 @@ internal fun ViewerSettingsScreen(
             valueRange = 1f..10f,
             steps = 8,
         )
-        SliderSetting(
-            title = {
-                Text(stringResource(Res.string.settings_viewer_label_image_quality))
-            },
-            value = uiState.imageQuality,
-            onValueChange = onImageQualityChange,
-            valueRange = 1f..100f,
-            steps = 50,
-        )
         SettingsCategory(title = {
             Text(stringResource(Res.string.settings_viewer_label_override_brightness))
         }) {
@@ -189,7 +178,6 @@ private fun ViewerSettingsScreenPreview() {
             onBindingDirectionClick = {},
             onDisplayFirstPageChange = {},
             onPreloadPagesChange = {},
-            onImageQualityChange = {},
             onFixScreenBrightnessChange = {},
             onScreenBrightnessChange = {},
         )

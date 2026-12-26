@@ -34,17 +34,15 @@ import org.jetbrains.compose.resources.getString
 internal fun rememberBookMenuScreenState(
     bookshelfId: BookshelfId,
     path: String,
-    totalPageCount: Int,
     viewModel: BookMenuViewModel = metroViewModel(),
 ): BookMenuScreenState {
     val coroutineScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    return remember(lifecycle, bookshelfId, path, totalPageCount) {
+    return remember(lifecycle, bookshelfId, path) {
         BookMenuScreenStateImpl(
             bookshelfId = bookshelfId,
             path = path,
-            totalPageCount = totalPageCount,
             coroutineScope = coroutineScope,
             lifecycle = lifecycle,
             snackbarHostState = snackbarHostState,
@@ -71,7 +69,6 @@ internal interface BookMenuScreenState {
 private class BookMenuScreenStateImpl(
     private val bookshelfId: BookshelfId,
     private val path: String,
-    private val totalPageCount: Int,
     coroutineScope: CoroutineScope,
     lifecycle: Lifecycle,
     override val snackbarHostState: SnackbarHostState,
@@ -79,7 +76,7 @@ private class BookMenuScreenStateImpl(
     isClearingImageCacheFlow: StateFlow<Boolean>,
     events: SharedFlow<BookMenuEvent>,
     private val updateBookSettings: (BookSettings) -> Unit,
-    private val clearImageCache: (BookshelfId, String, Int) -> Unit,
+    private val clearImageCache: (BookshelfId, String) -> Unit,
 ) : BookMenuScreenState {
 
     override var uiState by mutableStateOf(BookMenuScreenUiState())
@@ -160,6 +157,6 @@ private class BookMenuScreenStateImpl(
     }
 
     override fun onClearImageCacheClick() {
-        clearImageCache(bookshelfId, path, totalPageCount)
+        clearImageCache(bookshelfId, path)
     }
 }

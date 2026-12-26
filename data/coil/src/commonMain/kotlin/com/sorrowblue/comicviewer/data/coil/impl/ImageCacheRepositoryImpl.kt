@@ -9,12 +9,10 @@ import coil3.SingletonImageLoader
 import coil3.disk.DiskCache
 import coil3.memory.MemoryCache
 import com.sorrowblue.comicviewer.data.coil.cache.CoilDiskCache
-import com.sorrowblue.comicviewer.data.coil.cache.pageDiskCache
 import com.sorrowblue.comicviewer.data.coil.cache.thumbnailDiskCache
 import com.sorrowblue.comicviewer.domain.model.bookshelf.Bookshelf
 import com.sorrowblue.comicviewer.domain.model.bookshelf.BookshelfId
 import com.sorrowblue.comicviewer.domain.model.cache.BookImageCacheTarget
-import com.sorrowblue.comicviewer.domain.model.cache.BookPageImageCache
 import com.sorrowblue.comicviewer.domain.model.cache.BookshelfImageCacheInfo
 import com.sorrowblue.comicviewer.domain.model.cache.ImageCache
 import com.sorrowblue.comicviewer.domain.model.cache.OtherImageCache
@@ -35,6 +33,7 @@ internal class ImageCacheRepositoryImpl(
     private val context: PlatformContext,
     private val lazyCoilDiskCache: Lazy<CoilDiskCache>,
     private val imageCacheDiskCache: Lazy<DiskCache>,
+    private val bookPageReaderPool: BookPageReaderPool,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : ImageCacheRepository {
     override suspend fun deleteThumbnails(list: List<String>) {
@@ -57,10 +56,7 @@ internal class ImageCacheRepositoryImpl(
             val thumbnailImageCache = lazyCoilDiskCache.value.thumbnailDiskCache(bookshelf.id).let {
                 ThumbnailImageCache(it.size, it.maxSize)
             }
-            val bookPageImageCache = lazyCoilDiskCache.value.pageDiskCache(bookshelf.id).let {
-                BookPageImageCache(it.size, it.maxSize)
-            }
-            BookshelfImageCacheInfo(bookshelf, thumbnailImageCache, bookPageImageCache)
+            BookshelfImageCacheInfo(bookshelf, thumbnailImageCache)
         }.fold(
             onSuccess = {
                 Resource.Success(it)
@@ -87,11 +83,6 @@ internal class ImageCacheRepositoryImpl(
             .runCatching {
                 val memoryCache = SingletonImageLoader.get(context).memoryCache
                 when (imageCache) {
-                    is BookPageImageCache -> {
-                        lazyCoilDiskCache.value.pageDiskCache(bookshelfId).clear()
-                        removeBookshelfPageMemoryCaches(bookshelfId, memoryCache)
-                    }
-
                     is OtherImageCache -> {
                         imageCacheDiskCache.value.clear()
                         removeOtherMemoryCaches(memoryCache)
@@ -125,8 +116,11 @@ internal class ImageCacheRepositoryImpl(
                         bookshelfId = bookshelfId,
                         targets = targets,
                         thumbnailDiskCache = diskCache.thumbnailDiskCache(bookshelfId),
-                        pageDiskCache = diskCache.pageDiskCache(bookshelfId),
                         memoryCache = SingletonImageLoader.get(context).memoryCache,
+                    )
+                    bookPageReaderPool.clearPageCache(
+                        bookshelfId = bookshelfId,
+                        paths = targets.mapTo(HashSet(targets.size)) { it.path },
                     )
                 }
             }.fold(
@@ -150,7 +144,6 @@ internal fun clearBookImageCaches(
     bookshelfId: BookshelfId,
     targets: List<BookImageCacheTarget>,
     thumbnailDiskCache: DiskCache,
-    pageDiskCache: DiskCache,
     memoryCache: MemoryCache?,
 ) {
     if (targets.isEmpty()) return
@@ -168,9 +161,6 @@ internal fun clearBookImageCaches(
             thumbnailKeys.add(target.cacheKey)
         }
 
-        for (pageIndex in 0 until target.totalPageCount) {
-            pageDiskCache.remove("id:${bookshelfId.value},path:${target.path},index:$pageIndex")
-        }
         targetPaths.add(target.path)
     }
 
@@ -192,16 +182,6 @@ internal fun clearBookImageCaches(
             if (shouldRemove) {
                 memoryCache.remove(memoryKey)
             }
-        }
-    }
-}
-
-private fun removeBookshelfPageMemoryCaches(bookshelfId: BookshelfId, memoryCache: MemoryCache?) {
-    if (memoryCache == null) return
-    val pagePrefix = "id:${bookshelfId.value},path:"
-    memoryCache.keys.toList().forEach { memoryKey ->
-        if (memoryKey.key.startsWith(pagePrefix)) {
-            memoryCache.remove(memoryKey)
         }
     }
 }

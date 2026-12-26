@@ -30,7 +30,6 @@ internal fun receiveBookNavEntry(navigator: Navigator) {
                     BookMenuNavKey(
                         bookshelfId = book.bookshelfId,
                         path = book.path,
-                        totalPageCount = book.totalPageCount,
                     ),
                 )
             },

@@ -7,7 +7,6 @@ package com.sorrowblue.comicviewer.feature.settings.extension.subscreen.imagecac
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sorrowblue.comicviewer.domain.model.bookshelf.BookshelfId
-import com.sorrowblue.comicviewer.domain.model.cache.BookPageImageCache
 import com.sorrowblue.comicviewer.domain.model.cache.ImageCache
 import com.sorrowblue.comicviewer.domain.model.cache.OtherImageCache
 import com.sorrowblue.comicviewer.domain.model.cache.ThumbnailImageCache
@@ -59,9 +58,6 @@ internal class ImageCacheViewModel(
     fun clearImageCache(bookshelfId: BookshelfId, imageCache: ImageCache) {
         val request = when (imageCache) {
             is ThumbnailImageCache ->
-                ClearImageCacheUseCase.BookshelfRequest(bookshelfId, imageCache)
-
-            is BookPageImageCache ->
                 ClearImageCacheUseCase.BookshelfRequest(bookshelfId, imageCache)
 
             is OtherImageCache -> ClearImageCacheUseCase.OtherRequest

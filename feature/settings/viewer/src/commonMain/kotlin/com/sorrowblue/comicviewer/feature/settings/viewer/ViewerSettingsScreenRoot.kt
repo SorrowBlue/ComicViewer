@@ -26,7 +26,6 @@ internal fun ViewerSettingsScreenRoot(
         onDisplayFirstPageChange = state::onDisplayFirstPageChange,
         onBindingDirectionClick = { onBindingDirectionClick(state.uiState.bindingDirection) },
         onPreloadPagesChange = state::onPreloadPagesChange,
-        onImageQualityChange = state::onImageQualityChange,
         onFixScreenBrightnessChange = state::onFixScreenBrightnessChange,
         onScreenBrightnessChange = state::onScreenBrightnessChange,
         modifier = Modifier.testTag("ViewerSettingsRoot"),

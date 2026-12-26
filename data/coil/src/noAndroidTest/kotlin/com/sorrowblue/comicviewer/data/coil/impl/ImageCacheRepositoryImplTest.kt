@@ -25,7 +25,6 @@ class ImageCacheRepositoryImplTest {
 
     private lateinit var cacheDir: Path
     private lateinit var thumbnailDiskCache: DiskCache
-    private lateinit var pageDiskCache: DiskCache
     private lateinit var memoryCache: MemoryCache
 
     @BeforeTest
@@ -36,9 +35,6 @@ class ImageCacheRepositoryImplTest {
         thumbnailDiskCache = DiskCache.Builder()
             .directory(cacheDir.resolve("thumb"))
             .build()
-        pageDiskCache = DiskCache.Builder()
-            .directory(cacheDir.resolve("page"))
-            .build()
         memoryCache = MemoryCache.Builder()
             .maxSizeBytes(1024L * 1024L)
             .build()
@@ -47,7 +43,6 @@ class ImageCacheRepositoryImplTest {
     @AfterTest
     fun tearDown() {
         thumbnailDiskCache.shutdown()
-        pageDiskCache.shutdown()
         memoryCache.clear()
         OkioFileSystem.SYSTEM.deleteRecursively(cacheDir)
     }
@@ -65,10 +60,6 @@ class ImageCacheRepositoryImplTest {
         putDiskEntry(thumbnailDiskCache, targetDefaultThumb)
         putDiskEntry(thumbnailDiskCache, targetCustomThumb)
         putDiskEntry(thumbnailDiskCache, otherThumb)
-
-        putDiskEntry(pageDiskCache, "id:1,path:$targetPath,index:0")
-        putDiskEntry(pageDiskCache, "id:1,path:$targetPath,index:1")
-        putDiskEntry(pageDiskCache, "id:1,path:$otherPath,index:0")
 
         val dummyImage = ColorImage()
         memoryCache[MemoryCache.Key(targetDefaultThumb)] = MemoryCache.Value(dummyImage)
@@ -91,21 +82,15 @@ class ImageCacheRepositoryImplTest {
                     bookshelfId = bookshelfId,
                     path = targetPath,
                     cacheKey = targetCustomThumb,
-                    totalPageCount = 2,
                 ),
             ),
             thumbnailDiskCache = thumbnailDiskCache,
-            pageDiskCache = pageDiskCache,
             memoryCache = memoryCache,
         )
 
         assertDiskMissing(thumbnailDiskCache, targetDefaultThumb)
         assertDiskMissing(thumbnailDiskCache, targetCustomThumb)
         assertDiskPresent(thumbnailDiskCache, otherThumb)
-
-        assertDiskMissing(pageDiskCache, "id:1,path:$targetPath,index:0")
-        assertDiskMissing(pageDiskCache, "id:1,path:$targetPath,index:1")
-        assertDiskPresent(pageDiskCache, "id:1,path:$otherPath,index:0")
 
         assertNull(memoryCache[MemoryCache.Key(targetDefaultThumb)])
         assertNull(memoryCache[MemoryCache.Key(targetCustomThumb)])
@@ -135,37 +120,25 @@ class ImageCacheRepositoryImplTest {
         putDiskEntry(thumbnailDiskCache, "book:3:$pathB")
         putDiskEntry(thumbnailDiskCache, "book:3:$pathC")
 
-        putDiskEntry(pageDiskCache, "id:3,path:$pathA,index:0")
-        putDiskEntry(pageDiskCache, "id:3,path:$pathB,index:0")
-        putDiskEntry(pageDiskCache, "id:3,path:$pathB,index:1")
-        putDiskEntry(pageDiskCache, "id:3,path:$pathC,index:0")
-
         clearBookImageCaches(
             bookshelfId = bookshelfId,
             targets = listOf(
-                BookImageCacheTarget(bookshelfId, pathA, totalPageCount = 1),
-                BookImageCacheTarget(bookshelfId, pathB, totalPageCount = 2),
+                BookImageCacheTarget(bookshelfId, pathA),
+                BookImageCacheTarget(bookshelfId, pathB),
             ),
             thumbnailDiskCache = thumbnailDiskCache,
-            pageDiskCache = pageDiskCache,
             memoryCache = memoryCache,
         )
 
         assertDiskMissing(thumbnailDiskCache, "book:3:$pathA")
         assertDiskMissing(thumbnailDiskCache, "book:3:$pathB")
         assertDiskPresent(thumbnailDiskCache, "book:3:$pathC")
-
-        assertDiskMissing(pageDiskCache, "id:3,path:$pathA,index:0")
-        assertDiskMissing(pageDiskCache, "id:3,path:$pathB,index:0")
-        assertDiskMissing(pageDiskCache, "id:3,path:$pathB,index:1")
-        assertDiskPresent(pageDiskCache, "id:3,path:$pathC,index:0")
     }
 
     @Test
     fun clearBookImageCachesEmptyTargetsDoesNothing() {
         val bookshelfId = BookshelfId(1)
         putDiskEntry(thumbnailDiskCache, "book:1:/keep.cbz")
-        putDiskEntry(pageDiskCache, "id:1,path:/keep.cbz,index:0")
         val dummyImage = ColorImage()
         memoryCache[MemoryCache.Key("folder:1:/")] = MemoryCache.Value(dummyImage)
 
@@ -173,12 +146,10 @@ class ImageCacheRepositoryImplTest {
             bookshelfId = bookshelfId,
             targets = emptyList(),
             thumbnailDiskCache = thumbnailDiskCache,
-            pageDiskCache = pageDiskCache,
             memoryCache = memoryCache,
         )
 
         assertDiskPresent(thumbnailDiskCache, "book:1:/keep.cbz")
-        assertDiskPresent(pageDiskCache, "id:1,path:/keep.cbz,index:0")
         assertNotNull(memoryCache[MemoryCache.Key("folder:1:/")])
     }
 

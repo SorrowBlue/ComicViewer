@@ -8,6 +8,5 @@
     <!-- ImageCacheScreen -->
     <string name="settings_extension_imagecache_title">Image cache management</string>
     <string name="settings_extension_imagecache_label_thumbnail">Thumbnail image cache</string>
-    <string name="settings_extension_imagecache_label_page">Page cache</string>
     <string name="settings_extension_imagecache_label_other">Other image cache</string>
 </resources>

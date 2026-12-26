@@ -8,6 +8,5 @@
     <!-- ImageCacheScreen -->
     <string name="settings_extension_imagecache_title">画像キャッシュ管理</string>
     <string name="settings_extension_imagecache_label_thumbnail">サムネイル画像キャッシュ</string>
-    <string name="settings_extension_imagecache_label_page">ページキャッシュ</string>
     <string name="settings_extension_imagecache_label_other">その他の画像キャッシュ</string>
 </resources>

@@ -6,7 +6,6 @@ package com.sorrowblue.comicviewer.domain.usecase
 
 import com.sorrowblue.comicviewer.domain.model.bookshelf.BookshelfId
 import com.sorrowblue.comicviewer.domain.model.cache.BookImageCacheTarget
-import com.sorrowblue.comicviewer.domain.model.cache.BookPageImageCache
 import com.sorrowblue.comicviewer.domain.model.cache.ImageCache
 import com.sorrowblue.comicviewer.domain.model.cache.OtherImageCache
 import com.sorrowblue.comicviewer.domain.model.cache.ThumbnailImageCache
@@ -84,31 +83,6 @@ class ClearImageCacheUseCaseTest {
             assertTrue(result is Resource.Error)
             assertFalse(clearCacheKeyCalled)
         }
-
-    @Test
-    fun clearBookPageImageCache_whenSuccess_doesNotClearDbCacheKeysAndReturnsSuccess() = runTest {
-        val bookshelfId = BookshelfId(1)
-        val bookPageCache = BookPageImageCache(size = 200L, maxSize = 2000L)
-        var clearCacheKeyCalled = false
-
-        val fileRepository = object : StubFileRepository() {
-            override suspend fun clearCacheKey(bookshelfId: BookshelfId) {
-                clearCacheKeyCalled = true
-            }
-        }
-
-        val useCase = ClearImageCacheUseCaseImpl(
-            imageCacheRepository = StubImageCacheRepository(),
-            fileRepository = fileRepository,
-        )
-
-        val result = useCase(
-            ClearImageCacheUseCase.BookshelfRequest(bookshelfId, bookPageCache),
-        )
-
-        assertTrue(result is Resource.Success)
-        assertFalse(clearCacheKeyCalled)
-    }
 
     @Test
     fun clearOtherImageCache_clearsOtherCacheAndReturnsSuccess() = runTest {
@@ -226,7 +200,7 @@ class ClearImageCacheUseCaseTest {
         assertTrue(result is Resource.Success)
         assertEquals(bookshelfId, capturedBookshelfId)
         assertEquals(
-            listOf(BookImageCacheTarget(bookshelfId, path, "thumb_key", 24)),
+            listOf(BookImageCacheTarget(bookshelfId, path, "thumb_key")),
             capturedTargets,
         )
         assertEquals(bookshelfId to path, clearedKeyPair)
@@ -262,12 +236,12 @@ class ClearImageCacheUseCaseTest {
             )
 
             val result = useCase(
-                ClearImageCacheUseCase.BookRequest(bookshelfId, path, totalPageCount = 12),
+                ClearImageCacheUseCase.BookRequest(bookshelfId, path),
             )
 
             assertTrue(result is Resource.Success)
             assertEquals(
-                listOf(BookImageCacheTarget(bookshelfId, path, "", 12)),
+                listOf(BookImageCacheTarget(bookshelfId, path, "")),
                 capturedTargets,
             )
             assertFalse(clearCacheKeyCalled)
@@ -404,7 +378,7 @@ class ClearImageCacheUseCaseTest {
         assertTrue(result is Resource.Success)
         assertEquals(false, capturedIncludeSubfolders)
         assertEquals(
-            listOf(BookImageCacheTarget(bookshelfId, "$folderPath/a.cbz", "k1", 5)),
+            listOf(BookImageCacheTarget(bookshelfId, "$folderPath/a.cbz", "k1")),
             capturedTargets,
         )
         assertEquals(Triple(bookshelfId, folderPath, false), clearedFolderScope)

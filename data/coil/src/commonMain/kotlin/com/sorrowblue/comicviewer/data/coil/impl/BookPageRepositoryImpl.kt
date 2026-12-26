@@ -5,7 +5,6 @@
 package com.sorrowblue.comicviewer.data.coil.impl
 
 import com.sorrowblue.comicviewer.data.coil.closeQuietly
-import com.sorrowblue.comicviewer.data.coil.resizeImage
 import com.sorrowblue.comicviewer.domain.model.book.BookPageImage
 import com.sorrowblue.comicviewer.domain.model.book.BookPageSession
 import com.sorrowblue.comicviewer.domain.model.bookshelf.BookshelfId
@@ -15,7 +14,6 @@ import com.sorrowblue.comicviewer.domain.model.common.IoDispatcher
 import com.sorrowblue.comicviewer.domain.model.file.Book
 import com.sorrowblue.comicviewer.domain.model.file.BookFile
 import com.sorrowblue.comicviewer.domain.model.file.BookFolder
-import com.sorrowblue.comicviewer.domain.model.settings.folder.ImageFormat
 import com.sorrowblue.comicviewer.domain.repository.BookPageRepository
 import com.sorrowblue.comicviewer.domain.repository.BookshelfRepository
 import com.sorrowblue.comicviewer.domain.repository.file.BookFileReader
@@ -39,14 +37,49 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.io.Buffer
-import kotlinx.io.Sink
 import kotlinx.io.Source
+import kotlinx.io.readByteArray
+
+internal data class BookPageReadResult(val source: Source, val fromMemoryCache: Boolean)
 
 internal interface BookPageReaderScope {
-    suspend fun writePage(pageIndex: Int, compressFormat: ImageFormat, quality: Int, sink: Sink)
-
-    suspend fun readBufferedPage(pageIndex: Int, compressFormat: ImageFormat, quality: Int): Source
+    suspend fun readPage(pageIndex: Int): BookPageReadResult
 }
+
+internal class PageByteLruCache(
+    private val maxEntries: Int = DEFAULT_MAX_CACHED_PAGES_PER_BOOK,
+    private val maxBytes: Int = DEFAULT_MAX_CACHED_BYTES_PER_BOOK,
+) {
+    private val entries = LinkedHashMap<Int, ByteArray>()
+    private var totalBytes: Int = 0
+
+    fun get(pageIndex: Int): ByteArray? {
+        val value = entries.remove(pageIndex) ?: return null
+        entries[pageIndex] = value
+        return value
+    }
+
+    fun put(pageIndex: Int, bytes: ByteArray) {
+        entries.remove(pageIndex)?.let { totalBytes -= it.size }
+        if (bytes.size > maxBytes) return
+        entries[pageIndex] = bytes
+        totalBytes += bytes.size
+        val iterator = entries.entries.iterator()
+        while ((entries.size > maxEntries || totalBytes > maxBytes) && iterator.hasNext()) {
+            val eldest = iterator.next()
+            totalBytes -= eldest.value.size
+            iterator.remove()
+        }
+    }
+
+    fun clear() {
+        entries.clear()
+        totalBytes = 0
+    }
+}
+
+private const val DEFAULT_MAX_CACHED_PAGES_PER_BOOK = 4
+private const val DEFAULT_MAX_CACHED_BYTES_PER_BOOK = 16 * 1024 * 1024
 
 @Inject
 @ContributesBinding(AppScope::class)
@@ -129,6 +162,16 @@ internal class BookPageReaderPool(
             toClose
         }
         idleEntries.forEach { it.closeReader() }
+    }
+
+    suspend fun clearPageCache(bookshelfId: BookshelfId, paths: Set<String> = emptySet()) {
+        val matchingEntries = poolMutex.withLock {
+            entries.values.filter { entry ->
+                entry.bookshelfId == bookshelfId &&
+                    (paths.isEmpty() || entry.path in paths)
+            }
+        }
+        matchingEntries.forEach { it.clearPageCache() }
     }
 
     suspend fun closeAll() {
@@ -219,7 +262,11 @@ internal class BookPageReaderPool(
 
     private inner class PooledEntry(private val descriptor: BookDescriptor) {
         private val ioMutex = Mutex()
+        private val pageCache = PageByteLruCache()
         private var activeReader: BookFileReader? = null
+
+        val bookshelfId: BookshelfId get() = descriptor.bookshelfId
+        val path: String get() = descriptor.path
 
         var leaseCount: Int = 0
         var activeBorrowCount: Int = 0
@@ -229,6 +276,12 @@ internal class BookPageReaderPool(
             ioMutex.withLock {
                 executeWithReaderRecovery(allowRetry = true, block = block)
             }
+
+        suspend fun clearPageCache() {
+            ioMutex.withLock {
+                pageCache.clear()
+            }
+        }
 
         suspend fun closeReader() {
             val readerToClose = ioMutex.withLock {
@@ -285,44 +338,26 @@ internal class BookPageReaderPool(
             var reusedExistingReader: Boolean = false
                 private set
 
-            override suspend fun writePage(
-                pageIndex: Int,
-                compressFormat: ImageFormat,
-                quality: Int,
-                sink: Sink,
-            ) {
+            override suspend fun readPage(pageIndex: Int): BookPageReadResult {
+                pageCache.get(pageIndex)?.let { cached ->
+                    return BookPageReadResult(
+                        source = Buffer().apply { write(cached) },
+                        fromMemoryCache = true,
+                    )
+                }
                 val (fileReader, reused) = getOrOpenReader()
                 usedReader = true
                 if (reused) {
                     reusedExistingReader = true
                 }
-                if (compressFormat == ImageFormat.ORIGINAL) {
-                    fileReader.extractTo(pageIndex, sink)
-                } else {
-                    fileReader.source(pageIndex).use { inputSource ->
-                        resizeImage(
-                            source = inputSource,
-                            sink = sink,
-                            imageFormat = compressFormat,
-                            quality = quality,
-                        )
-                    }
-                }
-            }
-
-            override suspend fun readBufferedPage(
-                pageIndex: Int,
-                compressFormat: ImageFormat,
-                quality: Int,
-            ): Source {
                 val buffer = Buffer()
-                writePage(
-                    pageIndex = pageIndex,
-                    compressFormat = compressFormat,
-                    quality = quality,
-                    sink = buffer,
+                fileReader.extractTo(pageIndex, buffer)
+                val bytes = buffer.readByteArray()
+                pageCache.put(pageIndex, bytes)
+                return BookPageReadResult(
+                    source = Buffer().apply { write(bytes) },
+                    fromMemoryCache = false,
                 )
-                return buffer
             }
         }
     }

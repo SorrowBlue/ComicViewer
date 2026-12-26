@@ -11,13 +11,11 @@ import com.sorrowblue.comicviewer.domain.model.bookshelf.BookshelfId
 internal fun BookMenuScreenRoot(
     bookshelfId: BookshelfId,
     path: String,
-    totalPageCount: Int,
     onDismissRequest: () -> Unit,
 ) {
     val state = rememberBookMenuScreenState(
         bookshelfId = bookshelfId,
         path = path,
-        totalPageCount = totalPageCount,
     )
     BookMenuScreen(
         uiState = state.uiState,

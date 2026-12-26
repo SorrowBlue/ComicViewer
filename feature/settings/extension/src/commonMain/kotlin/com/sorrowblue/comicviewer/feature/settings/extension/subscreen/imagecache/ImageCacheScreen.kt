@@ -15,7 +15,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.github.skydoves.navgraph.annotations.NavDestination
 import com.github.skydoves.navgraph.annotations.NavPreview
 import com.sorrowblue.comicviewer.domain.model.bookshelf.BookshelfId
-import com.sorrowblue.comicviewer.domain.model.cache.BookPageImageCache
 import com.sorrowblue.comicviewer.domain.model.cache.BookshelfImageCacheInfo
 import com.sorrowblue.comicviewer.domain.model.cache.ImageCache
 import com.sorrowblue.comicviewer.domain.model.cache.ThumbnailImageCache
@@ -50,9 +49,6 @@ internal fun ImageCacheScreen(
                 onThumbnailImageCacheClick = {
                     onClick(imageCacheInfo.bookshelf.id, imageCacheInfo.thumbnailImageCache)
                 },
-                onBookPageImageCacheClick = {
-                    onClick(imageCacheInfo.bookshelf.id, imageCacheInfo.bookPageImageCache)
-                },
                 modifier = Modifier.padding(ComicTheme.dimension.padding),
             )
         }
@@ -78,7 +74,6 @@ private fun ImageCacheScreenPreview() {
                 BookshelfImageCacheInfo(
                     fakeDeviceStorage(),
                     ThumbnailImageCache(50 * Byte * Byte, 100 * Byte * Byte),
-                    BookPageImageCache(50 * Byte * Byte, 100 * Byte * Byte),
                 ),
             ),
         ),

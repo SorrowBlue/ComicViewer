@@ -69,9 +69,9 @@ class BookMenuViewModelTest {
         }
         assertFalse(viewModel.isClearingImageCacheFlow.value)
 
-        viewModel.clearImageCache(bookshelfId = bookshelfId, path = path, totalPageCount = 32)
+        viewModel.clearImageCache(bookshelfId = bookshelfId, path = path)
         // Duplicate call while loading should be ignored
-        viewModel.clearImageCache(bookshelfId = bookshelfId, path = path, totalPageCount = 32)
+        viewModel.clearImageCache(bookshelfId = bookshelfId, path = path)
         runCurrent()
 
         assertTrue(viewModel.isClearingImageCacheFlow.value)
@@ -82,7 +82,7 @@ class BookMenuViewModelTest {
         assertFalse(viewModel.isClearingImageCacheFlow.value)
         assertEquals(
             listOf<ClearImageCacheUseCase.Request>(
-                ClearImageCacheUseCase.BookRequest(bookshelfId, path, 32),
+                ClearImageCacheUseCase.BookRequest(bookshelfId, path),
             ),
             capturedRequests,
         )
@@ -108,7 +108,7 @@ class BookMenuViewModelTest {
             viewModel.events.collect { emittedEvents.add(it) }
         }
 
-        viewModel.clearImageCache(bookshelfId = bookshelfId, path = path, totalPageCount = 10)
+        viewModel.clearImageCache(bookshelfId = bookshelfId, path = path)
         advanceUntilIdle()
 
         assertFalse(viewModel.isClearingImageCacheFlow.value)

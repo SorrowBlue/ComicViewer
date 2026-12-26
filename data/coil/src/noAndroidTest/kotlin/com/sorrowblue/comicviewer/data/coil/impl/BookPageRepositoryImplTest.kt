@@ -6,11 +6,8 @@ package com.sorrowblue.comicviewer.data.coil.impl
 
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
-import coil3.PlatformContext
 import coil3.decode.DataSource
-import coil3.disk.DiskCache
 import coil3.fetch.SourceFetchResult
-import coil3.request.Options
 import com.sorrowblue.comicviewer.data.coil.fetcher.page.BookPageImageFetcher
 import com.sorrowblue.comicviewer.domain.model.book.BookPageImage
 import com.sorrowblue.comicviewer.domain.model.bookshelf.Bookshelf
@@ -25,29 +22,17 @@ import com.sorrowblue.comicviewer.domain.model.file.BookFile
 import com.sorrowblue.comicviewer.domain.model.file.File
 import com.sorrowblue.comicviewer.domain.model.file.FileAttribute
 import com.sorrowblue.comicviewer.domain.model.file.IFolder
-import com.sorrowblue.comicviewer.domain.model.settings.BookSettings
-import com.sorrowblue.comicviewer.domain.model.settings.CollectionSettings
-import com.sorrowblue.comicviewer.domain.model.settings.DisplaySettings
-import com.sorrowblue.comicviewer.domain.model.settings.FolderSettings
-import com.sorrowblue.comicviewer.domain.model.settings.SecuritySettings
-import com.sorrowblue.comicviewer.domain.model.settings.Settings
-import com.sorrowblue.comicviewer.domain.model.settings.ViewerSettings
-import com.sorrowblue.comicviewer.domain.model.settings.folder.FolderDisplaySettings
-import com.sorrowblue.comicviewer.domain.model.settings.folder.ImageFormat
 import com.sorrowblue.comicviewer.domain.repository.BookshelfRepository
-import com.sorrowblue.comicviewer.domain.repository.SettingsRepository
 import com.sorrowblue.comicviewer.domain.repository.file.BookFileReader
 import com.sorrowblue.comicviewer.domain.repository.storage.RemoteStorageClient
 import kotlin.coroutines.cancellation.CancellationException
-import kotlin.random.Random
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
@@ -64,15 +49,9 @@ import kotlinx.io.Buffer
 import kotlinx.io.IOException
 import kotlinx.io.Sink
 import kotlinx.io.Source
-import okio.FileSystem as OkioFileSystem
-import okio.Path
-import okio.SYSTEM
 
 @OptIn(ExperimentalCoroutinesApi::class, InternalDataApi::class)
 class BookPageRepositoryImplTest {
-
-    private lateinit var cacheDir: Path
-    private lateinit var diskCache: DiskCache
 
     private val book = BookFile(
         bookshelfId = BookshelfId(1),
@@ -84,22 +63,6 @@ class BookPageRepositoryImplTest {
         isHidden = false,
         totalPageCount = 3,
     )
-
-    @BeforeTest
-    fun setUp() {
-        cacheDir = OkioFileSystem.SYSTEM_TEMPORARY_DIRECTORY.resolve(
-            "book_page_repo_test_${Random.nextLong().toULong()}",
-        )
-        diskCache = DiskCache.Builder()
-            .directory(cacheDir)
-            .build()
-    }
-
-    @AfterTest
-    fun tearDown() {
-        diskCache.shutdown()
-        OkioFileSystem.SYSTEM.deleteRecursively(cacheDir)
-    }
 
     @Test
     fun cacheMissOpensBookFileReaderOnceAcrossPagesAndCloseReleasesIt() = runTest {
@@ -130,9 +93,10 @@ class BookPageRepositoryImplTest {
     }
 
     @Test
-    fun cacheHitReturnsBytesWithoutOpeningRemoteStorageClientEvenWhenDisconnected() = runTest {
+    fun repeatedPageFetchHitsInMemoryLruAndExtractsOnlyOnce() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
-        val seedPool = createPool(
+        var extractCount = 0
+        val pool = createPool(
             dispatcher = dispatcher,
             onCreateReader = {
                 object : BookFileReader {
@@ -141,6 +105,7 @@ class BookPageRepositoryImplTest {
                     override suspend fun fileName(pageIndex: Int): String = "0.jpg"
                     override suspend fun source(pageIndex: Int): Source = Buffer()
                     override suspend fun extractTo(pageIndex: Int, sink: Sink) {
+                        extractCount++
                         sink.write(byteArrayOf(42, 43, 44, 45), 0, 4)
                     }
 
@@ -148,40 +113,133 @@ class BookPageRepositoryImplTest {
                 }
             },
         )
-        assertContentEquals(byteArrayOf(42, 43, 44, 45), fetchPageBytes(seedPool, book, 0))
-        advanceUntilIdle()
+        val repo = BookPageRepositoryImpl(pool)
+        val session = repo.openSession(book)
 
-        var clientCreated = false
-        val offlinePool = BookPageReaderPool(
+        val first = fetchPageResult(pool, book, 0)
+        val second = fetchPageResult(pool, book, 0)
+        val third = fetchPageResult(pool, book, 0)
+
+        assertEquals(DataSource.NETWORK, first.first)
+        assertEquals(DataSource.MEMORY, second.first)
+        assertEquals(DataSource.MEMORY, third.first)
+        assertContentEquals(byteArrayOf(42, 43, 44, 45), first.second)
+        assertContentEquals(byteArrayOf(42, 43, 44, 45), second.second)
+        assertContentEquals(byteArrayOf(42, 43, 44, 45), third.second)
+        assertEquals(1, extractCount)
+
+        session.close()
+        advanceUntilIdle()
+    }
+
+    @Test
+    fun clearPageCacheClearsOnlyTargetBookInMemoryLru() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val otherBook = BookFile(
+            bookshelfId = book.bookshelfId,
+            name = "vol2.cbz",
+            parent = book.parent,
+            path = "/manga/vol2.cbz",
+            size = book.size,
+            lastModifier = book.lastModifier,
+            isHidden = false,
+            totalPageCount = book.totalPageCount,
+        )
+        val otherBookshelfBook = book.copy(bookshelfId = BookshelfId(2))
+        val extractCounts = mutableMapOf<String, Int>()
+        val pool = BookPageReaderPool(
             remoteStorageClientFactory = object : RemoteStorageClient.Factory {
-                override fun create(bookshelf: Bookshelf): RemoteStorageClient {
-                    clientCreated = true
-                    error("Should not create storage client on disk cache hit")
-                }
+                override fun create(bookshelf: Bookshelf): RemoteStorageClient =
+                    object : RemoteStorageClient {
+                        override suspend fun exists(path: String): Boolean = true
+                        override suspend fun listFiles(
+                            file: File,
+                            resolveImageFolder: Boolean,
+                            filter: (File) -> Boolean,
+                        ): List<File> = emptyList()
+
+                        override suspend fun file(
+                            path: String,
+                            resolveImageFolder: Boolean,
+                        ): File = error("Unused")
+
+                        override suspend fun pageCount(book: Book): Int = 1
+                        override suspend fun fileReader(book: Book): BookFileReader =
+                            object : BookFileReader {
+                                override suspend fun pageCount(): Int = 1
+                                override suspend fun fileSize(pageIndex: Int): Long = 2L
+                                override suspend fun fileName(pageIndex: Int): String = "0.jpg"
+                                override suspend fun source(pageIndex: Int): Source = Buffer()
+                                override suspend fun extractTo(pageIndex: Int, sink: Sink) {
+                                    val key = "${book.bookshelfId.value}:${book.path}"
+                                    extractCounts[key] = (extractCounts[key] ?: 0) + 1
+                                    sink.write(byteArrayOf(1, 2), 0, 2)
+                                }
+
+                                override fun close() = Unit
+                            }
+
+                        override suspend fun getAttribute(path: String): FileAttribute? = null
+                        override suspend fun getFileSize(path: String): Long = 0L
+                    }
             },
-            bookshelfRepository = StubBookshelfRepository {
-                error("Should not query bookshelf on disk cache hit")
-            },
+            bookshelfRepository = StubBookshelfRepository { flowOf(ShareContents) },
             ioDispatcher = dispatcher,
         )
+        val repo = BookPageRepositoryImpl(pool)
+        val session1 = repo.openSession(book)
+        val session2 = repo.openSession(otherBook)
+        val session3 = repo.openSession(otherBookshelfBook)
 
-        val fetcher = BookPageImageFetcher(
-            data = BookPageImage.from(book, 0),
-            options = Options(PlatformContext.INSTANCE),
-            diskCacheLazy = lazyOf(diskCache),
-            bookPageReaderPool = offlinePool,
-            settingsRepository = StubSettingsRepository(),
-            semaphore = Semaphore(6),
-        )
-        val fetchResult = fetcher.fetch()
-        assertIs<SourceFetchResult>(fetchResult)
-        assertEquals(DataSource.DISK, fetchResult.dataSource)
-        val bytes = fetchResult.source.use { imageSource ->
-            imageSource.source().readByteArray()
-        }
+        assertEquals(DataSource.NETWORK, fetchPageResult(pool, book, 0).first)
+        assertEquals(DataSource.NETWORK, fetchPageResult(pool, otherBook, 0).first)
+        assertEquals(DataSource.NETWORK, fetchPageResult(pool, otherBookshelfBook, 0).first)
 
-        assertContentEquals(byteArrayOf(42, 43, 44, 45), bytes)
-        assertFalse(clientCreated)
+        pool.clearPageCache(bookshelfId = book.bookshelfId, paths = setOf(book.path))
+
+        assertEquals(DataSource.NETWORK, fetchPageResult(pool, book, 0).first)
+        assertEquals(DataSource.MEMORY, fetchPageResult(pool, otherBook, 0).first)
+        assertEquals(DataSource.MEMORY, fetchPageResult(pool, otherBookshelfBook, 0).first)
+        assertEquals(2, extractCounts["1:/manga/vol1.cbz"])
+        assertEquals(1, extractCounts["1:/manga/vol2.cbz"])
+        assertEquals(1, extractCounts["2:/manga/vol1.cbz"])
+
+        session1.close()
+        session2.close()
+        session3.close()
+        advanceUntilIdle()
+    }
+
+    @Test
+    fun pageByteLruCacheEvictsByEntryCountAndUpdatesMruOnAccess() {
+        val cache = PageByteLruCache(maxEntries = 2, maxBytes = 100)
+        cache.put(0, byteArrayOf(0))
+        cache.put(1, byteArrayOf(1))
+        // Access page 0 so page 1 becomes least recently used
+        assertContentEquals(byteArrayOf(0), cache.get(0))
+
+        cache.put(2, byteArrayOf(2))
+
+        assertContentEquals(byteArrayOf(0), cache.get(0))
+        assertNull(cache.get(1))
+        assertContentEquals(byteArrayOf(2), cache.get(2))
+    }
+
+    @Test
+    fun pageByteLruCacheEvictsByByteBudgetAndSkipsOversizedEntry() {
+        val cache = PageByteLruCache(maxEntries = 10, maxBytes = 5)
+        cache.put(0, byteArrayOf(1, 2, 3))
+        cache.put(1, byteArrayOf(4, 5, 6))
+
+        assertNull(cache.get(0))
+        assertContentEquals(byteArrayOf(4, 5, 6), cache.get(1))
+
+        cache.put(2, byteArrayOf(1, 2, 3, 4, 5, 6))
+        assertNull(cache.get(2))
+        assertContentEquals(byteArrayOf(4, 5, 6), cache.get(1))
+
+        cache.clear()
+        assertNull(cache.get(1))
     }
 
     @Test
@@ -603,20 +661,24 @@ class BookPageRepositoryImplTest {
         pool: BookPageReaderPool,
         targetBook: Book,
         pageIndex: Int,
-    ): ByteArray {
+    ): ByteArray = fetchPageResult(pool, targetBook, pageIndex).second
+
+    private suspend fun fetchPageResult(
+        pool: BookPageReaderPool,
+        targetBook: Book,
+        pageIndex: Int,
+    ): Pair<DataSource, ByteArray> {
         val fetcher = BookPageImageFetcher(
             data = BookPageImage.from(targetBook, pageIndex),
-            options = Options(PlatformContext.INSTANCE),
-            diskCacheLazy = lazyOf(diskCache),
             bookPageReaderPool = pool,
-            settingsRepository = StubSettingsRepository(),
             semaphore = Semaphore(6),
         )
         val result = fetcher.fetch()
         assertIs<SourceFetchResult>(result)
-        return result.source.use { imageSource ->
+        val bytes = result.source.use { imageSource ->
             imageSource.source().readByteArray()
         }
+        return result.dataSource to bytes
     }
 
     private fun createPool(
@@ -680,46 +742,5 @@ class BookPageRepositoryImplTest {
 
         override suspend fun updateDeleted(bookshelfId: BookshelfId, isDeleted: Boolean): Unit =
             error("Unused")
-    }
-
-    private class StubSettingsRepository : SettingsRepository {
-        override val viewerSettings: Flow<ViewerSettings> = flowOf(
-            ViewerSettings(imageFormat = ImageFormat.ORIGINAL),
-        )
-        override val settings: Flow<Settings> get() = error("Unused")
-        override suspend fun updateSettings(transform: suspend (Settings) -> Settings) = Unit
-        override val displaySettings: Flow<DisplaySettings> get() = error("Unused")
-        override suspend fun updateDisplaySettings(
-            transform: suspend (DisplaySettings) -> DisplaySettings,
-        ) = Unit
-
-        override suspend fun updateViewerSettings(
-            transform: suspend (ViewerSettings) -> ViewerSettings,
-        ) = Unit
-
-        override val bookSettings: Flow<BookSettings> get() = error("Unused")
-        override suspend fun updateBookSettings(
-            transform: suspend (BookSettings) -> BookSettings,
-        ) = Unit
-
-        override val folderDisplaySettings: Flow<FolderDisplaySettings> get() = error("Unused")
-        override suspend fun updateFolderDisplaySettings(
-            transform: suspend (FolderDisplaySettings) -> FolderDisplaySettings,
-        ) = Unit
-
-        override val folderSettings: Flow<FolderSettings> get() = error("Unused")
-        override suspend fun updateFolderSettings(
-            transform: suspend (FolderSettings) -> FolderSettings,
-        ) = Unit
-
-        override val securitySettings: Flow<SecuritySettings> get() = error("Unused")
-        override suspend fun updateSecuritySettings(
-            transform: suspend (SecuritySettings) -> SecuritySettings,
-        ) = Unit
-
-        override val collectionSettings: Flow<CollectionSettings> get() = error("Unused")
-        override suspend fun updateCollectionSettings(
-            transform: suspend (CollectionSettings) -> CollectionSettings,
-        ) = Unit
     }
 }

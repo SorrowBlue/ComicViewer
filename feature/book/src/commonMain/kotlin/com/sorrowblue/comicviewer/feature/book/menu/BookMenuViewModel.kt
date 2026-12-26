@@ -48,7 +48,7 @@ internal class BookMenuViewModel(
         }
     }
 
-    fun clearImageCache(bookshelfId: BookshelfId, path: String, totalPageCount: Int) {
+    fun clearImageCache(bookshelfId: BookshelfId, path: String) {
         if (isClearingImageCacheFlow.value) return
         isClearingImageCacheFlow.value = true
         viewModelScope.launch {
@@ -57,7 +57,6 @@ internal class BookMenuViewModel(
                     ClearImageCacheUseCase.BookRequest(
                         bookshelfId = bookshelfId,
                         path = path,
-                        totalPageCount = totalPageCount,
                     ),
                 )
             } finally {

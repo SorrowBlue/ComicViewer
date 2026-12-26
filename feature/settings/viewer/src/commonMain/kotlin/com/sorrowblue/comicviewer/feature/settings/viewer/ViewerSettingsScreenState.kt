@@ -44,8 +44,6 @@ internal interface ViewerSettingsScreenState {
 
     fun onBindingDirectionScreenResult(value: BindingDirection)
 
-    fun onImageQualityChange(value: Float)
-
     fun onPreloadPagesChange(value: Float)
 
     fun onFixScreenBrightnessChange(value: Boolean)
@@ -94,8 +92,6 @@ private class ViewerSettingsScreenStateImpl(
                     isDisplayFirstPage = it.alwaysOpenFromFirstPage,
                     isCutWhitespace = it.cutWhitespace,
                     preloadPages = it.readAheadPageCount.coerceAtLeast(1).toFloat(),
-                    imageQuality = it.imageQuality.toFloat(),
-                    imageFormat = it.imageFormat,
                     isFixScreenBrightness = it.enableBrightnessControl,
                     screenBrightness = it.screenBrightness,
                     bindingDirection = it.bindingDirection,
@@ -137,12 +133,6 @@ private class ViewerSettingsScreenStateImpl(
     override fun onDisplayFirstPageChange(value: Boolean) {
         updateSettings {
             it.copy(alwaysOpenFromFirstPage = value)
-        }
-    }
-
-    override fun onImageQualityChange(value: Float) {
-        updateSettings {
-            it.copy(imageQuality = value.toInt())
         }
     }
 

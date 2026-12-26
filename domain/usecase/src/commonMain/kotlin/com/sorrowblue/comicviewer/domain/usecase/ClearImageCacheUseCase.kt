@@ -50,13 +50,8 @@ abstract class ClearImageCacheUseCase :
      *
      * @property bookshelfId The ID of the bookshelf containing the book.
      * @property path The path of the book within the bookshelf.
-     * @property totalPageCount Fallback total page count when the book is not stored in the database.
      */
-    data class BookRequest(
-        val bookshelfId: BookshelfId,
-        val path: String,
-        val totalPageCount: Int = 0,
-    ) : Request
+    data class BookRequest(val bookshelfId: BookshelfId, val path: String) : Request
 
     /**
      * Request to clear cached thumbnail and page images for all books inside a folder.
@@ -115,7 +110,6 @@ internal class ClearImageCacheUseCaseImpl(
                 bookshelfId = request.bookshelfId,
                 path = request.path,
                 cacheKey = book?.cacheKey.orEmpty(),
-                totalPageCount = maxOf(book?.totalPageCount ?: 0, request.totalPageCount),
             )
             imageCacheRepository.clearBookImageCache(request.bookshelfId, listOf(target)).fold(
                 onSuccess = {
@@ -146,7 +140,6 @@ internal class ClearImageCacheUseCaseImpl(
                     bookshelfId = request.bookshelfId,
                     path = book.path,
                     cacheKey = book.cacheKey,
-                    totalPageCount = book.totalPageCount,
                 )
             }
             imageCacheRepository.clearBookImageCache(request.bookshelfId, targets).fold(
