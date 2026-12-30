@@ -46,7 +46,13 @@ fun AsyncImage3(
     )
 }
 
-internal object AsyncImage3Default {
+/**
+ * Default slots used by [AsyncImage3] and thumbnail image components.
+ */
+object AsyncImage3Default {
+    /**
+     * Default loading placeholder rendered as a subtle filled box.
+     */
     val loading: @Composable SubcomposeAsyncImageScope.(State.Loading) -> Unit = {
         Box(
             modifier = Modifier

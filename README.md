@@ -102,6 +102,7 @@ graph LR
 | feature | collection      | add          | Add collection screen |
 | feature | collection      | editor       | Edit collection screen |
 | feature | collection      | nav          | Collection navigation |
+| feature | common          |              | Shared domain UI components |
 | feature | file           |              | File information screen |
 | feature | file           | nav          | File information navigation |
 | feature | folder         |              | Folder navigation screen |
@@ -174,14 +175,27 @@ graph TD
     end
 
     subgraph feature [feature - Presentation]
+        :feature:common --> :domain:model
+        :feature:common --> :framework:designsystem
+        :feature:common --> :framework:ui
+        :feature:common --> :framework:ui:preview
+        :feature:book --> :feature:common
+        :feature:bookshelf --> :feature:common
         :feature:bookshelf --> :feature:bookshelf:nav
         :feature:bookshelf:edit --> :feature:bookshelf:nav
         :feature:bookshelf:edit --> :framework:permission
         :feature:bookshelf:info --> :feature:bookshelf:nav
+        :feature:bookshelf:info --> :feature:common
         :feature:bookshelf:info --> :framework:permission
         :feature:collection --> :feature:collection:nav
+        :feature:collection --> :feature:common
         :feature:collection:add --> :feature:collection:nav
         :feature:collection:editor --> :feature:collection:nav
+        :feature:file --> :feature:common
+        :feature:folder --> :feature:common
+        :feature:history --> :feature:common
+        :feature:readlater --> :feature:common
+        :feature:search --> :feature:common
         :feature:permission --> :feature:permission:nav
         :feature:permission --> :framework:permission
         :feature:settings --> :feature:settings:common
@@ -231,7 +245,6 @@ graph TD
 
     subgraph framework [framework - UI & Platform Infrastructure]
         :framework:designsystem --> :domain:model
-        :framework:ui --> :domain:model
         :framework:ui --> :framework:designsystem
         :framework:ui --> :framework:common
         :framework:ui --> :framework:navigation

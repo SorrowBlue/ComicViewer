@@ -160,7 +160,8 @@ class ArchitectureGuardrailsTest {
 
     /**
      * Ensures `feature` modules do not directly depend on other `feature` modules,
-     * except submodules within the same feature group or `:nav` navigation modules.
+     * except submodules within the same feature group, `:feature:common`, or `:nav` navigation
+     * modules.
      */
     @Test
     fun `feature modules do not directly depend on other feature modules`() {
@@ -180,10 +181,22 @@ class ArchitectureGuardrailsTest {
                     target.startsWith(":feature:") &&
                         target != ":feature:$feature" &&
                         !target.startsWith(":feature:$feature:") &&
+                        target != ":feature:common" &&
                         !target.endsWith(":nav")
                 }
                 .check()
         }
+    }
+
+    /**
+     * Ensures `:framework:ui` does not depend on `:domain:model`.
+     */
+    @Test
+    fun `framework ui does not depend on domain model`() {
+        Konture.modules()
+            .that().haveNamePath(":framework:ui")
+            .should().mustNotDependOn(":domain:model")
+            .check()
     }
 
     /**

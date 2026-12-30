@@ -27,9 +27,9 @@ import com.sorrowblue.comicviewer.domain.model.book.BookPage
 import com.sorrowblue.comicviewer.domain.model.book.BookPageImage
 import com.sorrowblue.comicviewer.domain.model.book.PageAspectRatio
 import com.sorrowblue.comicviewer.domain.model.file.Book
+import com.sorrowblue.comicviewer.feature.book.component.BookPageAsyncImage
 import com.sorrowblue.comicviewer.framework.designsystem.icon.ComicIcons
 import com.sorrowblue.comicviewer.framework.designsystem.theme.ComicTheme
-import com.sorrowblue.comicviewer.framework.ui.component.book.BookPageAsyncImage
 import comicviewer.feature.book.generated.resources.Res
 import comicviewer.feature.book.generated.resources.book_action_reload
 import comicviewer.feature.book.generated.resources.book_msg_page_not_loaded

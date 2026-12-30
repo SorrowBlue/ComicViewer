@@ -136,6 +136,7 @@ dependencies {
     dokka(projects.feature.collection.add)
     dokka(projects.feature.collection.editor)
     dokka(projects.feature.collection.nav)
+    dokka(projects.feature.common)
     dokka(projects.feature.file)
     dokka(projects.feature.file.nav)
     dokka(projects.feature.folder)

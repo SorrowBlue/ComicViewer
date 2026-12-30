@@ -32,11 +32,11 @@ import androidx.compose.ui.unit.dp
 import com.sorrowblue.comicviewer.domain.model.bookshelf.DeviceStorage
 import com.sorrowblue.comicviewer.domain.model.bookshelf.SmbServer
 import com.sorrowblue.comicviewer.domain.model.file.Folder
+import com.sorrowblue.comicviewer.feature.common.file.FileInfoCardTitle
+import com.sorrowblue.comicviewer.feature.common.file.FileInfoDataText
 import com.sorrowblue.comicviewer.framework.designsystem.icon.ComicIcons
 import com.sorrowblue.comicviewer.framework.designsystem.icon.composeicons.LockPerson
 import com.sorrowblue.comicviewer.framework.designsystem.theme.ComicTheme
-import com.sorrowblue.comicviewer.framework.ui.component.file.FileInfoCardTitle
-import com.sorrowblue.comicviewer.framework.ui.component.file.FileInfoDataText
 import com.sorrowblue.comicviewer.framework.ui.platform.createClipEntry
 import comicviewer.feature.bookshelf.info.generated.resources.Res
 import comicviewer.feature.bookshelf.info.generated.resources.bookshelf_info_label_Id_password

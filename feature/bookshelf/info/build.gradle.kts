@@ -10,6 +10,7 @@ kotlin {
         commonMain {
             dependencies {
                 implementation(projects.feature.bookshelf.nav)
+                implementation(projects.feature.common)
                 implementation(projects.feature.permission.nav)
                 implementation(projects.framework.permission)
                 implementation(libs.androidx.pagingCommon)

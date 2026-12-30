@@ -10,6 +10,7 @@ kotlin {
         commonMain {
             dependencies {
                 implementation(projects.feature.book.nav)
+                implementation(projects.feature.common)
                 implementation(projects.feature.file.nav)
                 implementation(projects.feature.folder.nav)
                 implementation(projects.feature.permission.nav)
