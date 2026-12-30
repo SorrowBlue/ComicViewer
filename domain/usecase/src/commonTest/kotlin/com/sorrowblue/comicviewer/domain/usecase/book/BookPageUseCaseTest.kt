@@ -131,6 +131,11 @@ class BookPageUseCaseTest {
                 }
 
                 override suspend fun closeIdleReaders() = Unit
+
+                override suspend fun closeReadersFor(
+                    bookshelfId: BookshelfId,
+                    pathPrefix: String?,
+                ) = Unit
             },
         )
 
@@ -158,6 +163,11 @@ class BookPageUseCaseTest {
                 override suspend fun openSession(book: Book): BookPageSession = error("Open failed")
 
                 override suspend fun closeIdleReaders() = Unit
+
+                override suspend fun closeReadersFor(
+                    bookshelfId: BookshelfId,
+                    pathPrefix: String?,
+                ) = Unit
             },
         )
 
@@ -184,6 +194,11 @@ class BookPageUseCaseTest {
                     throw CancellationException("Cancelled")
 
                 override suspend fun closeIdleReaders() = Unit
+
+                override suspend fun closeReadersFor(
+                    bookshelfId: BookshelfId,
+                    pathPrefix: String?,
+                ) = Unit
             },
         )
 

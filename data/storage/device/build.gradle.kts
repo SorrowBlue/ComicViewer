@@ -10,6 +10,13 @@ kotlin {
         commonMain {
             dependencies {
                 implementation(projects.data.storage)
+                implementation(libs.filekit.core)
+            }
+        }
+        commonTest {
+            dependencies {
+                implementation(libs.kotlin.test)
+                implementation(libs.kotlinx.coroutinesTest)
             }
         }
         androidMain {

@@ -13,4 +13,11 @@
     <string name="framework_notification_thumbnail_scan_title">Thumbnail scan</string>
     <string name="framework_notification_thumbnail_scan_cancelled">Thumbnail scan was cancelled</string>
     <string name="framework_notification_thumbnail_scan_completed">Thumbnail scan completed</string>
+
+    <string name="framework_notification_channel_name_download">Download</string>
+    <string name="framework_notification_channel_description_download">Notifications for downloading books</string>
+    <string name="framework_notification_download_title">Downloading</string>
+    <string name="framework_notification_download_completed">Download completed</string>
+    <string name="framework_notification_download_cancelled">Download cancelled</string>
+    <string name="framework_notification_download_failed">Download failed</string>
 </resources>

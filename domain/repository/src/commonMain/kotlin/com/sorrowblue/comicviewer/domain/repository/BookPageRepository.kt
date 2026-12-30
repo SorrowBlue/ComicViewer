@@ -5,6 +5,7 @@
 package com.sorrowblue.comicviewer.domain.repository
 
 import com.sorrowblue.comicviewer.domain.model.book.BookPageSession
+import com.sorrowblue.comicviewer.domain.model.bookshelf.BookshelfId
 import com.sorrowblue.comicviewer.domain.model.file.Book
 
 /**
@@ -25,4 +26,14 @@ interface BookPageRepository {
      * reopen cleanly on the next page request.
      */
     suspend fun closeIdleReaders()
+
+    /**
+     * Force-closes cached page readers and clears in-memory page caches for books in [bookshelfId]
+     * matching [pathPrefix] (or all books in the bookshelf when [pathPrefix] is `null`), releasing
+     * underlying OS file handles before deletion.
+     *
+     * @param bookshelfId The bookshelf containing the target books.
+     * @param pathPrefix Optional file or directory path prefix; `null` closes all readers in the bookshelf.
+     */
+    suspend fun closeReadersFor(bookshelfId: BookshelfId, pathPrefix: String? = null)
 }

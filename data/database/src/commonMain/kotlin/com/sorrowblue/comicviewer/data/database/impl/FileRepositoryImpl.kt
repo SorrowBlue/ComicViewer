@@ -37,9 +37,11 @@ import com.sorrowblue.comicviewer.domain.model.search.SearchCondition
 import com.sorrowblue.comicviewer.domain.model.settings.folder.FolderThumbnailOrder
 import com.sorrowblue.comicviewer.domain.model.settings.folder.SortType
 import com.sorrowblue.comicviewer.domain.model.storage.RemoteException
+import com.sorrowblue.comicviewer.domain.repository.DownloadRepository
 import com.sorrowblue.comicviewer.domain.repository.FileRepository
 import com.sorrowblue.comicviewer.domain.repository.FileRepositoryQueryError
 import com.sorrowblue.comicviewer.domain.repository.SettingsRepository
+import com.sorrowblue.comicviewer.domain.repository.download.LocalDownloadReader
 import com.sorrowblue.comicviewer.domain.repository.storage.RemoteStorageClient
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
@@ -57,6 +59,8 @@ internal class FileRepositoryImpl(
     private val factory: FileModelRemoteMediator.Factory,
     private val remoteStorageClientFactory: RemoteStorageClient.Factory,
     private val settingsRepository: SettingsRepository,
+    private val downloadRepository: DownloadRepository,
+    private val localDownloadReader: LocalDownloadReader,
     @IoDispatcher private val dispatcher: CoroutineDispatcher,
 ) : FileRepository {
 
@@ -67,9 +71,14 @@ internal class FileRepositoryImpl(
         file: File,
         searchCondition: () -> SearchCondition,
     ): Flow<PagingData<File>> {
-        val remoteMediator = factory.create(bookshelf, file)
+        val condition = searchCondition()
+        val remoteMediator = if (condition.downloadedOnly) {
+            null
+        } else {
+            factory.create(bookshelf, file)
+        }
         return Pager(pagingConfig, remoteMediator = remoteMediator) {
-            dao.pagingSourceFileSearch(bookshelf.id, searchCondition())
+            dao.pagingSourceFileSearch(bookshelf.id, condition)
         }.flow.map { it.map(QueryFileWithCountEntity::toModel) }
     }
 
@@ -167,6 +176,24 @@ internal class FileRepositoryImpl(
         bookshelf: Bookshelf,
         path: String,
     ): Resource<Book, FileRepositoryQueryError> = withContext(dispatcher) {
+        val completed = downloadRepository.findCompletedBySource(bookshelf.id, path)
+        if (completed != null && localDownloadReader.exists(bookshelf.id, path)) {
+            val localBook = dao.find(bookshelf.id.value, path)?.toModel() as? Book
+            if (localBook != null) {
+                val pageCount = runCatching {
+                    localDownloadReader.pageCount(bookshelf.id, path, completed.isFolder)
+                }.getOrDefault(localBook.totalPageCount)
+                val updated = when (localBook) {
+                    is BookFile -> localBook.copy(totalPageCount = pageCount)
+                    is BookFolder -> localBook.copy(totalPageCount = pageCount)
+                }
+                return@withContext if (pageCount != localBook.totalPageCount) {
+                    persistSyncedBook(updated)
+                } else {
+                    Resource.Success(updated)
+                }
+            }
+        }
         val remoteStorageClient = remoteStorageClientFactory.create(bookshelf)
         val resolveImageFolder = settingsRepository.folderSettings.first().resolveImageFolder
         val remoteBook = when (

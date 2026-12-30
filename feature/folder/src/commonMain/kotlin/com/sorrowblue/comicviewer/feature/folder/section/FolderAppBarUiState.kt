@@ -15,4 +15,7 @@ internal data class FolderAppBarUiState(
     val showSearch: Boolean = false,
     val fileListDisplay: FileListDisplay = FileListDisplay.Grid,
     val showHiddenFiles: Boolean = false,
+    val canDownloadFolder: Boolean = false,
+    val downloadedOnly: Boolean = false,
+    val activeDownloadCount: Int = 0,
 )

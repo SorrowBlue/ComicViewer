@@ -15,6 +15,8 @@ import com.sorrowblue.comicviewer.domain.model.bookshelf.BookshelfId
 import com.sorrowblue.comicviewer.domain.model.bookshelf.DeviceStorage
 import com.sorrowblue.comicviewer.domain.model.common.InternalDataApi
 import com.sorrowblue.comicviewer.domain.model.common.Resource
+import com.sorrowblue.comicviewer.domain.model.download.DownloadStatus
+import com.sorrowblue.comicviewer.domain.model.download.DownloadTask
 import com.sorrowblue.comicviewer.domain.model.file.Book
 import com.sorrowblue.comicviewer.domain.model.file.BookFile
 import com.sorrowblue.comicviewer.domain.model.file.BookFolder
@@ -35,9 +37,11 @@ import com.sorrowblue.comicviewer.domain.model.settings.folder.FolderDisplaySett
 import com.sorrowblue.comicviewer.domain.model.settings.folder.FolderThumbnailOrder
 import com.sorrowblue.comicviewer.domain.model.settings.folder.SortType
 import com.sorrowblue.comicviewer.domain.repository.BookshelfRepository
+import com.sorrowblue.comicviewer.domain.repository.DownloadRepository
 import com.sorrowblue.comicviewer.domain.repository.FileRepository
 import com.sorrowblue.comicviewer.domain.repository.FileRepositoryQueryError
 import com.sorrowblue.comicviewer.domain.repository.SettingsRepository
+import com.sorrowblue.comicviewer.domain.repository.download.LocalDownloadReader
 import com.sorrowblue.comicviewer.domain.repository.file.BookFileReader
 import com.sorrowblue.comicviewer.domain.repository.storage.RemoteStorageClient
 import kotlin.random.Random
@@ -113,6 +117,8 @@ class BookThumbnailFetcherTest {
             bookshelfRepository = StubBookshelfRepositoryForThumbnailTest(null),
             fileRepository = fileRepository,
             settingsRepository = settingsRepository,
+            downloadRepository = StubDownloadRepositoryForThumbnailTest(),
+            localDownloadReader = StubLocalDownloadReaderForThumbnailTest(),
         )
 
         assertFailsWith<IllegalStateException> {
@@ -169,6 +175,8 @@ class BookThumbnailFetcherTest {
             bookshelfRepository = StubBookshelfRepositoryForThumbnailTest(bookshelf),
             fileRepository = fileRepository,
             settingsRepository = settingsRepository,
+            downloadRepository = StubDownloadRepositoryForThumbnailTest(),
+            localDownloadReader = StubLocalDownloadReaderForThumbnailTest(),
         )
 
         assertFailsWith<IllegalStateException> {
@@ -176,6 +184,141 @@ class BookThumbnailFetcherTest {
         }
         assertEquals(bookFolder.toFolder(), updatedFile)
     }
+
+    @Test
+    fun fetchUsesLocalDownloadReaderWhenCompletedCopyExists() = runTest {
+        val bookshelfId = BookshelfId(1)
+        val bookFile = BookFile(
+            bookshelfId = bookshelfId,
+            name = "offline.cbz",
+            parent = "/comic/",
+            path = "/comic/offline.cbz",
+            size = 100L,
+            lastModifier = 100L,
+            isHidden = false,
+            totalPageCount = 0,
+        )
+        var localReaderUsed = false
+        val fetcher = BookThumbnailFetcher(
+            data = BookThumbnail.from(bookFile),
+            options = Options(PlatformContext.INSTANCE),
+            diskCache = lazyOf(diskCache),
+            remoteStorageClientFactory = object : RemoteStorageClient.Factory {
+                override fun create(bookshelf: Bookshelf): RemoteStorageClient =
+                    error("Should not contact remote storage")
+            },
+            bookshelfRepository = StubBookshelfRepositoryForThumbnailTest(null),
+            fileRepository = object : StubFileRepositoryForThumbnailTest() {
+                override suspend fun findBy(bookshelfId: BookshelfId, path: String): File = bookFile
+                override suspend fun updateAdditionalInfo(
+                    path: String,
+                    bookshelfId: BookshelfId,
+                    cacheKey: String,
+                    totalPage: Int,
+                ) = Unit
+            },
+            settingsRepository = StubSettingsRepositoryForThumbnailTest(
+                FolderSettings(resolveImageFolder = true),
+            ),
+            downloadRepository = StubDownloadRepositoryForThumbnailTest(
+                completedTask = DownloadTask(
+                    bookshelfId = bookshelfId,
+                    filePath = bookFile.path,
+                    fileName = bookFile.name,
+                    isFolder = false,
+                    status = DownloadStatus.COMPLETED,
+                ),
+            ),
+            localDownloadReader = object : LocalDownloadReader {
+                override suspend fun exists(bookshelfId: BookshelfId, filePath: String): Boolean =
+                    true
+                override suspend fun fileReader(
+                    bookshelfId: BookshelfId,
+                    filePath: String,
+                    isFolder: Boolean,
+                ): BookFileReader {
+                    localReaderUsed = true
+                    return object : BookFileReader {
+                        override suspend fun source(pageIndex: Int): Source = kotlinx.io.Buffer()
+                        override suspend fun extractTo(pageIndex: Int, sink: Sink) = Unit
+                        override suspend fun fileName(pageIndex: Int): String = "0.jpg"
+                        override suspend fun fileSize(pageIndex: Int): Long = 0L
+                        override suspend fun pageCount(): Int = 10
+                        override fun close() = Unit
+                    }
+                }
+                override suspend fun pageCount(
+                    bookshelfId: BookshelfId,
+                    filePath: String,
+                    isFolder: Boolean,
+                ): Int = 10
+            },
+        )
+
+        runCatching { fetcher.fetch() }
+        assertEquals(true, localReaderUsed)
+    }
+}
+
+private class StubDownloadRepositoryForThumbnailTest(
+    private val completedTask: DownloadTask? = null,
+) : DownloadRepository {
+    override fun observeAll(): Flow<List<DownloadTask>> = flowOf(emptyList())
+    override fun observeByBookshelf(bookshelfId: BookshelfId): Flow<List<DownloadTask>> =
+        flowOf(emptyList())
+    override fun observeBySource(bookshelfId: BookshelfId, filePath: String): Flow<DownloadTask?> =
+        flowOf(completedTask)
+    override suspend fun findBySource(bookshelfId: BookshelfId, filePath: String): DownloadTask? =
+        completedTask
+    override suspend fun findCompletedBySource(
+        bookshelfId: BookshelfId,
+        filePath: String,
+    ): DownloadTask? = completedTask
+    override suspend fun findNextQueued(): DownloadTask? = null
+    override suspend fun findByStatuses(statuses: Set<DownloadStatus>): List<DownloadTask> =
+        emptyList()
+    override suspend fun findCompletedReadTasks(): List<DownloadTask> = emptyList()
+    override suspend fun ensureSourceFilesExist(
+        bookshelfId: BookshelfId,
+        books: List<Book>,
+        ancestorFolders: List<Folder>,
+    ) = Unit
+    override suspend fun upsert(task: DownloadTask) = Unit
+    override suspend fun upsertAll(tasks: List<DownloadTask>) = Unit
+    override suspend fun updateStatus(
+        bookshelfId: BookshelfId,
+        filePath: String,
+        status: DownloadStatus,
+        errorMessage: String?,
+    ) = Unit
+    override suspend fun markCompleted(bookshelfId: BookshelfId, filePath: String, size: Long) =
+        Unit
+    override suspend fun updateProgress(
+        bookshelfId: BookshelfId,
+        filePath: String,
+        bytesDownloaded: Long,
+        totalBytes: Long,
+        filesDownloaded: Int,
+        totalFiles: Int,
+    ) = Unit
+    override suspend fun resetDownloadingToQueued(): Int = 0
+    override suspend fun deleteBySource(bookshelfId: BookshelfId, filePath: String) = Unit
+    override suspend fun deleteByBookshelf(bookshelfId: BookshelfId) = Unit
+    override suspend fun deleteAll() = Unit
+}
+
+private class StubLocalDownloadReaderForThumbnailTest : LocalDownloadReader {
+    override suspend fun exists(bookshelfId: BookshelfId, filePath: String): Boolean = false
+    override suspend fun fileReader(
+        bookshelfId: BookshelfId,
+        filePath: String,
+        isFolder: Boolean,
+    ): BookFileReader = error("Unused")
+    override suspend fun pageCount(
+        bookshelfId: BookshelfId,
+        filePath: String,
+        isFolder: Boolean,
+    ): Int = 0
 }
 
 private class StubBookshelfRepositoryForThumbnailTest(private val bookshelf: Bookshelf?) :

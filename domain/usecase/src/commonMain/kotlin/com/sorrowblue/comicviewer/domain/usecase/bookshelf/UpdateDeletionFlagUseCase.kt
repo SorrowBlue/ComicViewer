@@ -6,7 +6,10 @@ package com.sorrowblue.comicviewer.domain.usecase.bookshelf
 
 import com.sorrowblue.comicviewer.domain.model.bookshelf.BookshelfId
 import com.sorrowblue.comicviewer.domain.model.common.Resource
+import com.sorrowblue.comicviewer.domain.repository.BookPageRepository
 import com.sorrowblue.comicviewer.domain.repository.BookshelfRepository
+import com.sorrowblue.comicviewer.domain.repository.DownloadRepository
+import com.sorrowblue.comicviewer.domain.repository.download.DownloadFileStorage
 import com.sorrowblue.comicviewer.domain.repository.storage.StorageConnectionManager
 import com.sorrowblue.comicviewer.domain.usecase.OneShotUseCase
 import com.sorrowblue.comicviewer.domain.usecase.runCatchingCancellable
@@ -38,11 +41,19 @@ abstract class UpdateDeletionFlagUseCase :
 internal class UpdateDeletionFlagUseCaseImpl(
     private val bookshelfRepository: BookshelfRepository,
     private val storageConnectionManager: StorageConnectionManager,
+    private val downloadRepository: DownloadRepository,
+    private val downloadFileStorage: DownloadFileStorage,
+    private val bookPageRepository: BookPageRepository,
 ) : UpdateDeletionFlagUseCase() {
 
     override suspend fun run(request: Request): Resource<Unit, Unit> = runCatchingCancellable {
         val bookshelf = ifOrNull(request.deleted) {
             bookshelfRepository.flow(request.bookshelfId).firstOrNull()
+        }
+        if (request.deleted) {
+            bookPageRepository.closeReadersFor(request.bookshelfId)
+            downloadFileStorage.deleteBookshelfDir(request.bookshelfId)
+            downloadRepository.deleteByBookshelf(request.bookshelfId)
         }
         bookshelfRepository.updateDeleted(request.bookshelfId, request.deleted)
         if (bookshelf != null) {

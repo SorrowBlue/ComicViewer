@@ -21,9 +21,9 @@ enum class AndroidNotificationChannel(
     ),
     DOWNLOAD(
         id = "download",
-        nameRes = R.string.framework_notification_channel_name_bookshelf_scan,
-        descriptionRes = R.string.framework_notification_channel_description_bookshelf_scan,
-        important = NotificationManager.IMPORTANCE_NONE,
-        enable = false,
+        nameRes = R.string.framework_notification_channel_name_download,
+        descriptionRes = R.string.framework_notification_channel_description_download,
+        important = NotificationManager.IMPORTANCE_LOW,
+        enable = true,
     ),
 }

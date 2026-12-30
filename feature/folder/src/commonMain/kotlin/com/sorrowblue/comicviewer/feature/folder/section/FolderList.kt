@@ -84,6 +84,7 @@ internal fun FolderList(
                 onItemInfoClick = onFileInfoClick,
                 state = lazyGridState,
                 emphasisPath = uiState.emphasisPath,
+                downloadedPaths = uiState.downloadedPaths,
             )
         }
     }

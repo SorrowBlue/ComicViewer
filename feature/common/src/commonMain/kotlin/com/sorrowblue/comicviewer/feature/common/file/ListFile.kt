@@ -7,6 +7,7 @@ package com.sorrowblue.comicviewer.feature.common.file
 import androidx.compose.animation.SharedTransitionScope.ResizeMode.Companion.scaleToBounds
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -42,6 +43,7 @@ import com.sorrowblue.comicviewer.framework.ui.preview.PreviewMultiplatform
 import com.sorrowblue.comicviewer.framework.ui.preview.PreviewTheme
 import com.sorrowblue.comicviewer.framework.ui.preview.fake.fakeBookFile
 import comicviewer.feature.common.generated.resources.Res
+import comicviewer.feature.common.generated.resources.download_sheet_badge_downloaded
 import comicviewer.feature.common.generated.resources.file_desc_open_file_info
 import org.jetbrains.compose.resources.stringResource
 
@@ -67,6 +69,7 @@ fun ListFile(
     filterQuality: FilterQuality,
     modifier: Modifier = Modifier,
     colors: ListItemColors = ListItemDefaults.colors(),
+    isDownloaded: Boolean = false,
 ) {
     with(LocalSharedTransitionScope.current) {
         ListItem(
@@ -124,11 +127,28 @@ fun ListFile(
                 }
             },
             trailingContent = {
-                IconButton(onClick = onInfoClick, modifier = Modifier.testTag("FileListItemMenu")) {
-                    Icon(
-                        imageVector = ComicIcons.MoreVert,
-                        contentDescription = stringResource(Res.string.file_desc_open_file_info),
-                    )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (isDownloaded) {
+                        Icon(
+                            imageVector = ComicIcons.Download,
+                            contentDescription = stringResource(
+                                Res.string.download_sheet_badge_downloaded,
+                            ),
+                            tint = ComicTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                    IconButton(
+                        onClick = onInfoClick,
+                        modifier = Modifier.testTag("FileListItemMenu"),
+                    ) {
+                        Icon(
+                            imageVector = ComicIcons.MoreVert,
+                            contentDescription = stringResource(
+                                Res.string.file_desc_open_file_info,
+                            ),
+                        )
+                    }
                 }
             },
             colors = colors,
@@ -161,6 +181,7 @@ fun ListFileCard(
     contentScale: ContentScale,
     filterQuality: FilterQuality,
     modifier: Modifier = Modifier,
+    isDownloaded: Boolean = false,
 ) {
     Card(onClick = onClick, colors = CardDefaults.cardColors(), modifier = modifier) {
         ListFile(
@@ -170,6 +191,7 @@ fun ListFileCard(
             fontSize = fontSize,
             contentScale = contentScale,
             filterQuality = filterQuality,
+            isDownloaded = isDownloaded,
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         )
     }

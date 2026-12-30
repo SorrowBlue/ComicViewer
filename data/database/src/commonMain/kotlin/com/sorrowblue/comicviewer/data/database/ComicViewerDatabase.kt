@@ -18,16 +18,18 @@ import androidx.sqlite.execSQL
 import com.sorrowblue.comicviewer.data.database.dao.BookshelfDao
 import com.sorrowblue.comicviewer.data.database.dao.CollectionDao
 import com.sorrowblue.comicviewer.data.database.dao.CollectionFileDao
+import com.sorrowblue.comicviewer.data.database.dao.DownloadTaskDao
 import com.sorrowblue.comicviewer.data.database.dao.FileDao
 import com.sorrowblue.comicviewer.data.database.dao.ReadLaterFileDao
 import com.sorrowblue.comicviewer.data.database.entity.bookshelf.BookshelfEntity
 import com.sorrowblue.comicviewer.data.database.entity.bookshelf.DecryptedPasswordConverters
 import com.sorrowblue.comicviewer.data.database.entity.collection.CollectionEntity
 import com.sorrowblue.comicviewer.data.database.entity.collection.CollectionFileEntity
+import com.sorrowblue.comicviewer.data.database.entity.download.DownloadTaskEntity
 import com.sorrowblue.comicviewer.data.database.entity.file.FileEntity
 import com.sorrowblue.comicviewer.data.database.entity.readlater.ReadLaterFileEntity
 
-internal const val DatabaseVersion = 10
+internal const val DatabaseVersion = 11
 internal const val DatabaseName = "comic_viewer_database"
 
 @Database(
@@ -37,6 +39,7 @@ internal const val DatabaseName = "comic_viewer_database"
         CollectionEntity::class,
         CollectionFileEntity::class,
         ReadLaterFileEntity::class,
+        DownloadTaskEntity::class,
     ],
     version = DatabaseVersion,
     autoMigrations = [
@@ -49,6 +52,7 @@ internal const val DatabaseName = "comic_viewer_database"
         AutoMigration(7, 8, ComicViewerDatabase.AutoMigration7to8::class),
         AutoMigration(8, 9),
         AutoMigration(9, 10),
+        AutoMigration(10, 11),
     ],
     exportSchema = true,
 )
@@ -64,6 +68,8 @@ internal abstract class ComicViewerDatabase : RoomDatabase() {
     abstract fun collectionFileDao(): CollectionFileDao
 
     abstract fun readLaterFileDao(): ReadLaterFileDao
+
+    abstract fun downloadTaskDao(): DownloadTaskDao
 
     @DeleteTable(tableName = "favorite_file")
     @DeleteTable(tableName = "favorite")

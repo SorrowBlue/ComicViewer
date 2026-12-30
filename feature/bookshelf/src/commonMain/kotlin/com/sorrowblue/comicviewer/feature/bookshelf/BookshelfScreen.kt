@@ -24,6 +24,7 @@ import com.github.skydoves.navgraph.annotations.NavGraphRoot
 import com.github.skydoves.navgraph.annotations.NavPreview
 import com.sorrowblue.comicviewer.domain.model.bookshelf.BookshelfFolder
 import com.sorrowblue.comicviewer.domain.model.bookshelf.BookshelfId
+import com.sorrowblue.comicviewer.feature.book.nav.BookNavKey
 import com.sorrowblue.comicviewer.feature.bookshelf.component.BookshelfAppBar
 import com.sorrowblue.comicviewer.feature.bookshelf.nav.BookshelfInfoNavKey
 import com.sorrowblue.comicviewer.feature.bookshelf.nav.BookshelfWizardNavKey
@@ -42,6 +43,7 @@ import com.sorrowblue.comicviewer.framework.ui.preview.fake.flowData
 @NavGraphRoot
 @NavDestination(route = BookshelfNavKey::class)
 @NavEdge(to = FolderNavKey::class)
+@NavEdge(to = BookNavKey::class)
 @NavEdge(to = BookshelfInfoNavKey::class)
 @NavEdge(to = BookshelfWizardNavKey.Edit::class)
 @NavEdge(to = BookshelfWizardNavKey.Selection::class)
@@ -54,11 +56,15 @@ internal fun BookshelfScreen(
     onBookshelfClick: (BookshelfId, String) -> Unit,
     onBookshelfInfoClick: (BookshelfFolder) -> Unit,
     modifier: Modifier = Modifier,
+    activeDownloadCount: Int = 0,
+    onManageDownloadsClick: () -> Unit = {},
 ) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
         topBar = {
             BookshelfAppBar(
+                activeDownloadCount = activeDownloadCount,
+                onManageDownloadsClick = onManageDownloadsClick,
                 onSettingsClick = onSettingsClick,
                 scrollBehavior = scrollBehavior,
             )

@@ -10,4 +10,5 @@ internal data class FolderListUiState(
     val title: String = "",
     val fileLazyVerticalGridUiState: FileLazyVerticalGridUiState = FileLazyVerticalGridUiState(),
     val emphasisPath: String = "",
+    val downloadedPaths: Set<String> = emptySet(),
 )

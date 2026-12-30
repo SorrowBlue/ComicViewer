@@ -13,4 +13,11 @@
     <string name="framework_notification_thumbnail_scan_title">サムネイルのスキャン</string>
     <string name="framework_notification_thumbnail_scan_cancelled">サムネイルのスキャンがキャンセルされました</string>
     <string name="framework_notification_thumbnail_scan_completed">サムネイルのスキャンが完了しました</string>
+
+    <string name="framework_notification_channel_name_download">ダウンロード</string>
+    <string name="framework_notification_channel_description_download">本のダウンロードに関する通知</string>
+    <string name="framework_notification_download_title">ダウンロード中</string>
+    <string name="framework_notification_download_completed">ダウンロードが完了しました</string>
+    <string name="framework_notification_download_cancelled">ダウンロードがキャンセルされました</string>
+    <string name="framework_notification_download_failed">ダウンロードに失敗しました</string>
 </resources>

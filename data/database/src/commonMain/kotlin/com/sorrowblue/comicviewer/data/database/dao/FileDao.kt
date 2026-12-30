@@ -17,6 +17,7 @@ import androidx.room3.Update
 import androidx.room3.Upsert
 import androidx.room3.paging.PagingSourceDaoReturnTypeConverter
 import com.sorrowblue.comicviewer.data.database.entity.bookshelf.BookshelfIdCacheKey
+import com.sorrowblue.comicviewer.data.database.entity.download.DownloadTaskEntity
 import com.sorrowblue.comicviewer.data.database.entity.file.FileEntity
 import com.sorrowblue.comicviewer.data.database.entity.file.QueryFileWithCountEntity
 import com.sorrowblue.comicviewer.data.database.entity.file.UpdateFileEntityMinimum
@@ -174,8 +175,16 @@ internal interface FileDao {
     @RawQuery(observedEntities = [FileEntity::class])
     fun flowPrevNextFile(supportSQLiteQuery: RoomRawQuery): Flow<List<FileEntity>>
 
+    @RawQuery(observedEntities = [FileEntity::class, DownloadTaskEntity::class])
+    fun flowPrevNextFileObservingDownloads(supportSQLiteQuery: RoomRawQuery): Flow<List<FileEntity>>
+
     @RawQuery(observedEntities = [FileEntity::class])
     fun pagingSourceFileSearch(query: RoomRawQuery): PagingSource<Int, QueryFileWithCountEntity>
+
+    @RawQuery(observedEntities = [FileEntity::class, DownloadTaskEntity::class])
+    fun pagingSourceFileSearchObservingDownloads(
+        query: RoomRawQuery,
+    ): PagingSource<Int, QueryFileWithCountEntity>
 
     @RawQuery(observedEntities = [FileEntity::class])
     suspend fun bookshelfIdCacheKey(query: RoomRawQuery): List<BookshelfIdCacheKey>
@@ -348,7 +357,11 @@ internal fun FileDao.pagingSourceFileSearch(
         """.trimIndent(),
         bindArgs,
     )
-    return pagingSourceFileSearch(query)
+    return if (searchCondition.downloadedOnly) {
+        pagingSourceFileSearchObservingDownloads(query)
+    } else {
+        pagingSourceFileSearch(query)
+    }
 }
 
 internal suspend fun FileDao.bookshelfIdCacheKey(
@@ -441,7 +454,11 @@ internal fun FileDao.flowPrevNextFile(
         """.trimIndent(),
         bindArgs,
     )
-    return flowPrevNextFile(query)
+    return if (searchCondition.downloadedOnly) {
+        flowPrevNextFileObservingDownloads(query)
+    } else {
+        flowPrevNextFile(query)
+    }
 }
 
 private fun MutableList<String>.addSearchConditionClauses(
@@ -473,6 +490,31 @@ private fun MutableList<String>.addSearchConditionClauses(
     if (searchCondition.query.isNotEmpty()) {
         add("name LIKE :q")
         bindArgs += "%${searchCondition.query}%"
+    }
+
+    if (searchCondition.downloadedOnly) {
+        add(
+            """
+            (
+              (file.file_type != 'FOLDER' AND EXISTS (
+                SELECT 1 FROM download_task dt
+                WHERE dt.bookshelf_id = file.bookshelf_id
+                  AND dt.file_path = file.path
+                  AND dt.status = 'COMPLETED'
+              ))
+              OR
+              (file.file_type = 'FOLDER' AND EXISTS (
+                SELECT 1 FROM download_task dt
+                WHERE dt.bookshelf_id = file.bookshelf_id
+                  AND dt.status = 'COMPLETED'
+                  AND (
+                    SUBSTR(dt.file_path, 1, LENGTH(RTRIM(file.path, '/\')) + 1) = RTRIM(file.path, '/\') || '/'
+                    OR SUBSTR(dt.file_path, 1, LENGTH(RTRIM(file.path, '/\')) + 1) = RTRIM(file.path, '/\') || '\'
+                  )
+              ))
+            )
+            """.trimIndent(),
+        )
     }
 
     when (searchCondition.period) {

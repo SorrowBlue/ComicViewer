@@ -15,6 +15,7 @@ import kotlinx.serialization.Serializable
  * @property period Modification date filter period.
  * @property sortType Sort order applied to search results.
  * @property showHidden Whether to include hidden files.
+ * @property downloadedOnly Whether to restrict results to downloaded books and folders containing them.
  */
 @Serializable
 data class SearchCondition(
@@ -23,6 +24,7 @@ data class SearchCondition(
     val period: Period = Period.None,
     val sortType: SortType = SortType.Name(true),
     val showHidden: Boolean = false,
+    val downloadedOnly: Boolean = false,
 ) {
     /**
      * Represents the directory scope of a search query.

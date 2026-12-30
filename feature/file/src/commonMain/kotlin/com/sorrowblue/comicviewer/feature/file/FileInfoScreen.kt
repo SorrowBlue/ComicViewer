@@ -82,6 +82,7 @@ internal fun FileInfoScreen(
     onReadLaterClick: () -> Unit,
     onCollectionClick: () -> Unit,
     onOpenFolderClick: () -> Unit,
+    onDownloadClick: () -> Unit,
     onClearImageCacheClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -113,6 +114,7 @@ internal fun FileInfoScreen(
                 onReadLaterClick = onReadLaterClick,
                 onCollectionClick = onCollectionClick,
                 onOpenFolderClick = onOpenFolderClick,
+                onDownloadClick = onDownloadClick,
                 onClearImageCacheClick = onClearImageCacheClick,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -191,6 +193,7 @@ private fun FileInfoScreenPreview(
                     onReadLaterClick = {},
                     onCollectionClick = {},
                     onOpenFolderClick = {},
+                    onDownloadClick = {},
                     onClearImageCacheClick = {},
                 )
             },

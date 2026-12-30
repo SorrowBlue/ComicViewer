@@ -71,6 +71,7 @@ fun <T : File> FileLazyVerticalGrid(
     onItemInfoClick: (T) -> Unit,
     modifier: Modifier = Modifier,
     emphasisPath: String = "",
+    downloadedPaths: Set<String> = emptySet(),
     state: LazyGridState = rememberLazyGridState(),
     contentPadding: PaddingValues = PaddingValues(),
     type: LazyPagingColumn = rememberLazyPagingColumnType(
@@ -111,6 +112,7 @@ fun <T : File> FileLazyVerticalGrid(
                     fontSize = uiState.fontSize,
                     contentScale = contentScale,
                     filterQuality = filterQuality,
+                    isDownloaded = item.path in downloadedPaths,
                     modifier = if (item.path == emphasisPath) {
                         Modifier.blink(ComicTheme.colorScheme.secondary, 0.0f..0.3f)
                     } else {
@@ -128,6 +130,7 @@ fun <T : File> FileLazyVerticalGrid(
                     fontSize = uiState.fontSize,
                     contentScale = contentScale,
                     filterQuality = filterQuality,
+                    isDownloaded = item.path in downloadedPaths,
                     modifier = if (item.path == emphasisPath) {
                         Modifier.blink(ComicTheme.colorScheme.secondary, 0.0f..0.3f)
                     } else {
@@ -144,6 +147,7 @@ fun <T : File> FileLazyVerticalGrid(
                 fontSize = uiState.fontSize,
                 contentScale = contentScale,
                 filterQuality = filterQuality,
+                isDownloaded = item.path in downloadedPaths,
                 modifier = if (item.path == emphasisPath) {
                     Modifier.blink(ComicTheme.colorScheme.secondary, 0.0f..0.3f)
                 } else {

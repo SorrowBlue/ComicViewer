@@ -9,6 +9,7 @@ import com.sorrowblue.comicviewer.data.database.DatabaseHelper
 import com.sorrowblue.comicviewer.data.database.dao.BookshelfDao
 import com.sorrowblue.comicviewer.data.database.dao.CollectionDao
 import com.sorrowblue.comicviewer.data.database.dao.CollectionFileDao
+import com.sorrowblue.comicviewer.data.database.dao.DownloadTaskDao
 import com.sorrowblue.comicviewer.data.database.dao.FileDao
 import com.sorrowblue.comicviewer.data.database.dao.ReadLaterFileDao
 import com.sorrowblue.comicviewer.data.database.entity.bookshelf.DecryptedPasswordConverters
@@ -69,6 +70,10 @@ object DatabaseProviders {
     @SingleIn(AppScope::class)
     @Provides
     private fun ComicViewerDatabase.provideReadLaterFileDao(): ReadLaterFileDao = readLaterFileDao()
+
+    @SingleIn(AppScope::class)
+    @Provides
+    private fun ComicViewerDatabase.provideDownloadTaskDao(): DownloadTaskDao = downloadTaskDao()
 
     /**
      * Provides the IO coroutine dispatcher.
