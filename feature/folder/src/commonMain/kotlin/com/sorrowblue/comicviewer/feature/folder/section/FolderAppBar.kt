@@ -22,20 +22,20 @@ import androidx.compose.ui.unit.dp
 import com.sorrowblue.comicviewer.domain.model.settings.folder.FileListDisplay
 import com.sorrowblue.comicviewer.domain.model.settings.folder.FolderSortScope
 import com.sorrowblue.comicviewer.domain.model.settings.folder.SortType
+import com.sorrowblue.comicviewer.feature.common.FeatureCommonResString
+import com.sorrowblue.comicviewer.feature.common.file.FileListDisplayItem
+import com.sorrowblue.comicviewer.feature.common.file.gridSizeItem
+import com.sorrowblue.comicviewer.feature.common.file.hiddenFilesToggleableItem
 import com.sorrowblue.comicviewer.feature.folder.component.SortTypeItem
 import com.sorrowblue.comicviewer.framework.designsystem.icon.ComicIcons
-import com.sorrowblue.comicviewer.framework.ui.FrameworkResString
 import com.sorrowblue.comicviewer.framework.ui.adaptive.AdaptiveAppBar
-import com.sorrowblue.comicviewer.framework.ui.component.file.FileListDisplayItem
-import com.sorrowblue.comicviewer.framework.ui.component.file.GridSizeItem
-import com.sorrowblue.comicviewer.framework.ui.component.file.HiddenFilesToggleableItem
 import com.sorrowblue.comicviewer.framework.ui.material3.BackIconButton
 import com.sorrowblue.comicviewer.framework.ui.material3.clickableItem
 import com.sorrowblue.comicviewer.framework.ui.material3.settingsItem
 import com.sorrowblue.comicviewer.framework.ui.preview.PreviewTheme
+import comicviewer.feature.common.generated.resources.action_clear_image_cache
 import comicviewer.feature.folder.generated.resources.Res
 import comicviewer.feature.folder.generated.resources.folder_label_search
-import comicviewer.framework.ui.generated.resources.action_clear_image_cache
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -73,11 +73,11 @@ internal fun FolderAppBar(
                         label = { stringResource(Res.string.folder_label_search) },
                         testTag = "SearchButton",
                     )
-                    GridSizeItem(
+                    gridSizeItem(
                         fileListDisplay = uiState.fileListDisplay,
                         onClick = onGridSizeClick,
                     )
-                    HiddenFilesToggleableItem(
+                    hiddenFilesToggleableItem(
                         checked = uiState.showHiddenFiles,
                         onCheckedChange = onHiddenFilesChange,
                     )
@@ -86,10 +86,10 @@ internal fun FolderAppBar(
                         icon = {
                             Icon(
                                 ComicIcons.Delete,
-                                stringResource(FrameworkResString.action_clear_image_cache),
+                                stringResource(FeatureCommonResString.action_clear_image_cache),
                             )
                         },
-                        label = { stringResource(FrameworkResString.action_clear_image_cache) },
+                        label = { stringResource(FeatureCommonResString.action_clear_image_cache) },
                         testTag = "ClearImageCacheButton",
                     )
                     settingsItem(onClick = onSettingsClick)

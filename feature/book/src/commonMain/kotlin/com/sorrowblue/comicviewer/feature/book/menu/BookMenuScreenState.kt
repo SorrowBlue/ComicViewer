@@ -19,9 +19,9 @@ import com.sorrowblue.comicviewer.domain.model.settings.BookSettings
 import com.sorrowblue.comicviewer.domain.model.settings.BookSettings.PageFormat
 import com.sorrowblue.comicviewer.feature.book.section.PageFormat2
 import com.sorrowblue.comicviewer.feature.book.section.PageScale
-import com.sorrowblue.comicviewer.framework.ui.FrameworkResString
-import comicviewer.framework.ui.generated.resources.msg_clear_image_cache_completed
-import comicviewer.framework.ui.generated.resources.msg_clear_image_cache_failed
+import com.sorrowblue.comicviewer.feature.common.FeatureCommonResString
+import comicviewer.feature.common.generated.resources.msg_clear_image_cache_completed
+import comicviewer.feature.common.generated.resources.msg_clear_image_cache_failed
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharedFlow
@@ -117,9 +117,9 @@ private class BookMenuScreenStateImpl(
                     is BookMenuEvent.ClearImageCacheResult -> {
                         val message = getString(
                             if (event.isSuccess) {
-                                FrameworkResString.msg_clear_image_cache_completed
+                                FeatureCommonResString.msg_clear_image_cache_completed
                             } else {
-                                FrameworkResString.msg_clear_image_cache_failed
+                                FeatureCommonResString.msg_clear_image_cache_failed
                             },
                         )
                         snackbarHostState.showSnackbar(message)

@@ -29,10 +29,10 @@ import com.sorrowblue.comicviewer.domain.model.book.NextBook
 import com.sorrowblue.comicviewer.domain.model.book.NextPage
 import com.sorrowblue.comicviewer.domain.model.file.Book
 import com.sorrowblue.comicviewer.domain.model.file.FileThumbnail
+import com.sorrowblue.comicviewer.feature.common.file.FileThumbnailAsyncImage
 import com.sorrowblue.comicviewer.framework.designsystem.icon.ComicIcons
 import com.sorrowblue.comicviewer.framework.designsystem.icon.undraw.UndrawTaken
 import com.sorrowblue.comicviewer.framework.designsystem.theme.ComicTheme
-import com.sorrowblue.comicviewer.framework.ui.component.file.FileThumbnailAsyncImage
 import comicviewer.feature.book.generated.resources.Res
 import comicviewer.feature.book.generated.resources.book_action_read
 import comicviewer.feature.book.generated.resources.book_label_no_next_book

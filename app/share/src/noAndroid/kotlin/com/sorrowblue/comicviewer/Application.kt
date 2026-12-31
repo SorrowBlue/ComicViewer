@@ -11,7 +11,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sorrowblue.comicviewer.app.ComicViewerApp
 import com.sorrowblue.comicviewer.domain.model.settings.DarkMode
 import com.sorrowblue.comicviewer.framework.common.PlatformContext
-import com.sorrowblue.comicviewer.framework.designsystem.theme.LocalDarkMode
+import com.sorrowblue.comicviewer.framework.designsystem.theme.LocalThemeMode
+import com.sorrowblue.comicviewer.framework.designsystem.theme.ThemeMode
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 
 @Composable
@@ -30,5 +31,10 @@ private fun ProvideDarkMode(
     content: @Composable () -> Unit,
 ) {
     val darkMode by viewModel.displaySettings.collectAsStateWithLifecycle(DarkMode.DEVICE)
-    CompositionLocalProvider(LocalDarkMode provides darkMode, content = content)
+    val themeMode = when (darkMode) {
+        DarkMode.DEVICE -> ThemeMode.System
+        DarkMode.DARK -> ThemeMode.Dark
+        DarkMode.LIGHT -> ThemeMode.Light
+    }
+    CompositionLocalProvider(LocalThemeMode provides themeMode, content = content)
 }

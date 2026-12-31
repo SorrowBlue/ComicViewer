@@ -29,10 +29,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.sorrowblue.comicviewer.domain.model.file.Book
 import com.sorrowblue.comicviewer.domain.model.file.extension
+import com.sorrowblue.comicviewer.feature.common.file.FileInfoCardTitle
+import com.sorrowblue.comicviewer.feature.common.file.FileInfoDataText
 import com.sorrowblue.comicviewer.framework.designsystem.icon.ComicIcons
 import com.sorrowblue.comicviewer.framework.designsystem.theme.ComicTheme
-import com.sorrowblue.comicviewer.framework.ui.component.file.FileInfoCardTitle
-import com.sorrowblue.comicviewer.framework.ui.component.file.FileInfoDataText
 import com.sorrowblue.comicviewer.framework.ui.platform.createClipEntry
 import com.sorrowblue.comicviewer.framework.ui.preview.PreviewTheme
 import com.sorrowblue.comicviewer.framework.ui.preview.fake.fakeBookFile

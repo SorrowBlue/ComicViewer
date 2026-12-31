@@ -31,7 +31,6 @@ kotlin {
                 implementation(projects.framework.common)
                 implementation(projects.framework.designsystem)
                 implementation(projects.framework.navigation)
-                implementation(projects.domain.model)
 
                 implementation(libs.kotlinx.serializationCbor)
                 api(libs.kotlinx.datetime)
@@ -47,6 +46,7 @@ kotlin {
                 implementation(libs.compose.material3AdaptiveLayout)
                 implementation(libs.compose.material3AdaptiveNavigation3)
                 api(libs.compose.material3AdaptiveNavigationSuite)
+                implementation(libs.compose.preview)
 
                 implementation(libs.coil3.compose)
                 implementation(libs.composables.composeunstyledScrollbars)

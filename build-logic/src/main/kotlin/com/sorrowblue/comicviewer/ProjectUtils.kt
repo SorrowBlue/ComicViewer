@@ -22,6 +22,7 @@ fun PluginManager.hasPlugin(provider: Provider<PluginDependency>): Boolean =
 internal val nonDiModulePaths = setOf(
     ":core:logger",
     ":domain:repository",
+    ":feature:common",
     ":feature:file:nav",
     ":feature:settings:common",
     ":framework:common",

@@ -27,10 +27,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.unit.dp
 import com.sorrowblue.comicviewer.domain.model.file.Folder
+import com.sorrowblue.comicviewer.feature.common.file.FileInfoCardTitle
+import com.sorrowblue.comicviewer.feature.common.file.FileInfoDataText
 import com.sorrowblue.comicviewer.framework.designsystem.icon.ComicIcons
 import com.sorrowblue.comicviewer.framework.designsystem.theme.ComicTheme
-import com.sorrowblue.comicviewer.framework.ui.component.file.FileInfoCardTitle
-import com.sorrowblue.comicviewer.framework.ui.component.file.FileInfoDataText
 import com.sorrowblue.comicviewer.framework.ui.platform.createClipEntry
 import com.sorrowblue.comicviewer.framework.ui.rememberFormattedDateTime
 import comicviewer.feature.file.generated.resources.Res

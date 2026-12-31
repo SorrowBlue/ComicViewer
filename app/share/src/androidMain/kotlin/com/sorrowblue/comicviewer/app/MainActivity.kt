@@ -19,7 +19,7 @@ import androidx.core.splashscreen.SplashScreenViewProvider
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.CreationExtras
-import com.sorrowblue.comicviewer.feature.book.navigation.ReceiveBookNavKey
+import com.sorrowblue.comicviewer.feature.book.nav.ReceiveBookNavKey
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.binding

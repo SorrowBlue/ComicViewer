@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Copyright 2026 SorrowBlue. See LICENSE for details.
  */
 
@@ -21,10 +21,10 @@ import com.sorrowblue.comicviewer.domain.model.file.Book
 import com.sorrowblue.comicviewer.domain.model.file.File
 import com.sorrowblue.comicviewer.domain.model.file.FileAttribute
 import com.sorrowblue.comicviewer.domain.model.file.Folder
+import com.sorrowblue.comicviewer.feature.common.file.FileInfoCardTitle
 import com.sorrowblue.comicviewer.framework.designsystem.icon.ComicIcons
 import com.sorrowblue.comicviewer.framework.designsystem.icon.composeicons.FileInfo
 import com.sorrowblue.comicviewer.framework.designsystem.theme.ComicTheme
-import com.sorrowblue.comicviewer.framework.ui.component.file.FileInfoCardTitle
 import comicviewer.feature.file.generated.resources.Res
 import comicviewer.feature.file.generated.resources.file_attribute_archive
 import comicviewer.feature.file.generated.resources.file_attribute_compressed

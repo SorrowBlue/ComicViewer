@@ -23,10 +23,5 @@ kotlin {
                 implementation(libs.compose.materialIconsExtended)
             }
         }
-        noAndroid {
-            dependencies {
-                implementation(projects.domain.model)
-            }
-        }
     }
 }

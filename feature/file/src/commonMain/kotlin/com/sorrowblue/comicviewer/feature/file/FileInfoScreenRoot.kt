@@ -17,12 +17,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.sorrowblue.comicviewer.domain.model.file.File
 import com.sorrowblue.comicviewer.domain.model.file.Folder
+import com.sorrowblue.comicviewer.feature.common.FeatureCommonResString
+import com.sorrowblue.comicviewer.feature.common.file.ClearFolderImageCacheDialog
 import com.sorrowblue.comicviewer.feature.file.wrapper.FileInfoWrapper
 import com.sorrowblue.comicviewer.framework.ui.EventEffect
-import com.sorrowblue.comicviewer.framework.ui.FrameworkResString
-import com.sorrowblue.comicviewer.framework.ui.component.file.ClearFolderImageCacheDialog
-import comicviewer.framework.ui.generated.resources.msg_clear_image_cache_completed
-import comicviewer.framework.ui.generated.resources.msg_clear_image_cache_failed
+import comicviewer.feature.common.generated.resources.msg_clear_image_cache_completed
+import comicviewer.feature.common.generated.resources.msg_clear_image_cache_failed
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import org.jetbrains.compose.resources.getString
 
@@ -91,9 +91,9 @@ fun FileInfoScreenRoot(
                 is FileInfoEvent.ClearImageCacheResult -> {
                     val message = getString(
                         if (event.isSuccess) {
-                            FrameworkResString.msg_clear_image_cache_completed
+                            FeatureCommonResString.msg_clear_image_cache_completed
                         } else {
-                            FrameworkResString.msg_clear_image_cache_failed
+                            FeatureCommonResString.msg_clear_image_cache_failed
                         },
                     )
                     snackbarHostState.showSnackbar(message)

@@ -56,7 +56,6 @@ kotlin {
                 api(projects.framework.common)
                 api(projects.framework.navigation)
                 api(projects.framework.ui)
-                implementation(projects.feature.bookshelf)
                 implementation(projects.feature.folder.nav)
                 implementation(projects.framework.designsystem)
 
@@ -79,7 +78,7 @@ kotlin {
             implementation(libs.filekit.core)
         }
         androidMain.dependencies {
-            implementation(projects.feature.book)
+            implementation(projects.feature.book.nav)
             implementation(libs.metro.android)
             implementation(libs.androidx.workRuntime)
             implementation(libs.androidx.appcompat)

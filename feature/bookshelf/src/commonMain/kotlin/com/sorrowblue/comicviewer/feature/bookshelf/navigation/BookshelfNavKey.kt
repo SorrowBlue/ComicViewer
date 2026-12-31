@@ -31,7 +31,7 @@ import org.jetbrains.compose.resources.stringResource
 
 @ContributesIntoSet(AppScope::class, binding = binding<NavigationKey>())
 @Serializable
-data object BookshelfNavKey : NavigationKey {
+internal data object BookshelfNavKey : NavigationKey {
     override val title
         @Composable
         get() = stringResource(Res.string.bookshelf_label_bookshelf)

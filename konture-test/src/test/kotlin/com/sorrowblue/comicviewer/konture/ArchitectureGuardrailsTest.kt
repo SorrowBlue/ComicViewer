@@ -160,7 +160,8 @@ class ArchitectureGuardrailsTest {
 
     /**
      * Ensures `feature` modules do not directly depend on other `feature` modules,
-     * except submodules within the same feature group or `:nav` navigation modules.
+     * except submodules within the same feature group, `:feature:common`, or `:nav` navigation
+     * modules.
      */
     @Test
     fun `feature modules do not directly depend on other feature modules`() {
@@ -180,10 +181,49 @@ class ArchitectureGuardrailsTest {
                     target.startsWith(":feature:") &&
                         target != ":feature:$feature" &&
                         !target.startsWith(":feature:$feature:") &&
+                        target != ":feature:common" &&
                         !target.endsWith(":nav")
                 }
                 .check()
         }
+    }
+
+    /**
+     * Ensures production `framework` modules (excluding `:framework:ui:preview`) do not depend on `:domain:model`.
+     */
+    @Test
+    fun `framework production modules do not depend on domain model`() {
+        Konture.modules()
+            .that().haveNamePath { it.startsWith(":framework:") && it != ":framework:ui:preview" }
+            .should().mustNotDependOn(":domain:model")
+            .check()
+    }
+
+    /**
+     * Ensures `:app:share` production configurations do not depend on `feature` implementation
+     * modules (only `:nav` contracts).
+     */
+    @Test
+    fun `app share does not depend on feature implementation modules`() {
+        val shareModule = requireNotNull(
+            Konture.projectGraph.getAllModules().firstOrNull { it.path == ":app:share" },
+        ) {
+            "Expected :app:share module in projectGraph"
+        }
+
+        val illegalDeps = shareModule.dependencies
+            .filterNot { it.configuration.contains("Test", ignoreCase = true) }
+            .filter { dep ->
+                dep.targetPath.startsWith(":feature:") && !dep.targetPath.endsWith(":nav")
+            }
+            .map { "${it.configuration} -> ${it.targetPath}" }
+            .distinct()
+            .sorted()
+
+        assertTrue(
+            illegalDeps.isEmpty(),
+            "Expected :app:share production configurations not to depend on feature implementation modules, but found: $illegalDeps",
+        )
     }
 
     /**

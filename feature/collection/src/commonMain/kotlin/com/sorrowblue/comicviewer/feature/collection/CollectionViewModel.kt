@@ -15,7 +15,7 @@ import com.sorrowblue.comicviewer.domain.usecase.collection.GetCollectionUseCase
 import com.sorrowblue.comicviewer.domain.usecase.collection.PagingCollectionFileUseCase
 import com.sorrowblue.comicviewer.domain.usecase.settings.ManageFolderDisplaySettingsUseCase
 import com.sorrowblue.comicviewer.feature.collection.section.CollectionAppBarUiState
-import com.sorrowblue.comicviewer.framework.ui.component.file.FileLazyVerticalGridUiState
+import com.sorrowblue.comicviewer.feature.common.file.FileLazyVerticalGridUiState
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory

@@ -32,16 +32,16 @@ import com.github.skydoves.navgraph.annotations.NavPreview
 import com.sorrowblue.comicviewer.feature.book.navigation.BookMenuNavKey
 import com.sorrowblue.comicviewer.feature.book.section.PageFormat2
 import com.sorrowblue.comicviewer.feature.book.section.PageScale
+import com.sorrowblue.comicviewer.feature.common.FeatureCommonResString
+import com.sorrowblue.comicviewer.feature.common.file.ActionButton
 import com.sorrowblue.comicviewer.framework.designsystem.icon.ComicIcons
-import com.sorrowblue.comicviewer.framework.ui.FrameworkResString
-import com.sorrowblue.comicviewer.framework.ui.component.file.ActionButton
 import com.sorrowblue.comicviewer.framework.ui.layout.asWindowInsets
 import com.sorrowblue.comicviewer.framework.ui.material3.ExposedDropdownMenu
 import com.sorrowblue.comicviewer.framework.ui.preview.PreviewTheme
 import comicviewer.feature.book.generated.resources.Res
 import comicviewer.feature.book.generated.resources.book_label_display_format
 import comicviewer.feature.book.generated.resources.book_label_scale
-import comicviewer.framework.ui.generated.resources.action_clear_image_cache
+import comicviewer.feature.common.generated.resources.action_clear_image_cache
 import org.jetbrains.compose.resources.stringResource
 
 @NavDestination(BookMenuNavKey::class)
@@ -79,7 +79,7 @@ internal fun BookMenuScreen(
                     onClick = onClearImageCacheClick,
                     icon = ComicIcons.Delete,
                     text = {
-                        Text(text = stringResource(FrameworkResString.action_clear_image_cache))
+                        Text(text = stringResource(FeatureCommonResString.action_clear_image_cache))
                     },
                     enabled = !uiState.isClearingImageCache,
                     loading = uiState.isClearingImageCache,

@@ -7,21 +7,12 @@ package com.sorrowblue.comicviewer.framework.designsystem.theme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.runtime.staticCompositionLocalOf
-import com.sorrowblue.comicviewer.domain.model.settings.DarkMode
-
-val LocalDarkMode = staticCompositionLocalOf { DarkMode.DEVICE }
 
 @ReadOnlyComposable
 @Composable
 internal actual fun colorScheme(darkTheme: Boolean, dynamicColor: Boolean): ColorScheme =
-    when (LocalDarkMode.current) {
-        DEVICE -> when {
-            darkTheme -> darkScheme
-            else -> lightScheme
-        }
-
-        DARK -> darkScheme
-
-        LIGHT -> lightScheme
+    when (LocalThemeMode.current) {
+        ThemeMode.System -> if (darkTheme) darkScheme else lightScheme
+        ThemeMode.Dark -> darkScheme
+        ThemeMode.Light -> lightScheme
     }
