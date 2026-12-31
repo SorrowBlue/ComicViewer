@@ -10,12 +10,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import com.sorrowblue.comicviewer.framework.designsystem.icon.ComicIcons
+import com.sorrowblue.comicviewer.framework.designsystem.icon.composeicons.FileInfo
 import com.sorrowblue.comicviewer.framework.designsystem.theme.ComicTheme
+import com.sorrowblue.comicviewer.framework.ui.preview.PreviewTheme
 
 @Composable
 fun FileInfoCardTitle(
@@ -42,5 +47,16 @@ fun FileInfoCardTitle(
         ) {
             title()
         }
+    }
+}
+
+@Preview
+@Composable
+private fun FileInfoCardTilePreview() {
+    PreviewTheme {
+        FileInfoCardTitle(
+            icon = ComicIcons.FileInfo,
+            title = { Text("File Info Card Title") },
+        )
     }
 }

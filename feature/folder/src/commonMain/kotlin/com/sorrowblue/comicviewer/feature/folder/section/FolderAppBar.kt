@@ -24,8 +24,8 @@ import com.sorrowblue.comicviewer.domain.model.settings.folder.FolderSortScope
 import com.sorrowblue.comicviewer.domain.model.settings.folder.SortType
 import com.sorrowblue.comicviewer.feature.common.FeatureCommonResString
 import com.sorrowblue.comicviewer.feature.common.file.FileListDisplayItem
-import com.sorrowblue.comicviewer.feature.common.file.GridSizeItem
-import com.sorrowblue.comicviewer.feature.common.file.HiddenFilesToggleableItem
+import com.sorrowblue.comicviewer.feature.common.file.gridSizeItem
+import com.sorrowblue.comicviewer.feature.common.file.hiddenFilesToggleableItem
 import com.sorrowblue.comicviewer.feature.folder.component.SortTypeItem
 import com.sorrowblue.comicviewer.framework.designsystem.icon.ComicIcons
 import com.sorrowblue.comicviewer.framework.ui.adaptive.AdaptiveAppBar
@@ -73,11 +73,11 @@ internal fun FolderAppBar(
                         label = { stringResource(Res.string.folder_label_search) },
                         testTag = "SearchButton",
                     )
-                    GridSizeItem(
+                    gridSizeItem(
                         fileListDisplay = uiState.fileListDisplay,
                         onClick = onGridSizeClick,
                     )
-                    HiddenFilesToggleableItem(
+                    hiddenFilesToggleableItem(
                         checked = uiState.showHiddenFiles,
                         onCheckedChange = onHiddenFilesChange,
                     )

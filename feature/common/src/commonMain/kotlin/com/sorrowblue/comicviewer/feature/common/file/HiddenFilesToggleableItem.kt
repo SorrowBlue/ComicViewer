@@ -13,7 +13,7 @@ import comicviewer.feature.common.generated.resources.file_action_show_hidden
 import org.jetbrains.compose.resources.stringResource
 
 context(scope: AppBarRowScope)
-fun HiddenFilesToggleableItem(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+fun hiddenFilesToggleableItem(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
     scope.toggleableItem(
         checked = checked,
         onCheckedChange = onCheckedChange,

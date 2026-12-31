@@ -22,14 +22,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
+import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.collectAsLazyPagingItems
+import com.sorrowblue.comicviewer.domain.model.file.BookThumbnail
 import com.sorrowblue.comicviewer.domain.model.file.FileThumbnail
 import com.sorrowblue.comicviewer.framework.designsystem.icon.ComicIcons
 import com.sorrowblue.comicviewer.framework.designsystem.theme.ComicTheme
 import com.sorrowblue.comicviewer.framework.ui.adaptive.currentNavigationSuiteType
 import com.sorrowblue.comicviewer.framework.ui.adaptive.isNavigationBar
+import com.sorrowblue.comicviewer.framework.ui.preview.PreviewTheme
+import com.sorrowblue.comicviewer.framework.ui.preview.fake.fakeBookFile
+import com.sorrowblue.comicviewer.framework.ui.preview.fake.flowData
 import kotlin.math.max
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 
 @Composable
 fun FileThumbnailsCarousel(
@@ -86,3 +97,23 @@ fun FileThumbnailsCarousel(
 
 private val ItemWidth = 186.dp
 private val ItemSpacing = 8.dp
+
+@Preview
+@Composable
+private fun FileThumbnailsCarouselPreview(@PreviewParameter(FileThumbnailProvider::class) fileThumbnailFlow: Flow<PagingData<FileThumbnail>>) =
+    PreviewTheme {
+        FileThumbnailsCarousel(
+            lazyPagingItems = fileThumbnailFlow.collectAsLazyPagingItems(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+        )
+    }
+
+private class FileThumbnailProvider : PreviewParameterProvider<Flow<PagingData<FileThumbnail>>> {
+    override val values: Sequence<Flow<PagingData<FileThumbnail>>>
+        get() = sequenceOf(
+            flowOf(PagingData.empty()),
+            PagingData.flowData { BookThumbnail.from(fakeBookFile(index = it)) },
+        )
+}

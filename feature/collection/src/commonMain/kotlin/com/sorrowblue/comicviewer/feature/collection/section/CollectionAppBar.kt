@@ -8,8 +8,8 @@ import androidx.compose.material3.AppBarRow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import com.sorrowblue.comicviewer.feature.common.file.FileListDisplayItem
-import com.sorrowblue.comicviewer.feature.common.file.GridSizeItem
+import com.sorrowblue.comicviewer.feature.common.file.fileListDisplayItem
+import com.sorrowblue.comicviewer.feature.common.file.gridSizeItem
 import com.sorrowblue.comicviewer.framework.designsystem.icon.ComicIcons
 import com.sorrowblue.comicviewer.framework.ui.adaptive.AdaptiveAppBar
 import com.sorrowblue.comicviewer.framework.ui.material3.BackIconButton
@@ -47,11 +47,11 @@ internal fun CollectionAppBar(
                     onClick = onDeleteClick,
                     testTag = "DeleteButton",
                 )
-                FileListDisplayItem(
+                fileListDisplayItem(
                     fileListDisplay = uiState.fileListDisplay,
                     onClick = onFileListDisplayClick,
                 )
-                GridSizeItem(
+                gridSizeItem(
                     fileListDisplay = uiState.fileListDisplay,
                     onClick = onGridSizeClick,
                 )

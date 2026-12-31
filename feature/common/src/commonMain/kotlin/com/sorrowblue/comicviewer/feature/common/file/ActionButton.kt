@@ -12,13 +12,17 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.sorrowblue.comicviewer.framework.designsystem.icon.ComicIcons
 import com.sorrowblue.comicviewer.framework.designsystem.theme.ComicTheme
 import com.sorrowblue.comicviewer.framework.ui.layout.rotatingBorder
+import com.sorrowblue.comicviewer.framework.ui.preview.PreviewTheme
 
 @Composable
 fun ActionButton(
@@ -57,5 +61,17 @@ fun ActionButton(
         ProvideTextStyle(ComicTheme.typography.labelLarge.copy(color = colors.contentColor)) {
             text()
         }
+    }
+}
+
+@Preview
+@Composable
+private fun ActionButtonPreview() {
+    PreviewTheme {
+        ActionButton(
+            onClick = {},
+            icon = ComicIcons.Delete,
+            text = { Text("Action") },
+        )
     }
 }

@@ -64,7 +64,7 @@ fun FileListDisplayItem(
 }
 
 context(scope: AppBarRowScope)
-fun FileListDisplayItem(fileListDisplay: FileListDisplay, onClick: () -> Unit) {
+fun fileListDisplayItem(fileListDisplay: FileListDisplay, onClick: () -> Unit) {
     scope.clickableItem(
         onClick = onClick,
         icon = {

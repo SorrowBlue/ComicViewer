@@ -14,7 +14,7 @@ import comicviewer.feature.common.generated.resources.file_action_change_grid_si
 import org.jetbrains.compose.resources.stringResource
 
 context(scope: AppBarRowScope)
-fun GridSizeItem(fileListDisplay: FileListDisplay, onClick: () -> Unit) {
+fun gridSizeItem(fileListDisplay: FileListDisplay, onClick: () -> Unit) {
     if (fileListDisplay == FileListDisplay.Grid) {
         scope.clickableItem(
             icon = { Icon(ComicIcons.Grid4x4, null) },
