@@ -100,7 +100,10 @@ private val ItemSpacing = 8.dp
 
 @Preview
 @Composable
-private fun FileThumbnailsCarouselPreview(@PreviewParameter(FileThumbnailProvider::class) fileThumbnailFlow: Flow<PagingData<FileThumbnail>>) {
+private fun FileThumbnailsCarouselPreview(
+    @PreviewParameter(FileThumbnailProvider::class) fileThumbnailFlow:
+    Flow<PagingData<FileThumbnail>>,
+) {
     PreviewTheme {
         FileThumbnailsCarousel(
             lazyPagingItems = fileThumbnailFlow.collectAsLazyPagingItems(),
