@@ -244,7 +244,6 @@ graph TD
     end
 
     subgraph framework [framework - UI & Platform Infrastructure]
-        :framework:designsystem --> :domain:model
         :framework:ui --> :framework:designsystem
         :framework:ui --> :framework:common
         :framework:ui --> :framework:navigation

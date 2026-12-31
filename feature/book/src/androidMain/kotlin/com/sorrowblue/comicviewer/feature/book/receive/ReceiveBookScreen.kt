@@ -19,8 +19,8 @@ import com.sorrowblue.comicviewer.domain.model.collection.CollectionId
 import com.sorrowblue.comicviewer.domain.model.file.Book
 import com.sorrowblue.comicviewer.feature.book.BookScreen
 import com.sorrowblue.comicviewer.feature.book.BookScreenUiState
+import com.sorrowblue.comicviewer.feature.book.nav.ReceiveBookNavKey
 import com.sorrowblue.comicviewer.feature.book.navigation.BookMenuNavKey
-import com.sorrowblue.comicviewer.feature.book.navigation.ReceiveBookNavKey
 import com.sorrowblue.comicviewer.feature.book.rememberBookScreenState
 import com.sorrowblue.comicviewer.feature.book.section.BookSheetUiState
 import com.sorrowblue.comicviewer.feature.book.wrapper.BookErrorScreen

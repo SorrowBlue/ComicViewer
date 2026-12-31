@@ -172,7 +172,8 @@ fun <T : File> FileLazyVerticalGrid(
 @Composable
 private fun FileLazyVerticalGridPreview() {
     PreviewTheme {
-        val lazyPagingItems = PagingData.flowData {  fakeBookFile(bookshelfId = it, index = it)}.collectAsLazyPagingItems()
+        val lazyPagingItems =
+            PagingData.flowData { fakeBookFile(bookshelfId = it, index = it) }.collectAsLazyPagingItems()
         FileLazyVerticalGrid(
             uiState = FileLazyVerticalGridUiState(),
             lazyPagingItems = lazyPagingItems,

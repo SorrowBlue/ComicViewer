@@ -9,7 +9,6 @@ import androidx.compose.runtime.retain.retain
 import androidx.navigation3.runtime.NavKey
 import androidx.savedstate.compose.serialization.serializers.SnapshotStateListSerializer
 import androidx.savedstate.serialization.SavedStateConfiguration
-import com.sorrowblue.comicviewer.feature.bookshelf.navigation.BookshelfNavKey
 import com.sorrowblue.comicviewer.framework.common.PlatformContext
 import com.sorrowblue.comicviewer.framework.common.appGraph
 import com.sorrowblue.comicviewer.framework.navigation.Navigator
@@ -41,7 +40,7 @@ internal fun rememberAppNavigator(): Navigator {
         }
     }
     return rememberNavigator(
-        startKey = BookshelfNavKey,
+        startKey = topLevelRoutes.first(),
         topLevelRoutes = topLevelRoutes,
         configuration = configuration,
     )

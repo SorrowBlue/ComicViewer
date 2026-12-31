@@ -96,7 +96,7 @@ Compose:
       'LocalFinishApp',
       'LocalNavigationSuiteScaffoldState',
       'LocalFloatingActionButtonState',
-      'LocalDarkMode',
+      'LocalThemeMode',
       'LocalTimeZoneContext',
     ]
   CompositionLocalNaming:
