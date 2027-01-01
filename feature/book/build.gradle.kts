@@ -22,4 +22,8 @@ kotlin {
             }
         }
     }
+
+    compilerOptions {
+        freeCompilerArgs.add("-XXLanguage:+UnnamedLocalVariables")
+    }
 }
