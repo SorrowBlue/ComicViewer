@@ -19,6 +19,11 @@ import comicviewer.feature.common.generated.resources.action_clear_image_cache
 import comicviewer.feature.file.generated.resources.Res
 import comicviewer.feature.file.generated.resources.file_info_label_add_collection
 import comicviewer.feature.file.generated.resources.file_info_label_add_read_later
+import comicviewer.feature.file.generated.resources.file_info_label_delete_download
+import comicviewer.feature.file.generated.resources.file_info_label_download
+import comicviewer.feature.file.generated.resources.file_info_label_download_folder
+import comicviewer.feature.file.generated.resources.file_info_label_download_queued
+import comicviewer.feature.file.generated.resources.file_info_label_downloading
 import comicviewer.feature.file.generated.resources.file_info_label_open_folder
 import comicviewer.feature.file.generated.resources.file_info_label_remove_read_later
 import org.jetbrains.compose.resources.stringResource
@@ -29,6 +34,7 @@ internal fun FileInfoButtons(
     onReadLaterClick: () -> Unit,
     onCollectionClick: () -> Unit,
     onOpenFolderClick: () -> Unit,
+    onDownloadClick: () -> Unit,
     onClearImageCacheClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -66,6 +72,54 @@ internal fun FileInfoButtons(
                 text = {
                     Text(text = stringResource(Res.string.file_info_label_open_folder))
                 },
+            )
+        }
+        val downloadState = uiState.downloadState
+        if (downloadState != FileDownloadButtonState.Hidden) {
+            val isInProgress = downloadState is FileDownloadButtonState.Queued ||
+                downloadState is FileDownloadButtonState.Downloading
+            val icon = when (downloadState) {
+                FileDownloadButtonState.DownloadBook,
+                FileDownloadButtonState.DownloadFolder,
+                -> ComicIcons.Download
+
+                FileDownloadButtonState.Queued,
+                is FileDownloadButtonState.Downloading,
+                -> ComicIcons.Close
+
+                FileDownloadButtonState.DeleteSourceDownload,
+                -> ComicIcons.Delete
+
+                FileDownloadButtonState.Hidden -> ComicIcons.Download
+            }
+            val label = when (downloadState) {
+                FileDownloadButtonState.DownloadBook ->
+                    stringResource(Res.string.file_info_label_download)
+
+                FileDownloadButtonState.Queued ->
+                    stringResource(Res.string.file_info_label_download_queued)
+
+                is FileDownloadButtonState.Downloading ->
+                    stringResource(
+                        Res.string.file_info_label_downloading,
+                        downloadState.progressPercent,
+                    )
+
+                FileDownloadButtonState.DeleteSourceDownload,
+                -> stringResource(Res.string.file_info_label_delete_download)
+
+                FileDownloadButtonState.DownloadFolder ->
+                    stringResource(Res.string.file_info_label_download_folder)
+
+                FileDownloadButtonState.Hidden -> ""
+            }
+            ActionButton(
+                modifier = Modifier.testTag("DownloadButton").fillMaxWidth(),
+                onClick = onDownloadClick,
+                icon = icon,
+                text = { Text(text = label) },
+                enabled = !uiState.downloadActionLoading,
+                loading = uiState.downloadActionLoading || isInProgress,
             )
         }
         ActionButton(

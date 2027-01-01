@@ -34,6 +34,11 @@
     <string name="file_attribute_temporary">一時ファイル</string>
     <string name="file_attribute_volume">ボリューム</string>
     <string name="file_info_label_remove_read_later">後で読むから削除</string>
+    <string name="file_info_label_download">ダウンロード</string>
+    <string name="file_info_label_downloading">ダウンロード中 %1$d%%</string>
+    <string name="file_info_label_download_queued">待機中（タップでキャンセル）</string>
+    <string name="file_info_label_download_folder">フォルダをダウンロード</string>
+    <string name="file_info_label_delete_download">ダウンロードを削除</string>
     <string name="file_label_read_completed">読了</string>
     <string name="file_label_read_percent">%1$d%% 既読</string>
 </resources>

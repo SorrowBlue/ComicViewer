@@ -13,8 +13,10 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.visible
 import androidx.compose.foundation.shape.AbsoluteCutCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Card
@@ -61,6 +63,7 @@ import com.sorrowblue.comicviewer.framework.ui.preview.PreviewMultiplatform
 import com.sorrowblue.comicviewer.framework.ui.preview.PreviewTheme
 import com.sorrowblue.comicviewer.framework.ui.preview.fake.fakeBookFile
 import comicviewer.feature.common.generated.resources.Res
+import comicviewer.feature.common.generated.resources.download_sheet_badge_downloaded
 import comicviewer.feature.common.generated.resources.file_desc_open_file_info
 import comicviewer.feature.common.generated.resources.file_label_file_count
 import comicviewer.feature.common.generated.resources.file_label_folder
@@ -93,6 +96,7 @@ fun GridFile(
     filterQuality: FilterQuality,
     modifier: Modifier = Modifier,
     colors: CardColors = CardDefaults.cardColors().copy(containerColor = Color.Transparent),
+    isDownloaded: Boolean = false,
 ) {
     Card(
         onClick = onClick,
@@ -145,6 +149,22 @@ fun GridFile(
                                 boundsTransform = { _, _ -> boundsTransform },
                                 resizeMode = scaleToBounds(contentScale, Alignment.Center),
                             ),
+                    )
+                }
+            }
+            if (isDownloaded) {
+                Surface(
+                    shape = CircleShape,
+                    color = ComicTheme.colorScheme.primaryContainer.copy(alpha = 0.9f),
+                    contentColor = ComicTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.align(Alignment.TopStart).padding(6.dp),
+                ) {
+                    Icon(
+                        imageVector = ComicIcons.Download,
+                        contentDescription = stringResource(
+                            Res.string.download_sheet_badge_downloaded,
+                        ),
+                        modifier = Modifier.padding(4.dp).size(14.dp),
                     )
                 }
             }

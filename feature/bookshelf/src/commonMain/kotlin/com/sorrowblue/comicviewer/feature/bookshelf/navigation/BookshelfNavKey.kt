@@ -10,6 +10,7 @@ import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.metadata
+import com.sorrowblue.comicviewer.feature.book.nav.BookNavKey
 import com.sorrowblue.comicviewer.feature.bookshelf.BookshelfScreenRoot
 import com.sorrowblue.comicviewer.feature.bookshelf.nav.BookshelfInfoNavKey
 import com.sorrowblue.comicviewer.feature.folder.nav.FolderNavKey
@@ -60,6 +61,15 @@ internal fun bookshelfNavEntry(navigator: Navigator) {
             onBookshelfInfoClick = dropUnlessResumed { bookshelfFolder ->
                 navigator.popNavigate<BookshelfInfoNavKey>(
                     BookshelfInfoNavKey(bookshelfFolder.bookshelf.id),
+                )
+            },
+            onOpenDownloadedBookClick = dropUnlessResumed { task ->
+                navigator.navigate(
+                    BookNavKey(
+                        bookshelfId = task.bookshelfId,
+                        path = task.filePath,
+                        name = task.fileName,
+                    ),
                 )
             },
         )

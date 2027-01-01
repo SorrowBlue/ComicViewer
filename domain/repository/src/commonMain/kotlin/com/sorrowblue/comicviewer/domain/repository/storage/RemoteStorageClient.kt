@@ -11,6 +11,7 @@ import com.sorrowblue.comicviewer.domain.model.file.FileAttribute
 import com.sorrowblue.comicviewer.domain.model.storage.RemoteException
 import com.sorrowblue.comicviewer.domain.repository.file.BookFileReader
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.io.Source
 
 /**
  * Client port for interacting with local or remote storage backends (e.g., device storage, SMB).
@@ -78,4 +79,11 @@ interface RemoteStorageClient {
      */
     @Throws(RemoteException::class, CancellationException::class)
     suspend fun getFileSize(path: String): Long
+
+    /**
+     * Opens a raw byte [Source] for reading the contents of [file].
+     */
+    @Throws(RemoteException::class, CancellationException::class)
+    suspend fun openSource(file: File): Source =
+        throw UnsupportedOperationException("openSource is not implemented")
 }

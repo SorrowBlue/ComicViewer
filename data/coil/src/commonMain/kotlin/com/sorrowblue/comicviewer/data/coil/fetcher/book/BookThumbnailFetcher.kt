@@ -21,8 +21,11 @@ import com.sorrowblue.comicviewer.domain.model.file.Book
 import com.sorrowblue.comicviewer.domain.model.file.BookFolder
 import com.sorrowblue.comicviewer.domain.model.file.BookThumbnail
 import com.sorrowblue.comicviewer.domain.repository.BookshelfRepository
+import com.sorrowblue.comicviewer.domain.repository.DownloadRepository
 import com.sorrowblue.comicviewer.domain.repository.FileRepository
 import com.sorrowblue.comicviewer.domain.repository.SettingsRepository
+import com.sorrowblue.comicviewer.domain.repository.download.LocalDownloadReader
+import com.sorrowblue.comicviewer.domain.repository.file.BookFileReader
 import com.sorrowblue.comicviewer.domain.repository.storage.RemoteStorageClient
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ClassKey
@@ -39,6 +42,8 @@ internal class BookThumbnailFetcher(
     private val bookshelfRepository: BookshelfRepository,
     private val fileRepository: FileRepository,
     private val settingsRepository: SettingsRepository,
+    private val downloadRepository: DownloadRepository,
+    private val localDownloadReader: LocalDownloadReader,
 ) : BaseFetcher<BookThumbnailMetadata>(options, diskCache) {
 
     override suspend fun doFetch(): FetchResult {
@@ -64,20 +69,13 @@ internal class BookThumbnailFetcher(
                 return cachedResult
             }
 
-            // Slow path: fetch the image from the network.
-            val bookshelf = checkNotNull(bookshelfRepository.flow(data.bookshelfId).first()) {
-                "Bookshelf not found. id: ${data.bookshelfId}"
-            }
-            val storageClient = remoteStorageClientFactory.create(bookshelf)
-            check(storageClient.exists(data.path)) {
-                "File not found. id: ${data.bookshelfId}, path: ${data.path}"
-            }
-
+            // Slow path: prefer local downloaded copy before hitting remote storage.
             var pageCount = 0
             var cacheKeyToUpdate: String? = null
+            val fileReader = openReader(book)
             val fetchResult =
-                storageClient.fileReader(book).use { fileReader ->
-                    pageCount = fileReader.pageCount()
+                fileReader.use { reader ->
+                    pageCount = reader.pageCount()
                     if (pageCount == 0 && book is BookFolder) {
                         fileRepository.updateFileType(book.toFolder())
                     }
@@ -95,7 +93,7 @@ internal class BookThumbnailFetcher(
                         // 応答をディスク キャッシュに書き込み、新しいスナップショットを開きます。
                         snapshot =
                             writeToDiskCache(snapshot = snapshot, metaData = metadata()) { sink ->
-                                fileReader.source(0).use { inputSource ->
+                                reader.source(0).use { inputSource ->
                                     resizeImage(inputSource, sink, compressFormat, quality)
                                 }
                             }
@@ -113,7 +111,7 @@ internal class BookThumbnailFetcher(
                     }
 
                     // 新しいスナップショットの読み取りに失敗した場合、またはサムネイル保存が無効な場合は応答本文を読み取ります。
-                    val source = fileReader.source(0)
+                    val source = reader.source(0)
                     cacheKeyToUpdate = book.cacheKey
                     return@use SourceFetchResult(
                         source = source.toImageSource(),
@@ -136,6 +134,25 @@ internal class BookThumbnailFetcher(
         }.onFailure {
             snapshot?.closeQuietly()
         }.getOrThrow()
+    }
+
+    private suspend fun openReader(book: Book): BookFileReader {
+        val completed = downloadRepository.findCompletedBySource(data.bookshelfId, data.path)
+        if (completed != null && localDownloadReader.exists(data.bookshelfId, data.path)) {
+            return localDownloadReader.fileReader(
+                data.bookshelfId,
+                data.path,
+                completed.isFolder,
+            )
+        }
+        val bookshelf = checkNotNull(bookshelfRepository.flow(data.bookshelfId).first()) {
+            "Bookshelf not found. id: ${data.bookshelfId}"
+        }
+        val storageClient = remoteStorageClientFactory.create(bookshelf)
+        check(storageClient.exists(data.path)) {
+            "File not found. id: ${data.bookshelfId}, path: ${data.path}"
+        }
+        return storageClient.fileReader(book)
     }
 
     private suspend fun ensureImageFolderEnabled() {
@@ -184,6 +201,8 @@ internal class BookThumbnailFetcher(
         private val bookshelfRepository: BookshelfRepository,
         private val fileRepository: FileRepository,
         private val settingsRepository: SettingsRepository,
+        private val downloadRepository: DownloadRepository,
+        private val localDownloadReader: LocalDownloadReader,
     ) : Fetcher.Factory<BookThumbnail> {
         override fun create(
             data: BookThumbnail,
@@ -199,6 +218,8 @@ internal class BookThumbnailFetcher(
             bookshelfRepository = bookshelfRepository,
             fileRepository = fileRepository,
             settingsRepository = settingsRepository,
+            downloadRepository = downloadRepository,
+            localDownloadReader = localDownloadReader,
         )
     }
 }

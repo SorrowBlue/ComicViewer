@@ -22,6 +22,7 @@ import dev.zacsweers.metro.ContributesBinding
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
+import kotlinx.io.Source
 import logcat.asLog
 import logcat.logcat
 
@@ -82,6 +83,12 @@ internal class RemoteStorageClientImpl(
     override suspend fun getFileSize(path: String): Long = runRemote {
         withContext(dispatcher) {
             fileClient.fileSize(path = path)
+        }
+    }
+
+    override suspend fun openSource(file: File): Source = runRemote {
+        withContext(dispatcher) {
+            fileClient.source(file)
         }
     }
 

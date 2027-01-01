@@ -19,6 +19,8 @@ import com.sorrowblue.comicviewer.domain.model.collection.CollectionCriteria
 import com.sorrowblue.comicviewer.domain.model.collection.CollectionFile
 import com.sorrowblue.comicviewer.domain.model.collection.CollectionId
 import com.sorrowblue.comicviewer.domain.model.common.Resource
+import com.sorrowblue.comicviewer.domain.model.download.DownloadStatus
+import com.sorrowblue.comicviewer.domain.model.download.DownloadTask
 import com.sorrowblue.comicviewer.domain.model.file.Book
 import com.sorrowblue.comicviewer.domain.model.file.BookFile
 import com.sorrowblue.comicviewer.domain.model.file.BookThumbnail
@@ -42,15 +44,19 @@ import com.sorrowblue.comicviewer.domain.repository.BookPageRepository
 import com.sorrowblue.comicviewer.domain.repository.BookshelfRepository
 import com.sorrowblue.comicviewer.domain.repository.CollectionFileRepository
 import com.sorrowblue.comicviewer.domain.repository.CollectionRepository
+import com.sorrowblue.comicviewer.domain.repository.DownloadRepository
 import com.sorrowblue.comicviewer.domain.repository.FileRepository
 import com.sorrowblue.comicviewer.domain.repository.FileRepositoryQueryError
 import com.sorrowblue.comicviewer.domain.repository.ImageCacheRepository
 import com.sorrowblue.comicviewer.domain.repository.ReadLaterFileRepository
 import com.sorrowblue.comicviewer.domain.repository.SettingsRepository
+import com.sorrowblue.comicviewer.domain.repository.download.DownloadFileStorage
 import com.sorrowblue.comicviewer.domain.repository.file.BookFileReader
 import com.sorrowblue.comicviewer.domain.repository.storage.RemoteStorageClient
 import com.sorrowblue.comicviewer.domain.repository.storage.StorageConnectionManager
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.io.Source
 
 internal open class StubImageCacheRepository : ImageCacheRepository {
     override suspend fun deleteThumbnails(list: List<String>) = Unit
@@ -342,9 +348,114 @@ internal open class StubBookPageRepository : BookPageRepository {
     var closeIdleReadersCallCount: Int = 0
         private set
 
+    val closeReadersForCalls = mutableListOf<Pair<BookshelfId, String?>>()
+
     override suspend fun openSession(book: Book): BookPageSession = TODO()
 
     override suspend fun closeIdleReaders() {
         closeIdleReadersCallCount++
     }
+
+    override suspend fun closeReadersFor(bookshelfId: BookshelfId, pathPrefix: String?) {
+        closeReadersForCalls.add(bookshelfId to pathPrefix)
+    }
+}
+
+internal open class StubDownloadRepository : DownloadRepository {
+    override fun observeAll(): Flow<List<DownloadTask>> = flowOf(emptyList())
+
+    override fun observeByBookshelf(bookshelfId: BookshelfId): Flow<List<DownloadTask>> =
+        flowOf(emptyList())
+
+    override fun observeBySource(bookshelfId: BookshelfId, filePath: String): Flow<DownloadTask?> =
+        flowOf(null)
+
+    override suspend fun findBySource(bookshelfId: BookshelfId, filePath: String): DownloadTask? =
+        null
+
+    override suspend fun findCompletedBySource(
+        bookshelfId: BookshelfId,
+        filePath: String,
+    ): DownloadTask? = null
+
+    override suspend fun findNextQueued(): DownloadTask? = null
+
+    override suspend fun findByStatuses(statuses: Set<DownloadStatus>): List<DownloadTask> =
+        emptyList()
+
+    override suspend fun findCompletedReadTasks(): List<DownloadTask> = emptyList()
+
+    override suspend fun ensureSourceFilesExist(
+        bookshelfId: BookshelfId,
+        books: List<Book>,
+        ancestorFolders: List<Folder>,
+    ) = Unit
+
+    override suspend fun upsert(task: DownloadTask) = Unit
+
+    override suspend fun upsertAll(tasks: List<DownloadTask>) = Unit
+
+    override suspend fun updateStatus(
+        bookshelfId: BookshelfId,
+        filePath: String,
+        status: DownloadStatus,
+        errorMessage: String?,
+    ) = Unit
+
+    override suspend fun markCompleted(bookshelfId: BookshelfId, filePath: String, size: Long) =
+        Unit
+
+    override suspend fun updateProgress(
+        bookshelfId: BookshelfId,
+        filePath: String,
+        bytesDownloaded: Long,
+        totalBytes: Long,
+        filesDownloaded: Int,
+        totalFiles: Int,
+    ) = Unit
+
+    override suspend fun resetDownloadingToQueued(): Int = 0
+
+    override suspend fun deleteBySource(bookshelfId: BookshelfId, filePath: String) = Unit
+
+    override suspend fun deleteByBookshelf(bookshelfId: BookshelfId) = Unit
+
+    override suspend fun deleteAll() = Unit
+}
+
+internal open class StubDownloadFileStorage : DownloadFileStorage {
+    val deletedBookshelfDirs = mutableListOf<BookshelfId>()
+
+    override fun rootPath(): String = "/app/downloads"
+
+    override fun resolveLocalPath(sourceBookshelfId: BookshelfId, sourcePath: String): String =
+        "/app/downloads/bookshelf_${sourceBookshelfId.value}/${sourcePath.trimStart('/')}"
+
+    override suspend fun saveFileAtomically(
+        targetPath: String,
+        source: Source,
+        onProgress: suspend (Long) -> Unit,
+    ): Long = 0L
+
+    override suspend fun saveFolderAtomically(
+        targetPath: String,
+        entries: List<Pair<String, suspend () -> Source>>,
+        onProgress: suspend (Int, Int, Long) -> Unit,
+    ): Long = 0L
+
+    override suspend fun exists(path: String): Boolean = false
+
+    override suspend fun fileSize(path: String): Long = 0L
+
+    override suspend fun totalUsedBytes(): Long = 0L
+
+    override suspend fun deletePathAndPruneEmptyParents(targetPath: String) = Unit
+
+    override suspend fun deleteBookshelfDir(bookshelfId: BookshelfId) {
+        deletedBookshelfDirs.add(bookshelfId)
+    }
+
+    override suspend fun deleteAll() = Unit
+
+    override suspend fun cleanupOrphanedPartFiles() = Unit
 }

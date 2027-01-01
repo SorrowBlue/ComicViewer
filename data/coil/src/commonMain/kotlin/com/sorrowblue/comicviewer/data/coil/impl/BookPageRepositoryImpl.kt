@@ -16,6 +16,8 @@ import com.sorrowblue.comicviewer.domain.model.file.BookFile
 import com.sorrowblue.comicviewer.domain.model.file.BookFolder
 import com.sorrowblue.comicviewer.domain.repository.BookPageRepository
 import com.sorrowblue.comicviewer.domain.repository.BookshelfRepository
+import com.sorrowblue.comicviewer.domain.repository.DownloadRepository
+import com.sorrowblue.comicviewer.domain.repository.download.LocalDownloadReader
 import com.sorrowblue.comicviewer.domain.repository.file.BookFileReader
 import com.sorrowblue.comicviewer.domain.repository.storage.RemoteStorageClient
 import dev.zacsweers.metro.AppScope
@@ -90,6 +92,9 @@ internal class BookPageRepositoryImpl(private val bookPageReaderPool: BookPageRe
         bookPageReaderPool.acquireLease(book)
 
     override suspend fun closeIdleReaders() = bookPageReaderPool.closeIdleReaders()
+
+    override suspend fun closeReadersFor(bookshelfId: BookshelfId, pathPrefix: String?) =
+        bookPageReaderPool.closeReadersFor(bookshelfId, pathPrefix)
 }
 
 /**
@@ -105,6 +110,8 @@ internal class BookPageRepositoryImpl(private val bookPageReaderPool: BookPageRe
 internal class BookPageReaderPool(
     private val remoteStorageClientFactory: RemoteStorageClient.Factory,
     private val bookshelfRepository: BookshelfRepository,
+    private val downloadRepository: DownloadRepository,
+    private val localDownloadReader: LocalDownloadReader,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
     private val poolMutex = Mutex()
@@ -164,6 +171,23 @@ internal class BookPageReaderPool(
         idleEntries.forEach { it.closeReader() }
     }
 
+    suspend fun closeReadersFor(bookshelfId: BookshelfId, pathPrefix: String? = null) {
+        val normalizedPrefix = pathPrefix?.trimEnd('/', '\\')
+        val matchingEntries = poolMutex.withLock {
+            val matched = entries.entries.filter { (_, entry) ->
+                entry.matchesTarget(bookshelfId, normalizedPrefix)
+            }
+            val toClose = matched.map { (key, entry) ->
+                entries.remove(key)
+                entry.leaseCount = 0
+                entry.closeReaderWhenIdle = true
+                entry
+            }
+            toClose
+        }
+        matchingEntries.forEach { it.closeReaderAndClearCache() }
+    }
+
     suspend fun clearPageCache(bookshelfId: BookshelfId, paths: Set<String> = emptySet()) {
         val matchingEntries = poolMutex.withLock {
             entries.values.filter { entry ->
@@ -221,6 +245,21 @@ internal class BookPageReaderPool(
 
     @OptIn(InternalDataApi::class)
     private suspend fun openFileReader(descriptor: BookDescriptor): BookFileReader {
+        if (descriptor.bookshelfId != BookshelfId()) {
+            val completed = downloadRepository.findCompletedBySource(
+                descriptor.bookshelfId,
+                descriptor.path,
+            )
+            if (completed != null &&
+                localDownloadReader.exists(descriptor.bookshelfId, descriptor.path)
+            ) {
+                return localDownloadReader.fileReader(
+                    descriptor.bookshelfId,
+                    descriptor.path,
+                    descriptor.isFolder,
+                )
+            }
+        }
         val bookshelf = if (descriptor.bookshelfId == BookshelfId()) {
             ShareContents
         } else {
@@ -280,6 +319,26 @@ internal class BookPageReaderPool(
         suspend fun clearPageCache() {
             ioMutex.withLock {
                 pageCache.clear()
+            }
+        }
+
+        fun matchesTarget(targetBookshelfId: BookshelfId, normalizedPrefix: String?): Boolean {
+            if (bookshelfId != targetBookshelfId) return false
+            if (normalizedPrefix == null) return true
+            return path.trimEnd('/', '\\') == normalizedPrefix ||
+                path.startsWith("$normalizedPrefix/") ||
+                path.startsWith("$normalizedPrefix\\")
+        }
+
+        suspend fun closeReaderAndClearCache() {
+            val readerToClose = ioMutex.withLock {
+                pageCache.clear()
+                activeReader.also { activeReader = null }
+            }
+            if (readerToClose != null) {
+                withContext(NonCancellable + ioDispatcher) {
+                    readerToClose.closeQuietly()
+                }
             }
         }
 

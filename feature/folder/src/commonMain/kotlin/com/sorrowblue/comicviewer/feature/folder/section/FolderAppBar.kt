@@ -10,11 +10,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AppBarRow
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
@@ -34,6 +40,9 @@ import com.sorrowblue.comicviewer.framework.ui.material3.clickableItem
 import com.sorrowblue.comicviewer.framework.ui.material3.settingsItem
 import com.sorrowblue.comicviewer.framework.ui.preview.PreviewTheme
 import comicviewer.feature.common.generated.resources.action_clear_image_cache
+import comicviewer.feature.common.generated.resources.action_download_folder
+import comicviewer.feature.common.generated.resources.action_manage_downloads
+import comicviewer.feature.common.generated.resources.filter_downloaded_only
 import comicviewer.feature.folder.generated.resources.Res
 import comicviewer.feature.folder.generated.resources.folder_label_search
 import org.jetbrains.compose.resources.stringResource
@@ -49,6 +58,9 @@ internal fun FolderAppBar(
     onGridSizeClick: () -> Unit,
     onHiddenFilesChange: (Boolean) -> Unit,
     onFileListDisplayChange: (FileListDisplay) -> Unit,
+    onDownloadFolderClick: () -> Unit,
+    onManageDownloadsClick: () -> Unit,
+    onDownloadedOnlyToggle: () -> Unit,
     onClearImageCacheClick: () -> Unit,
     modifier: Modifier = Modifier,
     scrollBehavior: TopAppBarScrollBehavior? = null,
@@ -61,7 +73,28 @@ internal fun FolderAppBar(
                 BackIconButton(onClick = onBackClick)
             },
             actions = {
-                AppBarRow(maxItemCount = 2, modifier = Modifier.testTag("AppBarMenu")) {
+                IconButton(
+                    onClick = onManageDownloadsClick,
+                    modifier = Modifier.testTag("ManageDownloadsButton"),
+                ) {
+                    BadgedBox(
+                        badge = {
+                            if (uiState.activeDownloadCount > 0) {
+                                Badge {
+                                    Text(text = uiState.activeDownloadCount.toString())
+                                }
+                            }
+                        },
+                    ) {
+                        Icon(
+                            imageVector = ComicIcons.Download,
+                            contentDescription = stringResource(
+                                FeatureCommonResString.action_manage_downloads,
+                            ),
+                        )
+                    }
+                }
+                AppBarRow(maxItemCount = 1, modifier = Modifier.testTag("AppBarMenu")) {
                     clickableItem(
                         onClick = onSearchClick,
                         icon = {
@@ -81,6 +114,21 @@ internal fun FolderAppBar(
                         checked = uiState.showHiddenFiles,
                         onCheckedChange = onHiddenFilesChange,
                     )
+                    if (uiState.canDownloadFolder) {
+                        clickableItem(
+                            onClick = onDownloadFolderClick,
+                            icon = {
+                                Icon(
+                                    ComicIcons.Download,
+                                    stringResource(FeatureCommonResString.action_download_folder),
+                                )
+                            },
+                            label = {
+                                stringResource(FeatureCommonResString.action_download_folder)
+                            },
+                            testTag = "DownloadFolderButton",
+                        )
+                    }
                     clickableItem(
                         onClick = onClearImageCacheClick,
                         icon = {
@@ -99,17 +147,39 @@ internal fun FolderAppBar(
         )
         AdaptiveAppBar(
             title = {
-                Row(modifier = Modifier.fillMaxWidth().padding(8.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+                ) {
                     SortTypeItem(
                         sortType = uiState.sortType,
                         sortScope = uiState.sortScope,
-                        onSortScopeClick = {
-                            onSortScopeClick(it)
-                        },
-                        onClick = {
-                            onSortClick(it)
-                        },
+                        onSortScopeClick = onSortScopeClick,
+                        onClick = onSortClick,
                     )
+                    if (uiState.canDownloadFolder) {
+                        Spacer(Modifier.size(8.dp))
+                        FilterChip(
+                            selected = uiState.downloadedOnly,
+                            onClick = onDownloadedOnlyToggle,
+                            label = {
+                                Text(
+                                    stringResource(FeatureCommonResString.filter_downloaded_only),
+                                )
+                            },
+                            leadingIcon = if (uiState.downloadedOnly) {
+                                {
+                                    Icon(
+                                        imageVector = ComicIcons.Check,
+                                        contentDescription = null,
+                                    )
+                                }
+                            } else {
+                                null
+                            },
+                            modifier = Modifier.testTag("DownloadedOnlyFilterChip"),
+                        )
+                    }
                     Spacer(Modifier.weight(1f))
                     FileListDisplayItem(
                         fileListDisplay = uiState.fileListDisplay,
@@ -133,6 +203,7 @@ private fun FolderAppBarPreview() {
                 title = "Folder Name",
                 sortType = SortType.Name(true),
                 sortScope = FolderSortScope.FolderOnly,
+                canDownloadFolder = true,
             ),
             onBackClick = {},
             onSearchClick = {},
@@ -142,6 +213,9 @@ private fun FolderAppBarPreview() {
             onGridSizeClick = {},
             onHiddenFilesChange = {},
             onFileListDisplayChange = {},
+            onDownloadFolderClick = {},
+            onManageDownloadsClick = {},
+            onDownloadedOnlyToggle = {},
             onClearImageCacheClick = {},
         )
     }

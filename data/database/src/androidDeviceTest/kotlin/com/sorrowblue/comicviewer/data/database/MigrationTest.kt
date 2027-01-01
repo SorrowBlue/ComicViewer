@@ -25,6 +25,7 @@ private val ALL_MIGRATIONS = listOf(
     ComicViewerDatabase_AutoMigration_8_9_Impl(),
     ComicViewerDatabase.ManualMigration9to10(),
     ComicViewerDatabase_AutoMigration_9_10_Impl(),
+    ComicViewerDatabase_AutoMigration_10_11_Impl(),
 )
 private const val TEST_DB = "migration-test"
 

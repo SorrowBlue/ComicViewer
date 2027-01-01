@@ -13,6 +13,8 @@ import com.sorrowblue.comicviewer.domain.model.bookshelf.DeviceStorage
 import com.sorrowblue.comicviewer.domain.model.bookshelf.ShareContents
 import com.sorrowblue.comicviewer.domain.model.common.InternalDataApi
 import com.sorrowblue.comicviewer.domain.model.common.Resource
+import com.sorrowblue.comicviewer.domain.model.download.DownloadStatus
+import com.sorrowblue.comicviewer.domain.model.download.DownloadTask
 import com.sorrowblue.comicviewer.domain.model.file.Book
 import com.sorrowblue.comicviewer.domain.model.file.BookFile
 import com.sorrowblue.comicviewer.domain.model.file.BookFolder
@@ -28,8 +30,10 @@ import com.sorrowblue.comicviewer.domain.model.settings.Settings
 import com.sorrowblue.comicviewer.domain.model.settings.ViewerSettings
 import com.sorrowblue.comicviewer.domain.model.settings.folder.FolderDisplaySettings
 import com.sorrowblue.comicviewer.domain.model.storage.RemoteException
+import com.sorrowblue.comicviewer.domain.repository.DownloadRepository
 import com.sorrowblue.comicviewer.domain.repository.FileRepositoryQueryError
 import com.sorrowblue.comicviewer.domain.repository.SettingsRepository
+import com.sorrowblue.comicviewer.domain.repository.download.LocalDownloadReader
 import com.sorrowblue.comicviewer.domain.repository.file.BookFileReader
 import com.sorrowblue.comicviewer.domain.repository.storage.RemoteStorageClient
 import com.sorrowblue.comicviewer.framework.test.MediumTest
@@ -101,6 +105,8 @@ internal class FileRepositoryImplSyncTest : DatabaseTest() {
             factory = FileModelRemoteMediator.Factory { _, _ -> error("Unused") },
             remoteStorageClientFactory = fakeRemoteStorageClientFactory { client },
             settingsRepository = FakeSettingsRepository(FolderSettings(resolveImageFolder = true)),
+            downloadRepository = createDownloadRepository(testScheduler),
+            localDownloadReader = FakeLocalDownloadReader(),
             dispatcher = UnconfinedTestDispatcher(testScheduler),
         )
 
@@ -151,6 +157,8 @@ internal class FileRepositoryImplSyncTest : DatabaseTest() {
             factory = FileModelRemoteMediator.Factory { _, _ -> error("Unused") },
             remoteStorageClientFactory = fakeRemoteStorageClientFactory { client },
             settingsRepository = FakeSettingsRepository(FolderSettings(resolveImageFolder = false)),
+            downloadRepository = createDownloadRepository(testScheduler),
+            localDownloadReader = FakeLocalDownloadReader(),
             dispatcher = UnconfinedTestDispatcher(testScheduler),
         )
 
@@ -198,6 +206,8 @@ internal class FileRepositoryImplSyncTest : DatabaseTest() {
             factory = FileModelRemoteMediator.Factory { _, _ -> error("Unused") },
             remoteStorageClientFactory = fakeRemoteStorageClientFactory { client },
             settingsRepository = FakeSettingsRepository(FolderSettings(resolveImageFolder = true)),
+            downloadRepository = createDownloadRepository(testScheduler),
+            localDownloadReader = FakeLocalDownloadReader(),
             dispatcher = UnconfinedTestDispatcher(testScheduler),
         )
 
@@ -223,6 +233,8 @@ internal class FileRepositoryImplSyncTest : DatabaseTest() {
                 }
             },
             settingsRepository = FakeSettingsRepository(),
+            downloadRepository = createDownloadRepository(testScheduler),
+            localDownloadReader = FakeLocalDownloadReader(),
             dispatcher = UnconfinedTestDispatcher(testScheduler),
         )
         val notFoundResult = notFoundRepo.syncBook(bookshelf, "/missing.cbz")
@@ -241,6 +253,8 @@ internal class FileRepositoryImplSyncTest : DatabaseTest() {
                 }
             },
             settingsRepository = FakeSettingsRepository(),
+            downloadRepository = createDownloadRepository(testScheduler),
+            localDownloadReader = FakeLocalDownloadReader(),
             dispatcher = UnconfinedTestDispatcher(testScheduler),
         )
         val serverErrorResult = serverErrorRepo.syncBook(bookshelf, "/err.cbz")
@@ -287,6 +301,8 @@ internal class FileRepositoryImplSyncTest : DatabaseTest() {
                 client
             },
             settingsRepository = FakeSettingsRepository(),
+            downloadRepository = createDownloadRepository(testScheduler),
+            localDownloadReader = FakeLocalDownloadReader(),
             dispatcher = UnconfinedTestDispatcher(testScheduler),
         )
 
@@ -325,6 +341,8 @@ internal class FileRepositoryImplSyncTest : DatabaseTest() {
                 }
             },
             settingsRepository = FakeSettingsRepository(),
+            downloadRepository = createDownloadRepository(testScheduler),
+            localDownloadReader = FakeLocalDownloadReader(),
             dispatcher = UnconfinedTestDispatcher(testScheduler),
         )
 
@@ -440,5 +458,84 @@ internal class FileRepositoryImplSyncTest : DatabaseTest() {
         override suspend fun updateCollectionSettings(
             transform: suspend (CollectionSettings) -> CollectionSettings,
         ) = Unit
+    }
+
+    @Test
+    fun syncBookUsesLocalDownloadWithoutRemoteCall() = runTest {
+        val bookshelf = insertBookshelf(1)
+        val book = BookFile(
+            bookshelfId = bookshelf.id,
+            name = "offline.cbz",
+            parent = "/comics/",
+            path = "/comics/offline.cbz",
+            size = 1024L,
+            lastModifier = 100L,
+            isHidden = false,
+            totalPageCount = 0,
+            lastPageRead = 3,
+            lastReadTime = 999L,
+        )
+        database.fileDao().upsert(FileEntity.fromModel(book))
+        val downloadRepo = createDownloadRepository(testScheduler)
+        downloadRepo.upsert(
+            DownloadTask(
+                bookshelfId = bookshelf.id,
+                filePath = book.path,
+                fileName = book.name,
+                isFolder = false,
+                status = DownloadStatus.COMPLETED,
+            ),
+        )
+        var remoteCalled = false
+        val repo = FileRepositoryImpl(
+            dao = database.fileDao(),
+            factory = FileModelRemoteMediator.Factory { _, _ -> error("Unused") },
+            remoteStorageClientFactory = fakeRemoteStorageClientFactory {
+                remoteCalled = true
+                error("Should not hit remote")
+            },
+            settingsRepository = FakeSettingsRepository(),
+            downloadRepository = downloadRepo,
+            localDownloadReader = FakeLocalDownloadReader(
+                existingBooks = setOf(bookshelf.id to book.path),
+                pageCountValue = 25,
+            ),
+            dispatcher = UnconfinedTestDispatcher(testScheduler),
+        )
+
+        val result = repo.syncBook(bookshelf, book.path)
+        val synced = assertIs<Resource.Success<Book>>(result).data
+        assertEquals(25, synced.totalPageCount)
+        assertEquals(3, synced.lastPageRead)
+        assertEquals(false, remoteCalled)
+    }
+
+    private fun createDownloadRepository(
+        scheduler: kotlinx.coroutines.test.TestCoroutineScheduler,
+    ): DownloadRepository = DownloadRepositoryImpl(
+        downloadTaskDao = database.downloadTaskDao(),
+        bookshelfDao = database.bookshelfDao(),
+        fileDao = database.fileDao(),
+        dispatcher = UnconfinedTestDispatcher(scheduler),
+    )
+
+    private class FakeLocalDownloadReader(
+        private val existingBooks: Set<Pair<BookshelfId, String>> = emptySet(),
+        private val pageCountValue: Int = 0,
+    ) : LocalDownloadReader {
+        override suspend fun exists(bookshelfId: BookshelfId, filePath: String): Boolean =
+            (bookshelfId to filePath) in existingBooks
+
+        override suspend fun fileReader(
+            bookshelfId: BookshelfId,
+            filePath: String,
+            isFolder: Boolean,
+        ): BookFileReader = error("Unused")
+
+        override suspend fun pageCount(
+            bookshelfId: BookshelfId,
+            filePath: String,
+            isFolder: Boolean,
+        ): Int = pageCountValue
     }
 }

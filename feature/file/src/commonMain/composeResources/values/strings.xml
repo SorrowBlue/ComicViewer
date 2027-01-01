@@ -38,6 +38,11 @@
     <string name="file_attribute_temporary">Temporary</string>
     <string name="file_attribute_volume">Volume</string>
     <string name="file_info_label_remove_read_later">Remove from Read later</string>
+    <string name="file_info_label_download">Download</string>
+    <string name="file_info_label_downloading">Downloading %1$d%%</string>
+    <string name="file_info_label_download_queued">Queued (tap to cancel)</string>
+    <string name="file_info_label_download_folder">Download folder</string>
+    <string name="file_info_label_delete_download">Delete download</string>
     <string name="file_label_read_completed">Completed</string>
     <string name="file_label_read_percent">%1$d%% Read</string>
 

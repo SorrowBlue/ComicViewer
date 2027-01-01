@@ -25,6 +25,7 @@ import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Dataset
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DisplaySettings
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.FirstPage
@@ -42,6 +43,7 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.OpenInBrowser
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.RemoveRedEye
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.SdStorage
@@ -85,6 +87,7 @@ object ComicIcons {
     val Image = Icons.Outlined.Image
     val FolderOpen = Icons.Outlined.FolderOpen
     val DisplaySettings = Icons.Outlined.DisplaySettings
+    val Download = Icons.Outlined.Download
     val Settings = Icons.Outlined.Settings
     val MoreVert = Icons.Outlined.MoreVert
     val ClearAll = Icons.Outlined.ClearAll
@@ -97,6 +100,7 @@ object ComicIcons {
     val Notifications = Icons.Outlined.Notifications
     val CollectionsBookmark = Icons.Outlined.CollectionsBookmark
     val OpenInBrowser = Icons.Outlined.OpenInBrowser
+    val Refresh = Icons.Outlined.Refresh
     val FirstPage = Icons.Outlined.FirstPage
     val LastPage = Icons.AutoMirrored.Outlined.LastPage
 }

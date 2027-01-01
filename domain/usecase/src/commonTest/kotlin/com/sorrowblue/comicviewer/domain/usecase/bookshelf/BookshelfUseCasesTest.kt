@@ -15,6 +15,8 @@ import com.sorrowblue.comicviewer.domain.model.common.Resource
 import com.sorrowblue.comicviewer.domain.repository.bookshelf.BookshelfScanManager
 import com.sorrowblue.comicviewer.domain.usecase.StubBookPageRepository
 import com.sorrowblue.comicviewer.domain.usecase.StubBookshelfRepository
+import com.sorrowblue.comicviewer.domain.usecase.StubDownloadFileStorage
+import com.sorrowblue.comicviewer.domain.usecase.StubDownloadRepository
 import com.sorrowblue.comicviewer.domain.usecase.StubStorageConnectionManager
 import com.sorrowblue.comicviewer.domain.usecase.invoke
 import com.sorrowblue.comicviewer.domain.usecase.storage.CloseIdleStorageConnectionsUseCaseImpl
@@ -139,6 +141,9 @@ class BookshelfUseCasesTest {
         var updatedId: BookshelfId? = null
         var updatedFlag: Boolean? = null
         val connectionManager = StubStorageConnectionManager()
+        val downloadStorage = StubDownloadFileStorage()
+        val bookPageRepository = StubBookPageRepository()
+        val deletedDownloadShelves = mutableListOf<BookshelfId>()
 
         val useCase = UpdateDeletionFlagUseCaseImpl(
             bookshelfRepository = object : StubBookshelfRepository() {
@@ -150,6 +155,13 @@ class BookshelfUseCasesTest {
                 }
             },
             storageConnectionManager = connectionManager,
+            downloadRepository = object : StubDownloadRepository() {
+                override suspend fun deleteByBookshelf(bookshelfId: BookshelfId) {
+                    deletedDownloadShelves.add(bookshelfId)
+                }
+            },
+            downloadFileStorage = downloadStorage,
+            bookPageRepository = bookPageRepository,
         )
 
         val result = useCase(UpdateDeletionFlagUseCase.Request(bookshelfId, true))
@@ -158,6 +170,12 @@ class BookshelfUseCasesTest {
         assertEquals(bookshelfId, updatedId)
         assertEquals(true, updatedFlag)
         assertEquals(listOf<Bookshelf>(bookshelf), connectionManager.disconnectedBookshelves)
+        assertEquals(
+            listOf<Pair<BookshelfId, String?>>(bookshelfId to null),
+            bookPageRepository.closeReadersForCalls,
+        )
+        assertEquals(listOf(bookshelfId), downloadStorage.deletedBookshelfDirs)
+        assertEquals(listOf(bookshelfId), deletedDownloadShelves)
     }
 
     @Test
@@ -174,6 +192,9 @@ class BookshelfUseCasesTest {
                 }
             },
             storageConnectionManager = connectionManager,
+            downloadRepository = StubDownloadRepository(),
+            downloadFileStorage = StubDownloadFileStorage(),
+            bookPageRepository = StubBookPageRepository(),
         )
 
         val result = useCase(UpdateDeletionFlagUseCase.Request(bookshelfId, false))
@@ -197,6 +218,9 @@ class BookshelfUseCasesTest {
                 ): Unit = error("Update failed")
             },
             storageConnectionManager = connectionManager,
+            downloadRepository = StubDownloadRepository(),
+            downloadFileStorage = StubDownloadFileStorage(),
+            bookPageRepository = StubBookPageRepository(),
         )
 
         val result = useCase(UpdateDeletionFlagUseCase.Request(bookshelfId, true))
@@ -215,6 +239,9 @@ class BookshelfUseCasesTest {
                 ): Unit = throw CancellationException("Cancelled")
             },
             storageConnectionManager = StubStorageConnectionManager(),
+            downloadRepository = StubDownloadRepository(),
+            downloadFileStorage = StubDownloadFileStorage(),
+            bookPageRepository = StubBookPageRepository(),
         )
 
         assertFailsWith<CancellationException> {

@@ -5,9 +5,13 @@
 package com.sorrowblue.comicviewer.feature.folder
 
 import androidx.paging.PagingData
+import com.sorrowblue.comicviewer.domain.model.bookshelf.Bookshelf
 import com.sorrowblue.comicviewer.domain.model.bookshelf.BookshelfId
+import com.sorrowblue.comicviewer.domain.model.bookshelf.SmbServer
 import com.sorrowblue.comicviewer.domain.model.common.InternalDataApi
 import com.sorrowblue.comicviewer.domain.model.common.Resource
+import com.sorrowblue.comicviewer.domain.model.download.DownloadStatus
+import com.sorrowblue.comicviewer.domain.model.download.DownloadTask
 import com.sorrowblue.comicviewer.domain.model.file.File
 import com.sorrowblue.comicviewer.domain.model.file.Folder
 import com.sorrowblue.comicviewer.domain.model.settings.folder.FolderDisplaySettings
@@ -17,6 +21,15 @@ import com.sorrowblue.comicviewer.domain.model.settings.folder.SortType
 import com.sorrowblue.comicviewer.domain.model.settings.folder.isSameFolderPath
 import com.sorrowblue.comicviewer.domain.model.settings.folder.isSubfolderPath
 import com.sorrowblue.comicviewer.domain.usecase.ClearImageCacheUseCase
+import com.sorrowblue.comicviewer.domain.usecase.bookshelf.FlowBookshelfUseCase
+import com.sorrowblue.comicviewer.domain.usecase.download.CancelDownloadUseCase
+import com.sorrowblue.comicviewer.domain.usecase.download.ClearAllDownloadsUseCase
+import com.sorrowblue.comicviewer.domain.usecase.download.DeleteCompletedDownloadsUseCase
+import com.sorrowblue.comicviewer.domain.usecase.download.DeleteDownloadedBookUseCase
+import com.sorrowblue.comicviewer.domain.usecase.download.EnqueueDownloadUseCase
+import com.sorrowblue.comicviewer.domain.usecase.download.GetDownloadUsageUseCase
+import com.sorrowblue.comicviewer.domain.usecase.download.ObserveDownloadTasksUseCase
+import com.sorrowblue.comicviewer.domain.usecase.download.RetryDownloadUseCase
 import com.sorrowblue.comicviewer.domain.usecase.file.GetFileUseCase
 import com.sorrowblue.comicviewer.domain.usecase.file.PagingFileUseCase
 import com.sorrowblue.comicviewer.domain.usecase.settings.ManageFolderDisplaySettingsUseCase
@@ -24,6 +37,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -58,7 +72,7 @@ class FolderViewModelTest {
     }
 
     @Test
-    fun uiState_reflectsCurrentSortScopeAndSortTypeAcrossAllScopes() = runTest(testDispatcher) {
+    fun uiStateReflectsCurrentSortScopeAndSortTypeAcrossAllScopes() = runTest(testDispatcher) {
         val fakeSettingsUseCase = FakeManageFolderDisplaySettingsUseCase(
             FolderDisplaySettings(sortType = SortType.Name(true)),
         )
@@ -72,14 +86,12 @@ class FolderViewModelTest {
         }
         advanceUntilIdle()
 
-        // Initially Global + Name(true)
         assertEquals(
             FolderSortScope.Global,
             viewModel.uiState.value.folderAppBarUiState.sortScope,
         )
         assertEquals(SortType.Name(true), viewModel.uiState.value.folderAppBarUiState.sortType)
 
-        // Switch to FolderOnly + Date(false)
         viewModel.onSortScopeClick(FolderSortScope.FolderOnly)
         viewModel.onSortClick(SortType.Date(false))
         advanceUntilIdle()
@@ -90,7 +102,6 @@ class FolderViewModelTest {
         )
         assertEquals(SortType.Date(false), viewModel.uiState.value.folderAppBarUiState.sortType)
 
-        // Switch to Subfolders
         viewModel.onSortScopeClick(FolderSortScope.Subfolders)
         advanceUntilIdle()
 
@@ -102,7 +113,7 @@ class FolderViewModelTest {
     }
 
     @Test
-    fun onSortClick_emitsReloadOnlyWhenEffectiveSortTypeChanges() = runTest(testDispatcher) {
+    fun onSortClickEmitsReloadOnlyWhenEffectiveSortTypeChanges() = runTest(testDispatcher) {
         val fakeSettingsUseCase = FakeManageFolderDisplaySettingsUseCase(
             FolderDisplaySettings(sortType = SortType.Name(true)),
         )
@@ -116,24 +127,18 @@ class FolderViewModelTest {
         }
         advanceUntilIdle()
 
-        // Selecting the same sort type does not emit Reload
         viewModel.onSortClick(SortType.Name(true))
         advanceUntilIdle()
         assertTrue(emittedEvents.isEmpty())
 
-        // Selecting a different sort type emits Reload
         viewModel.onSortClick(SortType.Size(false))
         advanceUntilIdle()
         assertEquals(listOf<FolderScreenUiEvent>(FolderScreenUiEvent.Reload), emittedEvents)
     }
 
     @Test
-    fun onSortScopeClick_emitsReloadWhenScopeSwitchChangesEffectiveSortType() =
+    fun onSortScopeClickEmitsReloadWhenScopeSwitchChangesEffectiveSortType() =
         runTest(testDispatcher) {
-            // Regression test for Bug 2:
-            // Global is Name(true), /manga has FolderOnly(Date(false)).
-            // Switching /manga from FolderOnly to Global changes effective sort from Date(false) to Name(true),
-            // which MUST emit FolderScreenUiEvent.Reload.
             val fakeSettingsUseCase = FakeManageFolderDisplaySettingsUseCase(
                 FolderDisplaySettings(
                     sortType = SortType.Name(true),
@@ -162,7 +167,6 @@ class FolderViewModelTest {
 
             assertEquals(SortType.Date(false), viewModel.uiState.value.folderAppBarUiState.sortType)
 
-            // Switch from FolderOnly(Date(false)) -> Global(Name(true))
             viewModel.onSortScopeClick(FolderSortScope.Global)
             advanceUntilIdle()
 
@@ -178,7 +182,7 @@ class FolderViewModelTest {
         }
 
     @Test
-    fun subfolderViewModel_inheritsSubfoldersAndCanOptIntoGlobalOrOverride() =
+    fun subfolderViewModelInheritsSubfoldersAndCanOptIntoGlobalOrOverride() =
         runTest(testDispatcher) {
             val fakeSettingsUseCase = FakeManageFolderDisplaySettingsUseCase(
                 FolderDisplaySettings(
@@ -206,7 +210,6 @@ class FolderViewModelTest {
             }
             advanceUntilIdle()
 
-            // Subfolder initially inherits Subfolders(Date(false)) from parent
             assertEquals(
                 FolderSortScope.Subfolders,
                 subViewModel.uiState.value.folderAppBarUiState.sortScope,
@@ -216,7 +219,6 @@ class FolderViewModelTest {
                 subViewModel.uiState.value.folderAppBarUiState.sortType,
             )
 
-            // Subfolder switches to Global -> sortType changes to Name(true) and emits Reload
             subViewModel.onSortScopeClick(FolderSortScope.Global)
             advanceUntilIdle()
 
@@ -232,7 +234,7 @@ class FolderViewModelTest {
         }
 
     @Test
-    fun onHiddenFilesChange_emitsReloadOnlyWhenChanged() = runTest(testDispatcher) {
+    fun onHiddenFilesChangeEmitsReloadOnlyWhenChanged() = runTest(testDispatcher) {
         val fakeSettingsUseCase = FakeManageFolderDisplaySettingsUseCase(
             FolderDisplaySettings(showHiddenFiles = false),
         )
@@ -246,19 +248,17 @@ class FolderViewModelTest {
         }
         advanceUntilIdle()
 
-        // Same value (false) -> no Reload
         viewModel.onHiddenFilesChange(false)
         advanceUntilIdle()
         assertTrue(emittedEvents.isEmpty())
 
-        // Changed to true -> emits Reload
         viewModel.onHiddenFilesChange(true)
         advanceUntilIdle()
         assertEquals(listOf<FolderScreenUiEvent>(FolderScreenUiEvent.Reload), emittedEvents)
     }
 
     @Test
-    fun onClearImageCacheConfirm_emitsResultWithExpectedRequest() = runTest(testDispatcher) {
+    fun onClearImageCacheConfirmEmitsResultWithExpectedRequest() = runTest(testDispatcher) {
         val capturedRequests = mutableListOf<ClearImageCacheUseCase.Request>()
         var nextResult: Resource<Unit, Unit> = Resource.Success(Unit)
         val fakeClearUseCase = object : ClearImageCacheUseCase() {
@@ -301,12 +301,111 @@ class FolderViewModelTest {
         )
     }
 
+    @Test
+    fun uiStateTracksDownloadedPathsActiveCountAndFilterToggle() = runTest(testDispatcher) {
+        val completedTask = DownloadTask(
+            bookshelfId = bookshelfId,
+            filePath = "/manga/sub/vol1.cbz",
+            fileName = "vol1.cbz",
+            parentPath = "/manga/sub/",
+            isFolder = false,
+            status = DownloadStatus.COMPLETED,
+        )
+        val activeTask = DownloadTask(
+            bookshelfId = bookshelfId,
+            filePath = "/manga/sub/vol2.cbz",
+            fileName = "vol2.cbz",
+            parentPath = "/manga/sub",
+            isFolder = false,
+            status = DownloadStatus.DOWNLOADING,
+        )
+        val smbViewModel = createViewModel(
+            path = folderPath,
+            settingsUseCase = FakeManageFolderDisplaySettingsUseCase(),
+            bookshelf = SmbServer(
+                id = bookshelfId,
+                displayName = "NAS",
+                host = "192.168.1.10",
+                port = 445,
+                auth = SmbServer.Auth.Guest,
+                fileCount = 0,
+                isDeleted = false,
+            ),
+            tasks = listOf(completedTask, activeTask),
+        )
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            smbViewModel.uiState.collect {}
+        }
+        advanceUntilIdle()
+
+        assertTrue(smbViewModel.uiState.value.folderAppBarUiState.canDownloadFolder)
+        assertFalse(smbViewModel.uiState.value.folderAppBarUiState.downloadedOnly)
+        assertEquals(1, smbViewModel.uiState.value.folderAppBarUiState.activeDownloadCount)
+        assertEquals(
+            setOf("/manga/sub/vol1.cbz", "/manga/sub", "/manga/sub/", "/manga", "/manga/"),
+            smbViewModel.uiState.value.folderListUiState.downloadedPaths,
+        )
+
+        smbViewModel.onDownloadedOnlyToggle()
+        advanceUntilIdle()
+        assertTrue(smbViewModel.uiState.value.folderAppBarUiState.downloadedOnly)
+    }
+
+    @Test
+    fun onDownloadFolderConfirmEmitsEnqueuedAndFailedEvents() = runTest(testDispatcher) {
+        val capturedRequests = mutableListOf<EnqueueDownloadUseCase.Request>()
+        var nextResult: Resource<Int, EnqueueDownloadUseCase.Error> = Resource.Success(3)
+        val fakeEnqueueUseCase = object : EnqueueDownloadUseCase() {
+            override suspend fun run(request: Request): Resource<Int, Error> {
+                capturedRequests.add(request)
+                return nextResult
+            }
+        }
+        val viewModel = createViewModel(
+            path = folderPath,
+            settingsUseCase = FakeManageFolderDisplaySettingsUseCase(),
+            enqueueDownloadUseCase = fakeEnqueueUseCase,
+        )
+        val emittedEvents = mutableListOf<FolderScreenUiEvent>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.events.collect { emittedEvents.add(it) }
+        }
+        advanceUntilIdle()
+
+        viewModel.onDownloadFolderConfirm(includeSubfolders = false)
+        advanceUntilIdle()
+
+        nextResult = Resource.Error(EnqueueDownloadUseCase.Error.System)
+        viewModel.onDownloadFolderConfirm(includeSubfolders = true)
+        advanceUntilIdle()
+
+        assertEquals(
+            listOf<EnqueueDownloadUseCase.Request>(
+                EnqueueDownloadUseCase.FolderRequest(bookshelfId, folderPath, false),
+                EnqueueDownloadUseCase.FolderRequest(bookshelfId, folderPath, true),
+            ),
+            capturedRequests,
+        )
+        assertEquals(
+            listOf<FolderScreenUiEvent>(
+                FolderScreenUiEvent.DownloadEnqueued(3),
+                FolderScreenUiEvent.DownloadFailed,
+            ),
+            emittedEvents,
+        )
+    }
+
     private fun TestScope.createViewModel(
         path: String,
         settingsUseCase: ManageFolderDisplaySettingsUseCase,
+        bookshelf: Bookshelf? = null,
+        tasks: List<DownloadTask> = emptyList(),
         clearImageCacheUseCase: ClearImageCacheUseCase = object : ClearImageCacheUseCase() {
             override suspend fun run(request: Request): Resource<Unit, Unit> =
                 Resource.Success(Unit)
+        },
+        enqueueDownloadUseCase: EnqueueDownloadUseCase = object : EnqueueDownloadUseCase() {
+            override suspend fun run(request: Request): Resource<Int, Error> = Resource.Success(0)
         },
     ): FolderViewModel {
         val fakePagingFileUseCase = PagingFileUseCase { flowOf(PagingData.empty()) }
@@ -325,6 +424,13 @@ class FolderViewModelTest {
                 ),
             )
         }
+        val fakeFlowBookshelfUseCase = object : FlowBookshelfUseCase() {
+            override fun run(request: BookshelfId): Flow<Resource<Bookshelf?, Error>> =
+                flowOf(Resource.Success(bookshelf))
+        }
+        val fakeObserveTasks = object : ObserveDownloadTasksUseCase {
+            override fun invoke(): Flow<List<DownloadTask>> = flowOf(tasks)
+        }
         return FolderViewModel(
             bookshelfId = bookshelfId,
             path = path,
@@ -332,8 +438,33 @@ class FolderViewModelTest {
             showSearch = false,
             pagingFileUseCase = fakePagingFileUseCase,
             getFileUseCase = fakeGetFileUseCase,
+            flowBookshelfUseCase = fakeFlowBookshelfUseCase,
+            observeDownloadTasksUseCase = fakeObserveTasks,
             folderDisplaySettingsUseCase = settingsUseCase,
             clearImageCacheUseCase = clearImageCacheUseCase,
+            enqueueDownloadUseCase = enqueueDownloadUseCase,
+            getDownloadUsageUseCase = object : GetDownloadUsageUseCase() {
+                override suspend fun run(request: Unit): Resource<Long, Unit> = Resource.Success(0L)
+            },
+            cancelDownloadUseCase = object : CancelDownloadUseCase() {
+                override suspend fun run(request: Request): Resource<Unit, Unit> =
+                    Resource.Success(Unit)
+            },
+            retryDownloadUseCase = object : RetryDownloadUseCase() {
+                override suspend fun run(request: Request): Resource<Unit, Unit> =
+                    Resource.Success(Unit)
+            },
+            deleteDownloadedBookUseCase = object : DeleteDownloadedBookUseCase() {
+                override suspend fun run(request: Request): Resource<Unit, Unit> =
+                    Resource.Success(Unit)
+            },
+            deleteCompletedDownloadsUseCase = object : DeleteCompletedDownloadsUseCase() {
+                override suspend fun run(request: Unit): Resource<Int, Unit> = Resource.Success(0)
+            },
+            clearAllDownloadsUseCase = object : ClearAllDownloadsUseCase() {
+                override suspend fun run(request: Unit): Resource<Unit, Unit> =
+                    Resource.Success(Unit)
+            },
         )
     }
 }

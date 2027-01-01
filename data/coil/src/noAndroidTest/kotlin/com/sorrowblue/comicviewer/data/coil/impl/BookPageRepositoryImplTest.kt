@@ -17,12 +17,17 @@ import com.sorrowblue.comicviewer.domain.model.bookshelf.ShareContents
 import com.sorrowblue.comicviewer.domain.model.bookshelf.SmbServer
 import com.sorrowblue.comicviewer.domain.model.common.InternalDataApi
 import com.sorrowblue.comicviewer.domain.model.common.Resource
+import com.sorrowblue.comicviewer.domain.model.download.DownloadStatus
+import com.sorrowblue.comicviewer.domain.model.download.DownloadTask
 import com.sorrowblue.comicviewer.domain.model.file.Book
 import com.sorrowblue.comicviewer.domain.model.file.BookFile
 import com.sorrowblue.comicviewer.domain.model.file.File
 import com.sorrowblue.comicviewer.domain.model.file.FileAttribute
+import com.sorrowblue.comicviewer.domain.model.file.Folder
 import com.sorrowblue.comicviewer.domain.model.file.IFolder
 import com.sorrowblue.comicviewer.domain.repository.BookshelfRepository
+import com.sorrowblue.comicviewer.domain.repository.DownloadRepository
+import com.sorrowblue.comicviewer.domain.repository.download.LocalDownloadReader
 import com.sorrowblue.comicviewer.domain.repository.file.BookFileReader
 import com.sorrowblue.comicviewer.domain.repository.storage.RemoteStorageClient
 import kotlin.coroutines.cancellation.CancellationException
@@ -184,6 +189,8 @@ class BookPageRepositoryImplTest {
                     }
             },
             bookshelfRepository = StubBookshelfRepository { flowOf(ShareContents) },
+            downloadRepository = StubDownloadRepository(),
+            localDownloadReader = StubLocalDownloadReader(),
             ioDispatcher = dispatcher,
         )
         val repo = BookPageRepositoryImpl(pool)
@@ -311,6 +318,8 @@ class BookPageRepositoryImplTest {
                 }
             },
             bookshelfRepository = StubBookshelfRepository { flowOf(deletedSmb) },
+            downloadRepository = StubDownloadRepository(),
+            localDownloadReader = StubLocalDownloadReader(),
             ioDispatcher = dispatcher,
         )
 
@@ -382,6 +391,8 @@ class BookPageRepositoryImplTest {
                     }
             },
             bookshelfRepository = StubBookshelfRepository { flowOf(ShareContents) },
+            downloadRepository = StubDownloadRepository(),
+            localDownloadReader = StubLocalDownloadReader(),
             ioDispatcher = dispatcher,
         )
         val repo = BookPageRepositoryImpl(pool)
@@ -418,6 +429,8 @@ class BookPageRepositoryImplTest {
             bookshelfRepository = StubBookshelfRepository {
                 error("BookshelfRepository must not be queried for ShareContents")
             },
+            downloadRepository = StubDownloadRepository(),
+            localDownloadReader = StubLocalDownloadReader(),
             ioDispatcher = dispatcher,
         )
         val repo = BookPageRepositoryImpl(pool)
@@ -657,6 +670,93 @@ class BookPageRepositoryImplTest {
         assertEquals(1, readerCloseCount)
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class, InternalDataApi::class)
+    @Test
+    fun closeReadersForForceClosesMatchingReadersEvenWhileSessionIsActive() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val closedPaths = mutableListOf<String>()
+        val pool = BookPageReaderPool(
+            remoteStorageClientFactory = object : RemoteStorageClient.Factory {
+                override fun create(bookshelf: Bookshelf): RemoteStorageClient =
+                    object : RemoteStorageClient {
+                        override suspend fun exists(path: String): Boolean = true
+                        override suspend fun listFiles(
+                            file: File,
+                            resolveImageFolder: Boolean,
+                            filter: (File) -> Boolean,
+                        ): List<File> = emptyList()
+
+                        override suspend fun file(path: String, resolveImageFolder: Boolean): File =
+                            error("Unused")
+
+                        override suspend fun pageCount(book: Book): Int = book.totalPageCount
+                        override suspend fun fileReader(book: Book): BookFileReader =
+                            FakePageReader(onClose = { closedPaths.add(book.path) })
+
+                        override suspend fun getAttribute(path: String): FileAttribute? = null
+                        override suspend fun getFileSize(path: String): Long = 0L
+                    }
+            },
+            bookshelfRepository = StubBookshelfRepository { id ->
+                flowOf(
+                    SmbServer(
+                        id = id,
+                        displayName = "shelf",
+                        host = "127.0.0.1",
+                        port = 445,
+                        auth = SmbServer.Auth.Guest,
+                    ),
+                )
+            },
+            downloadRepository = StubDownloadRepository(),
+            localDownloadReader = StubLocalDownloadReader(),
+            ioDispatcher = dispatcher,
+        )
+        val repo = BookPageRepositoryImpl(pool)
+        val shelf1 = BookshelfId(1)
+        val shelf2 = BookshelfId(2)
+        val bookA = BookFile(shelf1, "a.cbz", "/dir", "/dir/a.cbz", 10L, 1L, false)
+        val bookB = BookFile(shelf1, "b.cbz", "/dir/sub", "/dir/sub/b.cbz", 10L, 1L, false)
+        val bookOtherDir = BookFile(shelf1, "c.cbz", "/dir2", "/dir2/c.cbz", 10L, 1L, false)
+        val bookOtherShelf = BookFile(shelf2, "d.cbz", "/dir", "/dir/d.cbz", 10L, 1L, false)
+
+        val sessionA = repo.openSession(bookA)
+        val sessionB = repo.openSession(bookB)
+        val sessionC = repo.openSession(bookOtherDir)
+        val sessionD = repo.openSession(bookOtherShelf)
+        fetchPageBytes(pool, bookA, 0)
+        fetchPageBytes(pool, bookB, 0)
+        fetchPageBytes(pool, bookOtherDir, 0)
+        fetchPageBytes(pool, bookOtherShelf, 0)
+        assertTrue(closedPaths.isEmpty())
+
+        // Exact file close
+        repo.closeReadersFor(shelf1, "/dir/a.cbz")
+        assertEquals(listOf("/dir/a.cbz"), closedPaths)
+
+        // Prefix close (/dir matches /dir/sub/b.cbz, NOT /dir2/c.cbz or shelf2)
+        repo.closeReadersFor(shelf1, "/dir")
+        assertEquals(listOf("/dir/a.cbz", "/dir/sub/b.cbz"), closedPaths)
+
+        // Entire bookshelf close (null prefix closes /dir2/c.cbz, NOT shelf2)
+        repo.closeReadersFor(shelf1, null)
+        assertEquals(listOf("/dir/a.cbz", "/dir/sub/b.cbz", "/dir2/c.cbz"), closedPaths)
+
+        // Other bookshelf reader remains unaffected until its session closes
+        sessionA.close()
+        sessionB.close()
+        sessionC.close()
+        advanceUntilIdle()
+        assertEquals(listOf("/dir/a.cbz", "/dir/sub/b.cbz", "/dir2/c.cbz"), closedPaths)
+
+        sessionD.close()
+        advanceUntilIdle()
+        assertEquals(
+            listOf("/dir/a.cbz", "/dir/sub/b.cbz", "/dir2/c.cbz", "/dir/d.cbz"),
+            closedPaths,
+        )
+    }
+
     private suspend fun fetchPageBytes(
         pool: BookPageReaderPool,
         targetBook: Book,
@@ -690,6 +790,8 @@ class BookPageRepositoryImplTest {
                 FakeRemoteStorageClient(onCreateReader)
         },
         bookshelfRepository = StubBookshelfRepository { flowOf(ShareContents) },
+        downloadRepository = StubDownloadRepository(),
+        localDownloadReader = StubLocalDownloadReader(),
         ioDispatcher = dispatcher,
     )
 
@@ -742,5 +844,68 @@ class BookPageRepositoryImplTest {
 
         override suspend fun updateDeleted(bookshelfId: BookshelfId, isDeleted: Boolean): Unit =
             error("Unused")
+    }
+
+    private class StubDownloadRepository : DownloadRepository {
+        override fun observeAll(): Flow<List<DownloadTask>> = flowOf(emptyList())
+        override fun observeByBookshelf(bookshelfId: BookshelfId): Flow<List<DownloadTask>> =
+            flowOf(emptyList())
+        override fun observeBySource(
+            bookshelfId: BookshelfId,
+            filePath: String,
+        ): Flow<DownloadTask?> = flowOf(null)
+        override suspend fun findBySource(
+            bookshelfId: BookshelfId,
+            filePath: String,
+        ): DownloadTask? = null
+        override suspend fun findCompletedBySource(
+            bookshelfId: BookshelfId,
+            filePath: String,
+        ): DownloadTask? = null
+        override suspend fun findNextQueued(): DownloadTask? = null
+        override suspend fun findByStatuses(statuses: Set<DownloadStatus>): List<DownloadTask> =
+            emptyList()
+        override suspend fun findCompletedReadTasks(): List<DownloadTask> = emptyList()
+        override suspend fun ensureSourceFilesExist(
+            bookshelfId: BookshelfId,
+            books: List<Book>,
+            ancestorFolders: List<Folder>,
+        ) = Unit
+        override suspend fun upsert(task: DownloadTask) = Unit
+        override suspend fun upsertAll(tasks: List<DownloadTask>) = Unit
+        override suspend fun updateStatus(
+            bookshelfId: BookshelfId,
+            filePath: String,
+            status: DownloadStatus,
+            errorMessage: String?,
+        ) = Unit
+        override suspend fun markCompleted(bookshelfId: BookshelfId, filePath: String, size: Long) =
+            Unit
+        override suspend fun updateProgress(
+            bookshelfId: BookshelfId,
+            filePath: String,
+            bytesDownloaded: Long,
+            totalBytes: Long,
+            filesDownloaded: Int,
+            totalFiles: Int,
+        ) = Unit
+        override suspend fun resetDownloadingToQueued(): Int = 0
+        override suspend fun deleteBySource(bookshelfId: BookshelfId, filePath: String) = Unit
+        override suspend fun deleteByBookshelf(bookshelfId: BookshelfId) = Unit
+        override suspend fun deleteAll() = Unit
+    }
+
+    private class StubLocalDownloadReader : LocalDownloadReader {
+        override suspend fun exists(bookshelfId: BookshelfId, filePath: String): Boolean = false
+        override suspend fun fileReader(
+            bookshelfId: BookshelfId,
+            filePath: String,
+            isFolder: Boolean,
+        ): BookFileReader = error("Unused")
+        override suspend fun pageCount(
+            bookshelfId: BookshelfId,
+            filePath: String,
+            isFolder: Boolean,
+        ): Int = 0
     }
 }

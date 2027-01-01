@@ -37,11 +37,13 @@ fun interface PagingFileUseCase : PagingUseCase<PagingFileUseCase.Request, File>
      * @property pagingConfig Configuration for pagination.
      * @property bookshelfId The ID of the bookshelf.
      * @property path The path of the folder.
+     * @property downloadedOnly Whether to restrict results to downloaded books and ancestor folders.
      */
     data class Request(
         val pagingConfig: PagingConfig,
         val bookshelfId: BookshelfId,
         val path: String,
+        val downloadedOnly: Boolean = false,
     )
 }
 
@@ -80,6 +82,7 @@ internal class PagingFileUseCaseImpl(
                                     folder.path,
                                 ),
                                 settings.showHiddenFiles,
+                                request.downloadedOnly,
                             )
                         }
                         .distinctUntilChanged()
