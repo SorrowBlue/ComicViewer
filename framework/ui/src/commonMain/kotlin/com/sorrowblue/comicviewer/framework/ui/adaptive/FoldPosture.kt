@@ -87,7 +87,7 @@ fun calculateTabletopBottomExclusionPx(
  * @property hingeWidthPx Width in pixels occupied by the hinge itself.
  * @property rightWidthPx Width in pixels to the right of the hinge.
  */
-data class BookModeSplit(val leftWidthPx: Int, val hingeWidthPx: Int, val rightWidthPx: Int,)
+data class BookModeSplit(val leftWidthPx: Int, val hingeWidthPx: Int, val rightWidthPx: Int)
 
 /**
  * Calculates container-local left, hinge, and right widths for a vertical hinge in book posture.
