@@ -6,6 +6,7 @@ package com.sorrowblue.comicviewer.app
 
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.SystemBarStyle
@@ -91,6 +92,9 @@ internal class MainActivity(private val viewModelFactory: ViewModelProvider.Fact
                     navigator = navigator,
                     allowNavigationRestored = bookData.isNullOrEmpty(),
                 )
+                if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
+                    HingeDebugOverlay()
+                }
                 LaunchedEffect(bookData) {
                     if (!bookData.isNullOrEmpty()) {
                         navigator.navigate(ReceiveBookNavKey(bookData))
