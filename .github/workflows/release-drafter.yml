@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-slim
     steps:
       - name: Update Stable Release Draft
-        uses: release-drafter/release-drafter@v8.0.0
+        uses: release-drafter/release-drafter@v8.1.0
         with:
           config-name: release-drafter.yml
           commitish: main
@@ -39,7 +39,7 @@ jobs:
     runs-on: ubuntu-slim
     steps:
       - name: Update Beta Release Draft
-        uses: release-drafter/release-drafter@v8.0.0
+        uses: release-drafter/release-drafter@v8.1.0
         with:
           config-name: release-drafter.yml
           commitish: main
