@@ -21,7 +21,7 @@ fun isCompactWindowClass(): Boolean {
 @Composable
 fun DetectOrientation(
     modifier: Modifier = Modifier,
-    content: @Composable BoxWithConstraintsScope.(isPortrait: Boolean) -> Unit,
+    content: @Composable BoxWithConstraintsScope.(isLandscape: Boolean) -> Unit,
 ) {
     BoxWithConstraints(modifier = modifier) {
         val width = constraints.maxWidth
