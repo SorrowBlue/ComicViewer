@@ -108,9 +108,14 @@ fun ExtraPaneScaffold(
         modifier = if (scrollBehavior != null) {
             modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
         } else {
+            val startMargin = if (scaffoldDirective.excludedBounds.isNotEmpty()) {
+                ComicTheme.dimension.margin
+            } else {
+                0.dp
+            }
             val marginWindowInsets = with(LocalLayoutDirection.current) {
                 with(ComicTheme.dimension) {
-                    WindowInsets(top = margin, end = margin, bottom = margin)
+                    WindowInsets(start = startMargin, top = margin, end = margin, bottom = margin)
                 }
             }
             modifier
