@@ -115,6 +115,21 @@ class AuthSessionTest {
     }
 
     @Test
+    fun `onPause - does not lock session during configuration change`() = testScope.runTest {
+        fakeUseCase.flow.value = SecuritySettings(password = "1234", lockOnBackground = true)
+        authSession = createAuthSession()
+        runCurrent()
+
+        authSession.onAuthComplete()
+        runCurrent()
+        assertEquals(AuthState.AuthRequired(authed = true), authSession.authState.value)
+
+        authSession.onPause(isChangingConfigurations = true)
+        runCurrent()
+        assertEquals(AuthState.AuthRequired(authed = true), authSession.authState.value)
+    }
+
+    @Test
     fun `onPause - does not lock session when lockOnBackground is false`() = testScope.runTest {
         fakeUseCase.flow.value = SecuritySettings(password = "1234", lockOnBackground = false)
         authSession = createAuthSession()

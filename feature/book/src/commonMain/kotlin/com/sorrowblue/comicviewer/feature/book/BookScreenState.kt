@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.Lifecycle
@@ -32,6 +33,7 @@ import com.sorrowblue.comicviewer.domain.model.settings.ViewerSettings
 import com.sorrowblue.comicviewer.feature.book.section.PageScale
 import com.sorrowblue.comicviewer.framework.ui.SystemUiController
 import com.sorrowblue.comicviewer.framework.ui.core.isCompactWindowClass
+import com.sorrowblue.comicviewer.framework.ui.rememberIsChangingConfigurations
 import com.sorrowblue.comicviewer.framework.ui.rememberSystemUiController
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import kotlinx.coroutines.CoroutineScope
@@ -56,6 +58,8 @@ internal fun rememberBookScreenState(
 ): BookScreenState {
     val coroutineScope = rememberCoroutineScope()
     val systemUiController = rememberSystemUiController()
+    val isChangingConfigurations = rememberIsChangingConfigurations()
+    var isVisibleTooltip by rememberSaveable { mutableStateOf(initialUiState.isVisibleTooltip) }
     val sessionUiState by viewModel.sessionUiState.collectAsStateWithLifecycle()
     val pages = sessionUiState.pages
     val pagesState = rememberUpdatedState(pages)
@@ -123,8 +127,10 @@ internal fun rememberBookScreenState(
 
     DisposableEffect(Unit) {
         onDispose {
-            systemUiController.keepScreenOn = false
-            systemUiController.screenBrightness = SystemUiController.BRIGHTNESS_OVERRIDE_NONE
+            if (!isChangingConfigurations()) {
+                systemUiController.keepScreenOn = false
+                systemUiController.screenBrightness = SystemUiController.BRIGHTNESS_OVERRIDE_NONE
+            }
         }
     }
 
@@ -135,7 +141,7 @@ internal fun rememberBookScreenState(
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val state = remember(lifecycle, viewModel) {
         BookScreenStateImpl(
-            initialUiState = initialUiState,
+            initialUiState = initialUiState.copy(isVisibleTooltip = isVisibleTooltip),
             pagesState = pagesState,
             pagerStateHolder = pagerStateHolder,
             coroutineScope = coroutineScope,
@@ -145,11 +151,12 @@ internal fun rememberBookScreenState(
             viewerSettingsFlow = viewModel.viewerSettingsFlow,
             saveCurrentLastReadPage = viewModel::saveCurrentLastReadPage,
             reportPageMeasured = viewModel::onPageMeasured,
+            onTooltipVisibilityChange = { isVisibleTooltip = it },
         )
     }
     DisposableEffect(state) {
         onDispose {
-            state.onScreenDispose()
+            state.onScreenDispose(restoreSystemBars = !isChangingConfigurations())
         }
     }
     LifecycleEventEffect(event = Lifecycle.Event.ON_PAUSE, onEvent = state::onStop)
@@ -164,7 +171,7 @@ internal interface BookScreenState {
 
     fun toggleTooltip()
 
-    fun onScreenDispose()
+    fun onScreenDispose(restoreSystemBars: Boolean = true)
 
     fun onPageChange(page: Int)
 
@@ -184,6 +191,7 @@ private class BookScreenStateImpl(
     private val viewerSettingsFlow: SharedFlow<ViewerSettings>,
     private val saveCurrentLastReadPage: () -> Unit,
     private val reportPageMeasured: (Int, PageAspectRatio, Boolean) -> Unit,
+    private val onTooltipVisibilityChange: (Boolean) -> Unit,
 ) : BookScreenState {
     override val pages: List<PageItem>
         get() = pagesState.value
@@ -246,7 +254,9 @@ private class BookScreenStateImpl(
 
     override fun toggleTooltip() {
         val currentVisibleTooltip = uiState.isVisibleTooltip
-        uiState = uiState.copy(isVisibleTooltip = !currentVisibleTooltip)
+        val nextVisibleTooltip = !currentVisibleTooltip
+        onTooltipVisibilityChange(nextVisibleTooltip)
+        uiState = uiState.copy(isVisibleTooltip = nextVisibleTooltip)
         if (currentVisibleTooltip) {
             val _ = coroutineScope.launch {
                 val settings = viewerSettingsFlow.first()
@@ -262,8 +272,10 @@ private class BookScreenStateImpl(
         }
     }
 
-    override fun onScreenDispose() {
-        systemUiController.isSystemBarsVisible = true
+    override fun onScreenDispose(restoreSystemBars: Boolean) {
+        if (restoreSystemBars) {
+            systemUiController.isSystemBarsVisible = true
+        }
         saveCurrentLastReadPage()
     }
 

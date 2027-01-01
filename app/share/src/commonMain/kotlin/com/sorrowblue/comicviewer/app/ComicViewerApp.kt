@@ -25,6 +25,7 @@ import com.sorrowblue.comicviewer.framework.ui.EventEffect
 import com.sorrowblue.comicviewer.framework.ui.LocalFinishApp
 import com.sorrowblue.comicviewer.framework.ui.locale.ProvideLocalAppLocaleIso
 import com.sorrowblue.comicviewer.framework.ui.navigation3.LocalNavigator
+import com.sorrowblue.comicviewer.framework.ui.rememberIsChangingConfigurations
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
@@ -37,7 +38,12 @@ internal fun ComicViewerApp(
     allowNavigationRestored: Boolean = true,
     viewModel: ComicViewerAppViewModel = metroViewModel<ComicViewerAppViewModel>(),
 ) {
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP, onEvent = viewModel::onAppStop)
+    val isChangingConfigurations = rememberIsChangingConfigurations()
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        if (!isChangingConfigurations()) {
+            viewModel.onAppStop()
+        }
+    }
     CompositionLocalProvider(
         LocalNavigator provides navigator,
         LocalFinishApp provides finishApp,

@@ -63,8 +63,8 @@ class AuthSession(
         authState.value = AuthState.AuthRequired(true)
     }
 
-    fun onPause() {
-        if (lockOnBackground.value && authRequired.value) {
+    fun onPause(isChangingConfigurations: Boolean = false) {
+        if (!isChangingConfigurations && lockOnBackground.value && authRequired.value) {
             authState.value = AuthState.AuthRequired(false)
         }
     }

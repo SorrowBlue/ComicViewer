@@ -17,6 +17,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sorrowblue.comicviewer.feature.authentication.nav.ScreenType
 import com.sorrowblue.comicviewer.framework.navigation.AppContentDecoratorProvider
 import com.sorrowblue.comicviewer.framework.ui.LocalFinishApp
+import com.sorrowblue.comicviewer.framework.ui.rememberIsChangingConfigurations
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoSet
 
@@ -32,7 +33,10 @@ internal class AuthenticationAppContentDecoratorProvider(private val authSession
         onInitialize: () -> Unit,
         content: @Composable () -> Unit,
     ) {
-        LifecycleEventEffect(Lifecycle.Event.ON_PAUSE, onEvent = authSession::onPause)
+        val isChangingConfigurations = rememberIsChangingConfigurations()
+        LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
+            authSession.onPause(isChangingConfigurations = isChangingConfigurations())
+        }
         AuthGuardEntryContent(
             authSession = authSession,
             isInitialized = isInitialized,
